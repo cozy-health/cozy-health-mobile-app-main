@@ -18,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -77,11 +79,8 @@ jobs:
           PY
           python3 tool/prepare_push_config.py
 
-      - name: Run analyzer
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-      - name: Run tests
-        run: flutter test --dart-define=INTERNAL_TEST_BUILD=true
+      - name: Validate affected Flutter behavior
+        run: python3 tool/ci_test_scope.py --run --analyze
 
       - name: Restore approved development signing identity
         env:

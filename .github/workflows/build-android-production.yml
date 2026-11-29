@@ -22,6 +22,8 @@ jobs:
       COZY_ANDROID_APPLICATION_ID: org.cozyhealth.app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
@@ -48,8 +50,11 @@ jobs:
           assert value.isascii() and value.isdecimal() and 1 <= int(value) <= 2100000000, 'Invalid Android version code'
           PY
           COZY_BUILD_TARGET=production-android python3 tool/prepare_push_config.py
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test --dart-define=INTERNAL_TEST_BUILD=true
+      # PR behavior/analyzer coverage belongs to the companion Android/iOS checks.
+      # Manual production builds have no companion gate, so validate fully here.
+      - name: Validate standalone production build
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 tool/ci_test_scope.py --run --analyze
       - name: Restore and verify dedicated production upload key
         env:
           UPLOAD_KEY: ${{ secrets.PRODUCTION_ANDROID_KEYSTORE_BASE64 }}
