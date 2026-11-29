@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import '../../gen/assets.gen.dart';
 import '../theme/cozy_colors.dart';
 import '../utils/motion.dart';
 import 'app_button.dart';
@@ -194,11 +196,11 @@ class _StartupCoverState extends State<StartupCover>
 class StartupIcon extends StatelessWidget {
   const StartupIcon({super.key});
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/icon/app_icon.png',
+  Widget build(BuildContext context) => SvgPicture.asset(
+    Assets.svg.logo,
     width: context.cozyColors.wellness.launchIcon,
     height: context.cozyColors.wellness.launchIcon,
-    semanticLabel: 'Cozy Health',
+    semanticsLabel: 'Cozy Health',
   );
 }
 
