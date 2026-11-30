@@ -1,3 +1,5 @@
+import 'features/settings/presentation/widgets/package_purchase_options.dart';
+import 'features/settings/data/store_package_option.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'core/theme/app_theme.dart';
@@ -84,3 +86,31 @@ Widget loadingPreview() => const ScreenSkeleton();
   wrapper: componentPreviewFrame,
 )
 Widget launchPreview() => const Center(child: StartupIcon());
+
+@Preview(
+  name: 'Package pricing unavailable',
+  group: 'Plans',
+  size: Size(320, 280),
+  wrapper: componentPreviewFrame,
+)
+@Preview(
+  name: 'Package pricing unavailable dark',
+  group: 'Plans',
+  brightness: Brightness.dark,
+  textScaleFactor: 2,
+  size: Size(320, 380),
+  wrapper: componentPreviewFrame,
+)
+Widget packagePricingPreview() => const SingleChildScrollView(
+  child: PackagePurchaseOptions(
+    tier: 'premium',
+    interval: BillingInterval.yearly,
+    options: [],
+    enabled: false,
+    busy: false,
+    loading: false,
+    studentEligible: false,
+    onPurchase: previewPackagePurchase,
+  ),
+);
+void previewPackagePurchase(StorePackageOption option) {}
