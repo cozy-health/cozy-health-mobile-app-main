@@ -18,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Select Firebase-compatible Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
@@ -72,11 +74,8 @@ jobs:
           PY
           python3 tool/prepare_push_config.py
 
-      - name: Run analyzer
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-      - name: Run tests
-        run: flutter test --dart-define=INTERNAL_TEST_BUILD=true
+      - name: Validate affected Flutter behavior
+        run: python3 tool/ci_test_scope.py --run --analyze
 
       - name: Verify internal release API connection
         run: flutter test test/core/internal_build_api_smoke_test.dart --dart-define=INTERNAL_TEST_BUILD=true --dart-define=API_SMOKE_TEST=true

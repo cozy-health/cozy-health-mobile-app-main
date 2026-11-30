@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import '../../data/store_package_option.dart';
+import '../widgets/package_purchase_options.dart';
 import '../widgets/launch_billing_panel.dart';
 import '../widgets/store_plan_panel.dart';
 import 'package:flutter/material.dart';
@@ -34,7 +37,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       'features': [
         'Written journals',
         'Mood tracking and streaks',
-        'Emergency support',
+        'Emergency resources',
         'Read-only community access',
       ],
     },
@@ -52,10 +55,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         'Trends and insights dashboard',
         'Explicit journal sharing with your provider',
         'Full community access',
-        'Emergency support',
+        'Emergency resources',
       ],
     },
   ];
+  BillingInterval _interval = BillingInterval.monthly;
+  int _billingRevision = 0;
   final _repo = SubscriptionRepository();
   final _owner = LocalDbService().activeUserId;
   late Future<SubscriptionStatus?> _subscription;
@@ -63,6 +68,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   void initState() {
     super.initState();
     _subscription = _repo.fetchSubscription();
+    _billingRevision = NativeBillingService.instance.verificationRevision;
+    NativeBillingService.instance.addListener(_billingChanged);
+    if (!widget.deferBilling) _loadBilling();
+  }
+
+  Future<void> _loadBilling() async {
+    try {
+      await NativeBillingService.instance.load();
+    } catch (_) {
+      /* The controller exposes a retryable message in Store options. */
+    }
+  }
+
+  void _billingChanged() {
+    final revision = NativeBillingService.instance.verificationRevision;
+    if (revision != _billingRevision) {
+      _billingRevision = revision;
+      if (mounted && _owner == LocalDbService().activeUserId) {
+        setState(() => _subscription = _repo.fetchSubscription());
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    NativeBillingService.instance.removeListener(_billingChanged);
+    super.dispose();
   }
 
   @override
@@ -161,14 +193,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             'Choose Standard, Student, or Premium. Student includes all Premium features with verified Nigerian academic email eligibility.',
           ),
           const SizedBox(height: 20),
+          if (!widget.deferBilling &&
+              defaultTargetPlatform != TargetPlatform.iOS) ...[
+            ListenableBuilder(
+              listenable: NativeBillingService.instance,
+              builder: (context, _) => BillingIntervalSelector(
+                value: _interval,
+                onChanged:
+                    NativeBillingService.instance.busy ||
+                        NativeBillingService.instance.loading
+                    ? null
+                    : (value) => setState(() => _interval = value),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           for (final row in _packages) _plan(row),
           if (widget.deferBilling)
             const Text(
               'Store purchases are currently unavailable. No purchase can be started here.',
             )
           else
-            const WellnessPanel(
-              child: LaunchBillingPanel(showStudentVerification: false),
+            WellnessPanel(
+              child: LaunchBillingPanel(
+                showStudentVerification: false,
+                autoLoad: false,
+                showPurchaseOptions:
+                    defaultTargetPlatform == TargetPlatform.iOS,
+              ),
             ),
           const SizedBox(height: 20),
           const WellnessPanel(
@@ -235,6 +287,42 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ],
                 ),
               ),
+            if (!widget.deferBilling &&
+                defaultTargetPlatform != TargetPlatform.iOS) ...[
+              SizedBox(height: w.contentGap),
+              ListenableBuilder(
+                listenable: NativeBillingService.instance,
+                builder: (context, _) => FutureBuilder<SubscriptionStatus?>(
+                  future: _subscription,
+                  builder: (context, snapshot) {
+                    final billing = NativeBillingService.instance;
+                    final current = _owner == LocalDbService().activeUserId
+                        ? snapshot.data
+                        : null;
+                    return PackagePurchaseOptions(
+                      tier: name.toLowerCase(),
+                      interval: _interval,
+                      options: StorePackageOption.fromProducts(
+                        billing.products,
+                        billing.catalog,
+                      ),
+                      enabled: billing.enabled,
+                      busy:
+                          billing.busy ||
+                          snapshot.connectionState == ConnectionState.waiting ||
+                          snapshot.hasError,
+                      loading: billing.loading,
+                      studentEligible: billing.studentEligible,
+                      hasStorePlan:
+                          current != null &&
+                          current.isActive &&
+                          current.isStoreManaged,
+                      onPurchase: (option) => billing.purchase(option.product),
+                    );
+                  },
+                ),
+              ),
+            ],
             if (student && !widget.deferBilling) ...[
               SizedBox(height: w.small),
               const StudentPricingAction(),
@@ -260,7 +348,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         widget.deferBilling ||
                                 !NativeBillingService.instance.enabled
                             ? 'Store purchases are currently unavailable. No purchase can be started here.'
-                            : 'Available prices and purchase options are shown in Store purchases on the plans page. Your store confirms the price and renewal details before payment.',
+                            : 'Available prices and purchase options are shown on each package card. Your store confirms the price and renewal details before payment.',
                       ),
                       if (student)
                         const Text(

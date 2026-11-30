@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive/hive.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
+import '../settings/billing_product_fixtures.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cozy_health/core/api/api_client.dart';
 import 'package:cozy_health/core/models/subscription_status.dart';
@@ -526,16 +526,10 @@ void main() {
     'plan details reflect available store products without duplicate restore',
     (tester) async {
       billing.enabled = true;
-      billing.products = [
-        ProductDetails(
-          id: 'fixture-premium',
-          title: 'Premium monthly',
-          description: 'Fixture',
-          price: '₦1,234',
-          rawPrice: 1234,
-          currencyCode: 'NGN',
-        ),
-      ];
+      billing.products = billingProducts();
+      billing.catalog = {
+        'cozy_premium': {'platform': 'google', 'tier': 'premium'},
+      };
       await mount(tester, const SubscriptionScreen());
       await reveal(tester, find.byKey(const ValueKey('plan-details-standard')));
       await tester.tap(find.byKey(const ValueKey('plan-details-standard')));
@@ -552,9 +546,10 @@ void main() {
       await tester.pumpAndSettle();
       await reveal(
         tester,
-        find.byKey(const ValueKey('purchase-fixture-premium')),
+        find.byKey(const ValueKey('purchase-cozy_premium-monthly')),
       );
-      expect(find.text('Premium monthly · ₦1,234'), findsOneWidget);
+      expect(find.text('NGN10,500 / month'), findsOneWidget);
+      expect(find.text('Choose Premium monthly'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
       await snap(tester, 'store-products');
     },
