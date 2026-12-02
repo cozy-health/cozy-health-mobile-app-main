@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_button.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import '../../data/store_package_option.dart';
 import 'package_purchase_options.dart';
@@ -14,10 +15,12 @@ class LaunchBillingPanel extends StatefulWidget {
     super.key,
     this.showStudentVerification = true,
     this.showPurchaseOptions = true,
+    this.restoreIsPrimary = true,
     this.autoLoad = true,
   });
   final bool showStudentVerification;
   final bool showPurchaseOptions;
+  final bool restoreIsPrimary;
   final bool autoLoad;
   @override
   State<LaunchBillingPanel> createState() => _LaunchBillingPanelState();
@@ -123,7 +126,7 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
         WellnessAction(
           key: const ValueKey('refresh-store-options'),
           label: _refreshing
-              ? 'Refreshing store optionsâ€¦'
+              ? 'Refreshing store options…'
               : 'Refresh store options',
           onPressed: _billing.busy || _refreshing ? null : _reload,
         ),
@@ -132,10 +135,12 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
         const SizedBox(height: 16),
         if (widget.showStudentVerification) const StudentPricingAction(),
         const SizedBox(height: 8),
-        WellnessAction(
+        AppButton(
           key: const ValueKey('restore-store-purchases'),
-          label: 'Restore purchases',
-          filled: true,
+          text: 'Restore purchases',
+          role: widget.restoreIsPrimary
+              ? AppButtonRole.primary
+              : AppButtonRole.secondary,
           onPressed: _billing.busy || _refreshing ? null : _billing.restore,
         ),
         const SizedBox(height: 8),
@@ -151,7 +156,9 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
 
 /// Shared Student entry point used beside the plan and on standalone restore.
 class StudentPricingAction extends StatelessWidget {
-  const StudentPricingAction({super.key});
+  const StudentPricingAction({super.key, this.promoteVerification = false});
+
+  final bool promoteVerification;
   @override
   Widget build(BuildContext context) {
     final billing = NativeBillingService.instance;
@@ -170,9 +177,12 @@ class StudentPricingAction extends StatelessWidget {
             ),
           if (billing.studentEligible || billing.studentReverificationRequired)
             SizedBox(height: context.cozyColors.wellness.small),
-          WellnessAction(
+          AppButton(
             key: const ValueKey('student-verification'),
-            label: billing.studentReverificationRequired
+            role: promoteVerification && !billing.studentEligible
+                ? AppButtonRole.primary
+                : AppButtonRole.tertiary,
+            text: billing.studentReverificationRequired
                 ? 'Verify school email again'
                 : billing.studentEligible
                 ? 'View Student eligibility'

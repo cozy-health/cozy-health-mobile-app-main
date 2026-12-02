@@ -194,13 +194,40 @@ void main() {
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: 1);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final directory = Directory('../output/ui-refresh-captures');
+      final directory = Directory(
+        const String.fromEnvironment(
+          'UI_REFRESH_CAPTURE_DIR',
+          defaultValue: '../output/ui-refresh-captures',
+        ),
+      );
       await directory.create(recursive: true);
       await File(
         '${directory.path}/$name.png',
       ).writeAsBytes(bytes!.buffer.asUint8List());
       image.dispose();
     });
+  }
+
+  Future<void> snapFullPage(WidgetTester tester, String name) async {
+    if (!capture) return;
+    final size = tester.view.physicalSize;
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final extraHeight = position.maxScrollExtent.ceilToDouble();
+    tester.view.physicalSize = Size(size.width, size.height + extraHeight);
+    try {
+      await tester.pumpAndSettle();
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+      await snap(tester, name);
+    } finally {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+    }
   }
 
   Widget opener(Future<Object?> Function(BuildContext) open) => Scaffold(
@@ -278,6 +305,10 @@ void main() {
         );
         expect(find.text('Restore purchases'), findsOneWidget);
         await snap(tester, 'store-options-$label');
+        final studentPlan = find.byKey(const ValueKey('subscription-plan-1'));
+        await reveal(tester, studentPlan);
+        await tester.tap(studentPlan);
+        await tester.pumpAndSettle();
         final action = find.byKey(const ValueKey('student-verification'));
         await reveal(tester, action);
         expect(
@@ -285,6 +316,8 @@ void main() {
           findsOneWidget,
         );
         await snap(tester, 'student-plan-$label');
+        await snapFullPage(tester, 'student-full-$label');
+        await reveal(tester, action);
         await tester.tap(action);
         await tester.pumpAndSettle();
         expect(find.byType(StudentVerificationScreen), findsOneWidget);
@@ -531,11 +564,18 @@ void main() {
         'cozy_premium': {'platform': 'google', 'tier': 'premium'},
       };
       await mount(tester, const SubscriptionScreen());
+      final standardPlan = find.byKey(const ValueKey('subscription-plan-0'));
+      await reveal(tester, standardPlan);
+      await tester.tap(standardPlan);
+      await tester.pumpAndSettle();
       await reveal(tester, find.byKey(const ValueKey('plan-details-standard')));
       await tester.tap(find.byKey(const ValueKey('plan-details-standard')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Available prices and purchase options'),
+        find.descendant(
+          of: find.byType(WellnessSheet),
+          matching: find.textContaining('This monthly plan is unavailable'),
+        ),
         findsOneWidget,
       );
       expect(
@@ -543,6 +583,10 @@ void main() {
         findsNothing,
       );
       await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
+      await tester.pumpAndSettle();
+      final premiumPlan = find.byKey(const ValueKey('subscription-plan-2'));
+      await reveal(tester, premiumPlan);
+      await tester.tap(premiumPlan);
       await tester.pumpAndSettle();
       await reveal(
         tester,
@@ -552,6 +596,7 @@ void main() {
       expect(find.text('Choose Premium monthly'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
       await snap(tester, 'store-products');
+      await snapFullPage(tester, 'premium-store-full');
     },
   );
 

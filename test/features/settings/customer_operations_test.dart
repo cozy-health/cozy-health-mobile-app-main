@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:cozy_health/core/widgets/app_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cozy_health/core/constants/api_constants.dart';
 import 'package:cozy_health/features/settings/data/customer_operations.dart';
@@ -144,6 +145,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('support-send')));
       await tester.pumpAndSettle();
       expect(find.text('Keep this draft'), findsOneWidget);
+      final send = find.byKey(const ValueKey('support-send'));
+      expect(tester.widget<AppButton>(send).onPressed, isNull);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(ids, hasLength(1));
       await tester.ensureVisible(find.text('Refresh conversation'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Refresh conversation'));
@@ -234,7 +240,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.byKey(const ValueKey('support-send')));
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('support-send')),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(tester.takeException(), isNull);
       },
     );

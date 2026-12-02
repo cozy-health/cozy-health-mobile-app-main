@@ -8,7 +8,7 @@ import 'package:cozy_health/features/settings/presentation/widgets/launch_billin
 import 'billing_product_fixtures.dart';
 import 'package:cozy_health/features/settings/data/store_package_option.dart';
 import 'package:cozy_health/features/settings/presentation/widgets/package_purchase_options.dart';
-import 'package:cozy_health/core/widgets/wellness_panel.dart';
+import 'package:cozy_health/core/widgets/app_button.dart';
 
 void main() {
   testWidgets(
@@ -196,7 +196,7 @@ void main() {
         );
         expect(
           tester
-              .widget<WellnessAction>(
+              .widget<AppButton>(
                 find.byKey(const ValueKey('purchase-cozy_student-monthly')),
               )
               .onPressed,
@@ -231,7 +231,7 @@ void main() {
             ),
           ),
         );
-        expect(find.byType(WellnessAction), findsNothing);
+        expect(find.byType(AppButton), findsNothing);
         expect(find.textContaining(' / year'), findsNothing);
         expect(tester.takeException(), isNull);
       }

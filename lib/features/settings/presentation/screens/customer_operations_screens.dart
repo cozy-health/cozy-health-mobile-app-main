@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_pressable.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/security_blur.dart';
 import '../../data/customer_operations.dart';
 
@@ -84,28 +85,23 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
           ),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
           _Action('Refresh conversations', _refresh),
-          if (_items == null && _error == null)
-            const ScreenSkeleton(),
+          if (_items == null && _error == null) const ScreenSkeleton(),
           if (_items?.items.isEmpty == true)
             const Text(
               'No conversations yet. Send a problem report from Help & Support.',
             ),
           for (final item in _items?.items ?? <SupportCase>[])
-            _Action(
-              '${item.subject} · ${item.status}',
-              () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SupportConversationScreen(
-                      id: item.id,
-                      repository: _repository,
-                    ),
+            _Action('${item.subject} · ${item.status}', () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SupportConversationScreen(
+                    id: item.id,
+                    repository: _repository,
                   ),
-                );
-                if (mounted && _repository.current) _refresh();
-              },
-              key: ValueKey('support-case-${item.id}'),
-            ),
+                ),
+              );
+              if (mounted && _repository.current) _refresh();
+            }, key: ValueKey('support-case-${item.id}')),
           Row(
             children: [
               Expanded(
@@ -156,6 +152,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
   final _body = TextEditingController();
   SupportCase? _thread;
   String? _error, _notice, _sentBody;
+  bool _needsThreadRefresh = false;
   String _requestId = const Uuid().v4();
   bool _busy = false;
   int _load = 0;
@@ -180,7 +177,10 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
     try {
       final value = await _repository.conversation(widget.id);
       if (mounted && _repository.current && load == _load) {
-        setState(() => _thread = value);
+        setState(() {
+          _thread = value;
+          _needsThreadRefresh = false;
+        });
       }
     } catch (_) {
       if (mounted && load == _load) {
@@ -196,7 +196,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
 
   Future<void> _send() async {
     final thread = _thread, body = _body.text.trim();
-    if (_busy || thread == null || body.isEmpty) return;
+    if (_busy || _needsThreadRefresh || thread == null || body.isEmpty) return;
     if (_sentBody != body) {
       _requestId = const Uuid().v4();
       _sentBody = body;
@@ -222,10 +222,11 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
       });
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'Could not confirm your reply. Your draft is still here. Refresh the conversation before retrying.',
-        );
+        setState(() {
+          _needsThreadRefresh = true;
+          _error =
+              'Could not confirm your reply. Your draft is still here. Refresh the conversation before retrying.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -240,9 +241,15 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          _Action('Refresh conversation', _busy ? null : _refresh),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
+          AppButton(
+            text: 'Refresh conversation',
+            role: _needsThreadRefresh || _thread == null && _error != null
+                ? AppButtonRole.primary
+                : AppButtonRole.tertiary,
+            onPressed: _busy ? null : _refresh,
+          ),
           if (_notice != null)
             Semantics(liveRegion: true, child: Text(_notice!)),
           if (_thread case final thread?) ...[
@@ -273,9 +280,12 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
               decoration: const InputDecoration(labelText: 'Your reply'),
               onChanged: (_) => setState(() {}),
             ),
-            _Action(
-              'Send reply',
-              _busy || _body.text.trim().isEmpty ? null : _send,
+            AppButton(
+              text: 'Send reply',
+              onPressed:
+                  _busy || _needsThreadRefresh || _body.text.trim().isEmpty
+                  ? null
+                  : _send,
               key: const ValueKey('support-send'),
             ),
           ],
@@ -511,9 +521,10 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
             const Text(
               'Approval removes your account and starts private-file cleanup. This does not cancel a store subscription. Submitting the request does not immediately delete your account.',
             ),
-          _Action(
-            'Submit privacy request',
-            !_busy &&
+          AppButton(
+            text: 'Submit privacy request',
+            onPressed:
+                !_busy &&
                     _confirmed &&
                     _password.text.isNotEmpty &&
                     (_kind != 'correction' || _value.text.trim().isNotEmpty)
@@ -537,9 +548,10 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
                   Text('${request.kind} · ${request.status}'),
                   if (request.outcome != null) Text(request.outcome!),
                   if (request.kind == 'export' && request.status == 'completed')
-                    _Action(
-                      'Download approved export',
-                      !_busy && _password.text.isNotEmpty
+                    AppButton(
+                      text: 'Download approved export',
+                      role: AppButtonRole.secondary,
+                      onPressed: !_busy && _password.text.isNotEmpty
                           ? () => _download(request)
                           : null,
                     ),

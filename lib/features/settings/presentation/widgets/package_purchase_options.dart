@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/wellness_panel.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../data/store_package_option.dart';
 
 class BillingIntervalSelector extends StatelessWidget {
@@ -87,7 +87,7 @@ class PackagePurchaseOptions extends StatelessWidget {
           if (savings != null)
             Text('Save $savings% compared with 12 monthly payments'),
           const Text(
-            'Review the final price in Google Play. Manage or cancel renewal in your store.',
+            'Review the final price in your store before confirming. You can manage or cancel renewal there.',
           ),
           if (!eligible)
             const Text(
@@ -98,11 +98,10 @@ class PackagePurchaseOptions extends StatelessWidget {
               'Manage your existing subscription before starting another plan.',
             ),
           const SizedBox(height: 12),
-          WellnessAction(
+          AppButton(
             key: ValueKey('purchase-${selected.key}'),
-            label:
+            text:
                 'Choose ${tier[0].toUpperCase()}${tier.substring(1)} ${interval.name}',
-            filled: true,
             onPressed: busy || !eligible || hasStorePlan
                 ? null
                 : () => onPurchase(selected),

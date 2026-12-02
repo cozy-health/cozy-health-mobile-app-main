@@ -59,6 +59,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ],
     },
   ];
+  int _selectedPlan = 2;
   BillingInterval _interval = BillingInterval.monthly;
   int _billingRevision = 0;
   final _repo = SubscriptionRepository();
@@ -185,14 +186,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             },
           ),
           Text(
-            'Choose your pace',
+            'Find the right plan',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 12),
           const Text(
-            'Choose Standard, Student, or Premium. Student includes all Premium features with verified Nigerian academic email eligibility.',
+            'Select a plan to see its benefits and available billing options.',
           ),
           const SizedBox(height: 20),
+          WellnessSegments(
+            labels: [
+              for (final plan in _packages) plan['package_name'] as String,
+            ],
+            selected: _selectedPlan,
+            keyPrefix: 'subscription-plan',
+            onSelected: (value) => setState(() => _selectedPlan = value),
+          ),
+          SizedBox(height: context.cozyColors.wellness.gap),
           if (!widget.deferBilling &&
               defaultTargetPlatform != TargetPlatform.iOS) ...[
             ListenableBuilder(
@@ -208,7 +218,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
             const SizedBox(height: 16),
           ],
-          for (final row in _packages) _plan(row),
+          _plan(_packages[_selectedPlan]),
           if (widget.deferBilling)
             const Text(
               'Store purchases are currently unavailable. No purchase can be started here.',
@@ -218,6 +228,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               child: LaunchBillingPanel(
                 showStudentVerification: false,
                 autoLoad: false,
+                restoreIsPrimary: false,
                 showPurchaseOptions:
                     defaultTargetPlatform == TargetPlatform.iOS,
               ),
@@ -236,6 +247,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ],
       ),
     );
+  }
+
+  String _billingNote(String plan) {
+    final billing = NativeBillingService.instance;
+    if (widget.deferBilling || !billing.enabled) {
+      return 'Store purchases are currently unavailable. No purchase can be started here.';
+    }
+    if (billing.loading) return 'Checking store prices…';
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return 'See Store options for available App Store prices and renewal terms.';
+    }
+    final available =
+        StorePackageOption.fromProducts(billing.products, billing.catalog).any(
+          (option) =>
+              option.tier == plan.toLowerCase() && option.interval == _interval,
+        );
+    return available
+        ? 'The price is shown on the plan card. Review the price and renewal terms in your store before confirming.'
+        : 'This ${_interval.name} plan is unavailable in your store. You can try a different plan or billing period.';
   }
 
   Widget _plan(Map<String, Object> row) {
@@ -271,7 +301,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   : 'Everyday tools for your wellbeing.',
             ),
             SizedBox(height: w.contentGap),
-            for (final feature in features)
+            for (final feature in features.take(3))
               Padding(
                 padding: EdgeInsets.only(bottom: w.small),
                 child: Row(
@@ -325,7 +355,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ],
             if (student && !widget.deferBilling) ...[
               SizedBox(height: w.small),
-              const StudentPricingAction(),
+              const StudentPricingAction(promoteVerification: true),
             ],
             SizedBox(height: w.contentGap),
             WellnessAction(
@@ -344,12 +374,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           child: Text(feature),
                         ),
                       SizedBox(height: w.contentGap),
-                      Text(
-                        widget.deferBilling ||
-                                !NativeBillingService.instance.enabled
-                            ? 'Store purchases are currently unavailable. No purchase can be started here.'
-                            : 'Available prices and purchase options are shown on each package card. Your store confirms the price and renewal details before payment.',
-                      ),
+                      Text(_billingNote(name)),
                       if (student)
                         const Text(
                           'Student eligibility lasts 12 months. Verification enables Student pricing; it does not activate paid access.',

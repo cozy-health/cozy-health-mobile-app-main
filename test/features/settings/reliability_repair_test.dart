@@ -200,22 +200,36 @@ void main() {
     expect(find.text('Confirm country and load prices'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.textContaining('NGN '), findsNothing);
-    for (final name in ['Standard', 'Student', 'Premium']) {
+    for (final (index, name) in [
+      (0, 'Standard'),
+      (2, 'Premium'),
+      (1, 'Student'),
+    ]) {
+      final choice = find.byKey(ValueKey('subscription-plan-$index'));
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text(name),
+        choice,
         180,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text(name), findsOneWidget);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      final detail = find.byKey(ValueKey('plan-details-${name.toLowerCase()}'));
+      await tester.scrollUntilVisible(
+        detail,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(detail, findsOneWidget);
     }
     expect(find.text('Start Free Trial'), findsNothing);
     expect(find.byKey(const ValueKey('restore-store-purchases')), findsNothing);
     final studentDetails = find.byKey(const ValueKey('plan-details-student'));
-    await tester.scrollUntilVisible(
-      studentDetails,
-      -180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(studentDetails);
     await tester.tap(studentDetails);
     await tester.pumpAndSettle();
     expect(

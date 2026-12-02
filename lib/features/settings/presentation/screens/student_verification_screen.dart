@@ -386,6 +386,10 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
             if (!_loading && !_loadFailed && !_enabled)
               _section(context, [
                 const Text('Student applications are not open yet.'),
+                AppButton(
+                  text: 'Choose another plan',
+                  onPressed: () => context.push('/wellness/packages'),
+                ),
               ]),
             if (_canReapply && !_resubmitting)
               _section(context, [
@@ -400,10 +404,12 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                           _message = null;
                         }),
                 ),
-                WellnessAction(
-                  label: 'Choose another plan',
-                  onPressed: () => context.push('/wellness/packages'),
-                ),
+                if (_enabled)
+                  AppButton(
+                    text: 'Choose another plan',
+                    role: AppButtonRole.tertiary,
+                    onPressed: () => context.push('/wellness/packages'),
+                  ),
               ]),
             if (_showForm)
               _section(context, [
@@ -431,7 +437,10 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                       : _challengeId == null
                       ? 'Send verification email'
                       : 'Resend verification email',
-                  isLoading: _busy,
+                  isLoading: _busy && _challengeId == null,
+                  role: _challengeId == null
+                      ? AppButtonRole.primary
+                      : AppButtonRole.tertiary,
                   onPressed: !_enabled || _busy || _resendSeconds > 0
                       ? null
                       : _requestEmail,

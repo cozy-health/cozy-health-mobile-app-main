@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_button.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/models/mood_entry.dart';
@@ -155,9 +156,10 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Keep editing'),
           ),
-          TextButton(
+          AppButton(
+            text: 'Discard',
+            role: AppButtonRole.destructive,
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
           ),
         ],
       ),
