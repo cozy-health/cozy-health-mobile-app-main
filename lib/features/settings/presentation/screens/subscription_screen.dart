@@ -59,6 +59,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ],
     },
   ];
+  final _scroll = ScrollController();
   int _selectedPlan = 2;
   BillingInterval _interval = BillingInterval.monthly;
   int _billingRevision = 0;
@@ -95,6 +96,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void dispose() {
     NativeBillingService.instance.removeListener(_billingChanged);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -115,6 +117,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ),
       ),
       body: ListView(
+        controller: _scroll,
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
         children: [
           FutureBuilder<SubscriptionStatus?>(
@@ -186,23 +189,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             },
           ),
           Text(
-            'Find the right plan',
-            style: Theme.of(context).textTheme.headlineMedium,
+            'Support that fits your everyday',
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Select a plan to see its benefits and available billing options.',
-          ),
-          const SizedBox(height: 20),
-          WellnessSegments(
-            labels: [
-              for (final plan in _packages) plan['package_name'] as String,
-            ],
-            selected: _selectedPlan,
-            keyPrefix: 'subscription-plan',
-            onSelected: (value) => setState(() => _selectedPlan = value),
-          ),
-          SizedBox(height: context.cozyColors.wellness.gap),
+          const SizedBox(height: 18),
           if (!widget.deferBilling &&
               defaultTargetPlatform != TargetPlatform.iOS) ...[
             ListenableBuilder(
@@ -219,6 +209,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: 16),
           ],
           _plan(_packages[_selectedPlan]),
+          for (final (index, plan) in _packages.indexed)
+            if (index != _selectedPlan) _alternative(index, plan),
+          const SizedBox(height: 20),
           if (widget.deferBilling)
             const Text(
               'Store purchases are currently unavailable. No purchase can be started here.',
@@ -233,12 +226,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     defaultTargetPlatform == TargetPlatform.iOS,
               ),
             ),
-          const SizedBox(height: 20),
-          const WellnessPanel(
-            child: Text(
-              'The store shows the applicable price and renewal details before payment. Student and Premium have the same paid benefits. Verify a Nigerian academic email ending in .edu.ng or an approved school domain. Eligibility lasts 12 months and does not activate a subscription.',
-            ),
-          ),
           if (!widget.deferBilling)
             TextButton(
               onPressed: () => context.push(AppRouter.billingHistory),
@@ -246,6 +233,39 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _alternative(int index, Map<String, Object> plan) {
+    final name = plan['package_name'] as String;
+    final student = name == 'Student';
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        ListTile(
+          key: ValueKey('subscription-plan-$index'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(switch (name) {
+            'Student' => Icons.school_outlined,
+            'Premium' => Icons.auto_awesome_outlined,
+            _ => Icons.edit_note_outlined,
+          }),
+          title: Text(name, style: theme.textTheme.titleMedium),
+          subtitle: Text(
+            student
+                ? 'Premium benefits for verified students in Nigeria'
+                : name == 'Premium'
+                ? 'Voice journals, provider chat and deeper insights'
+                : 'Written journals, mood history and streaks',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            setState(() => _selectedPlan = index);
+            _scroll.jumpTo(0);
+          },
+        ),
+        const Divider(height: 1),
+      ],
     );
   }
 
@@ -276,10 +296,32 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: w.gap),
       child: WellnessPanel(
+        tinted: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(name, style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              children: [
+                Icon(
+                  student
+                      ? Icons.school_outlined
+                      : name == 'Premium'
+                      ? Icons.auto_awesome_outlined
+                      : Icons.edit_note_outlined,
+                  color: wellnessAccentInk(
+                    context,
+                    background: w.accentPanel(Theme.of(context).colorScheme),
+                  ),
+                ),
+                SizedBox(width: w.small),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
             SizedBox(height: w.small),
             FutureBuilder<SubscriptionStatus?>(
               future: _subscription,
@@ -299,6 +341,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   : name == 'Premium'
                   ? 'More ways to reflect, connect and understand your wellbeing.'
                   : 'Everyday tools for your wellbeing.',
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             SizedBox(height: w.contentGap),
             for (final feature in features.take(3))
@@ -310,7 +353,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     Icon(
                       Icons.check_rounded,
                       size: w.actionIcon,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     SizedBox(width: w.small),
                     Expanded(child: Text(feature)),
@@ -357,7 +400,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               SizedBox(height: w.small),
               const StudentPricingAction(promoteVerification: true),
             ],
-            SizedBox(height: w.contentGap),
+            SizedBox(height: w.small),
             WellnessAction(
               key: ValueKey('plan-details-${name.toLowerCase()}'),
               label: 'View $name details',

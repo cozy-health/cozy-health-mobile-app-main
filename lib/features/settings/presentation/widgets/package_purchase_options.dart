@@ -77,7 +77,7 @@ class PackagePurchaseOptions extends StatelessWidget {
         else ...[
           Text(
             '${selected.product.price} / ${interval == BillingInterval.monthly ? 'month' : 'year'}',
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
           Text(
             interval == BillingInterval.monthly
@@ -86,9 +86,6 @@ class PackagePurchaseOptions extends StatelessWidget {
           ),
           if (savings != null)
             Text('Save $savings% compared with 12 monthly payments'),
-          const Text(
-            'Review the final price in your store before confirming. You can manage or cancel renewal there.',
-          ),
           if (!eligible)
             const Text(
               'Verify your Nigerian school email before purchasing Student. Verification alone does not activate paid access.',
