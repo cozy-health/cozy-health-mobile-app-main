@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import '../../../../core/services/usage_analytics.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -157,10 +158,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return SettingsReferenceScaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: Icon(

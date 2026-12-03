@@ -1,4 +1,5 @@
 import '../../../../core/widgets/wellness_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/plan_access_prompt.dart';
 import '../../../../core/widgets/wellness_panel.dart';
@@ -1579,7 +1580,11 @@ class _DraftRestoreCard extends StatelessWidget {
               ),
               SizedBox(width: 10),
               Expanded(
-                child: _SecondaryButton(label: 'Discard', onPressed: onDiscard),
+                child: AppButton(
+                  text: 'Discard',
+                  role: AppButtonRole.destructive,
+                  onPressed: onDiscard,
+                ),
               ),
             ],
           ),

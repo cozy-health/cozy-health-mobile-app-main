@@ -75,7 +75,7 @@ void main() {
         await tester.pumpAndSettle();
         if (status != 200) {
           expect(find.text('Reset your\npassword.'), findsOneWidget);
-          expect(find.text('Check your\ninbox.'), findsNothing);
+          expect(find.text('A little help\nis on its way.'), findsNothing);
           expect(
             tester
                 .widget<EditableText>(find.byType(EditableText).first)
@@ -89,7 +89,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(transport.paths.length, attempts + 1);
         }
-        expect(find.text('Check your\ninbox.'), findsOneWidget);
+        expect(find.text('A little help\nis on its way.'), findsOneWidget);
         final before = transport.paths.length;
         await tester.enterText(find.byType(EditableText).first, '000000');
         final verify = find.text('Continue');
@@ -97,7 +97,7 @@ void main() {
         await tester.ensureVisible(verify);
         await tester.tap(verify);
         await tester.pumpAndSettle();
-        expect(find.text('Set a new\npassword.'), findsOneWidget);
+        expect(find.text('Choose a new\npassword.'), findsOneWidget);
         expect(transport.paths.length, before);
         expect(find.text('Code verified'), findsNothing);
         // Six digits only advance local input; the server validates the code

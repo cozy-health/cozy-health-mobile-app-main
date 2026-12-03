@@ -1,9 +1,13 @@
+import '../../../../core/widgets/wellness_panel.dart';
+import 'report_problem_screen.dart';
+import '../widgets/settings_reference_scaffold.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_pressable.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/security_blur.dart';
 import '../../data/customer_operations.dart';
 
@@ -74,38 +78,85 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
 
   @override
   Widget build(BuildContext context) => SecurityBlur(
-    child: Scaffold(
+    child: SettingsReferenceScaffold(
       appBar: AppBar(title: const Text('My support conversations')),
       body: ListView(
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
         children: [
-          const Text(
-            'Support is not an emergency service. For urgent help, use emergency resources.',
-          ),
-          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          _Action('Refresh conversations', _refresh),
-          if (_items == null && _error == null)
-            const ScreenSkeleton(),
-          if (_items?.items.isEmpty == true)
-            const Text(
-              'No conversations yet. Send a problem report from Help & Support.',
+          const WellnessPanel(
+            tinted: true,
+            child: Text(
+              'Support is not an emergency service. For urgent help, use emergency resources.',
             ),
-          for (final item in _items?.items ?? <SupportCase>[])
-            _Action(
-              '${item.subject} · ${item.status}',
-              () async {
+          ),
+          const SizedBox(height: 12),
+          if (_error != null)
+            WellnessPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(liveRegion: true, child: Text(_error!)),
+                  const SizedBox(height: 8),
+                  AppButton(
+                    text: 'Refresh conversations',
+                    role: AppButtonRole.secondary,
+                    onPressed: _refresh,
+                  ),
+                ],
+              ),
+            ),
+          if (_items == null && _error == null) const ScreenSkeleton(),
+          if (_items case final page?) ...[
+            if (page.items.isEmpty)
+              WellnessPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'No support conversations',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const Text('Your support messages will appear here.'),
+                  ],
+                ),
+              ),
+            for (final item in page.items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: WellnessPanel(
+                  child: ListTile(
+                    key: ValueKey('support-case-${item.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(item.subject),
+                    subtitle: Text(item.status),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SupportConversationScreen(
+                            id: item.id,
+                            repository: _repository,
+                          ),
+                        ),
+                      );
+                      if (mounted && _repository.current) _refresh();
+                    },
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
+            AppButton(
+              text: 'Contact support',
+              onPressed: () async {
                 await Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SupportConversationScreen(
-                      id: item.id,
-                      repository: _repository,
-                    ),
+                    builder: (_) => const ReportProblemScreen(),
                   ),
                 );
                 if (mounted && _repository.current) _refresh();
               },
-              key: ValueKey('support-case-${item.id}'),
             ),
+          ],
           Row(
             children: [
               Expanded(
@@ -156,6 +207,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
   final _body = TextEditingController();
   SupportCase? _thread;
   String? _error, _notice, _sentBody;
+  bool _needsThreadRefresh = false;
   String _requestId = const Uuid().v4();
   bool _busy = false;
   int _load = 0;
@@ -180,7 +232,10 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
     try {
       final value = await _repository.conversation(widget.id);
       if (mounted && _repository.current && load == _load) {
-        setState(() => _thread = value);
+        setState(() {
+          _thread = value;
+          _needsThreadRefresh = false;
+        });
       }
     } catch (_) {
       if (mounted && load == _load) {
@@ -196,7 +251,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
 
   Future<void> _send() async {
     final thread = _thread, body = _body.text.trim();
-    if (_busy || thread == null || body.isEmpty) return;
+    if (_busy || _needsThreadRefresh || thread == null || body.isEmpty) return;
     if (_sentBody != body) {
       _requestId = const Uuid().v4();
       _sentBody = body;
@@ -222,10 +277,11 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
       });
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'Could not confirm your reply. Your draft is still here. Refresh the conversation before retrying.',
-        );
+        setState(() {
+          _needsThreadRefresh = true;
+          _error =
+              'Could not confirm your reply. Your draft is still here. Refresh the conversation before retrying.';
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -234,17 +290,29 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
 
   @override
   Widget build(BuildContext context) => SecurityBlur(
-    child: Scaffold(
+    child: SettingsReferenceScaffold(
       appBar: AppBar(title: const Text('Support conversation')),
       body: ListView(
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          _Action('Refresh conversation', _busy ? null : _refresh),
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          if (_notice != null)
-            Semantics(liveRegion: true, child: Text(_notice!)),
+          if (_error != null) ...[
+            _OperationNotice(_error!, error: true),
+            const SizedBox(height: 8),
+          ],
+          AppButton(
+            text: 'Refresh conversation',
+            role: _needsThreadRefresh || _thread == null && _error != null
+                ? AppButtonRole.primary
+                : AppButtonRole.secondary,
+            onPressed: _busy ? null : _refresh,
+          ),
+          const SizedBox(height: 12),
+          if (_notice != null) ...[
+            _OperationNotice(_notice!),
+            const SizedBox(height: 12),
+          ],
           if (_thread case final thread?) ...[
             Text(thread.subject, style: Theme.of(context).textTheme.titleLarge),
             Text('Status: ${thread.status}'),
@@ -252,15 +320,20 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
               padding: EdgeInsets.symmetric(
                 vertical: context.cozyColors.wellness.gap,
               ),
-              child: Text('You: ${thread.message}'),
+              child: _ConversationMessage(
+                author: 'You',
+                message: thread.message,
+              ),
             ),
             for (final reply in thread.messages)
               Padding(
                 padding: EdgeInsets.symmetric(
                   vertical: context.cozyColors.wellness.small,
                 ),
-                child: Text(
-                  '${reply.author == 'customer' ? 'You' : 'Support'}: ${reply.body}',
+                child: _ConversationMessage(
+                  author: reply.author == 'customer' ? 'You' : 'Support',
+                  message: reply.body,
+                  support: reply.author != 'customer',
                 ),
               ),
             TextField(
@@ -273,14 +346,72 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
               decoration: const InputDecoration(labelText: 'Your reply'),
               onChanged: (_) => setState(() {}),
             ),
-            _Action(
-              'Send reply',
-              _busy || _body.text.trim().isEmpty ? null : _send,
+            AppButton(
+              text: 'Send reply',
+              onPressed:
+                  _busy || _needsThreadRefresh || _body.text.trim().isEmpty
+                  ? null
+                  : _send,
               key: const ValueKey('support-send'),
             ),
           ],
         ],
       ),
+    ),
+  );
+}
+
+class _OperationNotice extends StatelessWidget {
+  const _OperationNotice(this.text, {this.error = false});
+
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: error ? colors.errorContainer : colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: error
+                  ? colors.onErrorContainer
+                  : colors.onSecondaryContainer,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConversationMessage extends StatelessWidget {
+  const _ConversationMessage({
+    required this.author,
+    required this.message,
+    this.support = false,
+  });
+  final String author, message;
+  final bool support;
+
+  @override
+  Widget build(BuildContext context) => WellnessPanel(
+    tinted: support,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(author, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Text(message),
+      ],
     ),
   );
 }
@@ -419,7 +550,7 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
 
   @override
   Widget build(BuildContext context) => SecurityBlur(
-    child: Scaffold(
+    child: SettingsReferenceScaffold(
       appBar: AppBar(title: const Text('Privacy requests')),
       body: ListView(
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
@@ -429,9 +560,9 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
             'Request an account-data export, a profile correction, or account deletion. These requests are reviewed. Your current password and verified email confirm your identity.',
           ),
           if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
-          if (_notice != null)
-            Semantics(liveRegion: true, child: Text(_notice!)),
+          if (_error != null) _OperationNotice(_error!, error: true),
+          if (_notice != null) _OperationNotice(_notice!),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _kind,
             isExpanded: true,
@@ -511,9 +642,10 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
             const Text(
               'Approval removes your account and starts private-file cleanup. This does not cancel a store subscription. Submitting the request does not immediately delete your account.',
             ),
-          _Action(
-            'Submit privacy request',
-            !_busy &&
+          AppButton(
+            text: 'Submit privacy request',
+            onPressed:
+                !_busy &&
                     _confirmed &&
                     _password.text.isNotEmpty &&
                     (_kind != 'correction' || _value.text.trim().isNotEmpty)
@@ -523,29 +655,43 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
           ),
           const Divider(),
           Text('Your requests', style: Theme.of(context).textTheme.titleLarge),
-          _Action('Refresh privacy requests', _busy ? null : _refresh),
+          const SizedBox(height: 8),
           if (_items?.items.isEmpty == true)
-            const Text('No privacy requests yet.'),
+            const WellnessPanel(child: Text('No privacy requests yet.')),
           for (final request in _items?.items ?? <CustomerPrivacyRequest>[])
             Padding(
-              padding: EdgeInsets.symmetric(
-                vertical: context.cozyColors.wellness.small,
+              padding: EdgeInsets.only(
+                bottom: context.cozyColors.wellness.small,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${request.kind} · ${request.status}'),
-                  if (request.outcome != null) Text(request.outcome!),
-                  if (request.kind == 'export' && request.status == 'completed')
-                    _Action(
-                      'Download approved export',
-                      !_busy && _password.text.isNotEmpty
-                          ? () => _download(request)
-                          : null,
+              child: WellnessPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${request.kind} · ${request.status}',
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
-                ],
+                    if (request.outcome != null) Text(request.outcome!),
+                    if (request.kind == 'export' &&
+                        request.status == 'completed') ...[
+                      const SizedBox(height: 8),
+                      AppButton(
+                        text: 'Download approved export',
+                        onPressed: !_busy && _password.text.isNotEmpty
+                            ? () => _download(request)
+                            : null,
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
+          const SizedBox(height: 8),
+          AppButton(
+            text: 'Refresh privacy requests',
+            role: AppButtonRole.secondary,
+            onPressed: _busy ? null : _refresh,
+          ),
           Row(
             children: [
               Expanded(

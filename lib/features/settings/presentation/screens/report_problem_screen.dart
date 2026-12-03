@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
@@ -73,7 +74,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
   Widget build(BuildContext context) =>
       SecurityBlur(child: _buildReport(context));
 
-  Widget _buildReport(BuildContext context) => Scaffold(
+  Widget _buildReport(BuildContext context) => SettingsReferenceScaffold(
     appBar: AppBar(
       title: Text(widget.feedback ? 'Share feedback' : 'Report a problem'),
     ),
@@ -95,6 +96,8 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         const SizedBox(height: 20),
         TextField(
           controller: _message,
+          enabled: !_busy,
+          onChanged: (_) => setState(() {}),
           maxLength: 10000,
           minLines: 6,
           maxLines: 14,
@@ -109,7 +112,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
         const SizedBox(height: 16),
         if (_error != null) Text(_error!),
         FilledButton(
-          onPressed: _busy ? null : _submit,
+          onPressed: _busy || _message.text.trim().isEmpty ? null : _submit,
           child: Text(_busy ? 'Submitting…' : 'Submit'),
         ),
       ],

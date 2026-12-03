@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
+import 'package:cozy_health/core/widgets/apple_sign_in_button.dart';
+import 'package:cozy_health/core/widgets/google_sign_in_button.dart';
 import 'package:cozy_health/features/auth/presentation/widgets/auth_ui.dart';
 import 'package:cozy_health/features/auth/presentation/screens/create_account_screen.dart';
 import 'package:cozy_health/features/auth/presentation/screens/login_screen.dart';
@@ -75,6 +77,19 @@ void main() {
 
   Future<void> snap(WidgetTester tester, String name) async {
     if (!const bool.fromEnvironment('PREHOME_CAPTURE')) return;
+    final imageContext = tester.element(
+      find.byKey(const ValueKey('prehome-capture')),
+    );
+    final images = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((image) => image.image)
+        .toSet();
+    await tester.runAsync(() async {
+      for (final provider in images) {
+        await precacheImage(provider, imageContext);
+      }
+    });
+    await tester.pump();
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(const ValueKey('prehome-capture')),
     );
@@ -117,6 +132,16 @@ void main() {
         );
         await snap(tester, '${entry.key}-$mode');
         if (entry.key == 'login' || entry.key == 'registration') {
+          final apple = find.descendant(
+            of: find.byType(AppleSignInButton),
+            matching: find.byType(OutlinedButton),
+          );
+          final google = find.descendant(
+            of: find.byType(GoogleSignInButton),
+            matching: find.byType(OutlinedButton),
+          );
+          expect(tester.widget<OutlinedButton>(apple).onPressed, isNull);
+          expect(tester.widget<OutlinedButton>(google).onPressed, isNotNull);
           final key = entry.key == 'login'
               ? 'auth-stay-logged-in'
               : 'auth-terms-consent';
@@ -217,9 +242,9 @@ void main() {
       await snap(tester, 'reset-new-password-$mode');
       await tester.tap(find.text('Reset Password'));
       await tester.pumpAndSettle();
-      expect(find.text("You're all set."), findsOneWidget);
-      await tester.ensureVisible(find.text('Log In'));
-      expect(find.text('Log In').hitTestable(), findsOneWidget);
+      expect(find.text('Password updated'), findsOneWidget);
+      await tester.ensureVisible(find.text('Back to Log In'));
+      expect(find.text('Back to Log In').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await snap(tester, 'reset-success-$mode');
     });

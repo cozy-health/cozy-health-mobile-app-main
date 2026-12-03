@@ -1,3 +1,5 @@
+import 'features/settings/presentation/widgets/package_purchase_options.dart';
+import 'features/settings/data/store_package_option.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'core/theme/app_theme.dart';
@@ -78,9 +80,74 @@ Widget secondaryActionPreview() => const Center(
 Widget loadingPreview() => const ScreenSkeleton();
 
 @Preview(
+  name: 'Contextual actions',
+  group: 'Actions',
+  size: Size(320, 440),
+  wrapper: componentPreviewFrame,
+)
+@Preview(
+  name: 'Contextual actions dark, large text',
+  group: 'Actions',
+  brightness: Brightness.dark,
+  textScaleFactor: 2,
+  size: Size(320, 440),
+  wrapper: componentPreviewFrame,
+)
+Widget contextualActionsPreview() => const SingleChildScrollView(
+  child: Column(
+    children: [
+      AppButton(text: 'Save entry', onPressed: previewAction),
+      AppButton(
+        text: 'Record again',
+        role: AppButtonRole.secondary,
+        onPressed: previewAction,
+      ),
+      AppButton(
+        text: 'Close',
+        role: AppButtonRole.tertiary,
+        onPressed: previewAction,
+      ),
+      AppButton(
+        text: 'Discard entry',
+        role: AppButtonRole.destructive,
+        onPressed: previewAction,
+      ),
+    ],
+  ),
+);
+
+@Preview(
   name: 'Launch icon',
   group: 'Startup',
   size: Size(375, 667),
   wrapper: componentPreviewFrame,
 )
 Widget launchPreview() => const Center(child: StartupIcon());
+
+@Preview(
+  name: 'Package pricing unavailable',
+  group: 'Plans',
+  size: Size(320, 280),
+  wrapper: componentPreviewFrame,
+)
+@Preview(
+  name: 'Package pricing unavailable dark',
+  group: 'Plans',
+  brightness: Brightness.dark,
+  textScaleFactor: 2,
+  size: Size(320, 380),
+  wrapper: componentPreviewFrame,
+)
+Widget packagePricingPreview() => const SingleChildScrollView(
+  child: PackagePurchaseOptions(
+    tier: 'premium',
+    interval: BillingInterval.yearly,
+    options: [],
+    enabled: false,
+    busy: false,
+    loading: false,
+    studentEligible: false,
+    onPurchase: previewPackagePurchase,
+  ),
+);
+void previewPackagePurchase(StorePackageOption option) {}

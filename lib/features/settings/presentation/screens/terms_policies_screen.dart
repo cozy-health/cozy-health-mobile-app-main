@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -121,7 +122,7 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
     ),
   );
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SettingsReferenceScaffold(
     appBar: AppBar(title: Text(widget.title)),
     body: SafeArea(
       child: Center(

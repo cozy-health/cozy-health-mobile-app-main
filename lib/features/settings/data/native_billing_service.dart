@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'store_package_option.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/services/local_db_service.dart';
 import '../../../core/services/age_eligibility_service.dart';
@@ -17,10 +18,39 @@ class NativeBillingService extends ChangeNotifier {
   List<ProductDetails> products = [];
   Map<String, dynamic> catalog = {};
   bool enabled = false, studentEligible = false, busy = false;
+  bool loading = false;
+  bool catalogLoadFailed = false;
+  int verificationRevision = 0;
+  int _loadGeneration = 0;
   bool studentReverificationRequired = false;
   String? message;
   Future<void> load() async {
+    if (busy) return;
+    final generation = ++_loadGeneration;
+    loading = true;
+    catalogLoadFailed = false;
+    message = null;
+    notifyListeners();
+    try {
+      await _load(generation);
+    } catch (_) {
+      if (generation == _loadGeneration) {
+        catalogLoadFailed = true;
+      }
+      rethrow;
+    } finally {
+      if (generation == _loadGeneration) {
+        loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _load(int generation) async {
     _accountChanges ??= LocalDbService().accountChanges.listen((_) {
+      _loadGeneration++;
+      loading = false;
+      catalogLoadFailed = false;
       _owner = null;
       _token = null;
       _accountToken = null;
@@ -40,6 +70,9 @@ class NativeBillingService extends ChangeNotifier {
         }.contains(defaultTargetPlatform)) {
       return;
     }
+    products = [];
+    catalog = {};
+    enabled = false;
     if (!await _ageAllowsStore()) return;
     final owner = LocalDbService().activeUserId;
     final token = await TokenStorage().getToken();
@@ -56,7 +89,8 @@ class NativeBillingService extends ChangeNotifier {
       return;
     }
     final response = await ApiClient().get('/store/config');
-    if (owner != LocalDbService().activeUserId ||
+    if (generation != _loadGeneration ||
+        owner != LocalDbService().activeUserId ||
         token != await TokenStorage().getToken()) {
       return;
     }
@@ -77,10 +111,17 @@ class NativeBillingService extends ChangeNotifier {
         eligibility is Map &&
         eligibility['status'] != 'none' &&
         eligibility['renewal_available'] == true;
+    products = [];
     catalog = Map<String, dynamic>.from(data['products'] as Map? ?? {});
-    if (!enabled || !await _store.isAvailable()) {
+    final available = enabled && await _store.isAvailable();
+    if (generation != _loadGeneration ||
+        owner != LocalDbService().activeUserId ||
+        token != await TokenStorage().getToken()) {
+      return;
+    }
+    if (!available) {
+      catalogLoadFailed = enabled;
       enabled = false;
-      message = 'Store purchases are not activated yet.';
       notifyListeners();
       return;
     }
@@ -104,14 +145,13 @@ class NativeBillingService extends ChangeNotifier {
         .map((entry) => entry.key)
         .toSet();
     final result = await _store.queryProductDetails(ids);
-    if (owner != LocalDbService().activeUserId ||
+    if (generation != _loadGeneration ||
+        owner != LocalDbService().activeUserId ||
         token != await TokenStorage().getToken()) {
       return;
     }
     products = result.productDetails;
-    message = result.error == null
-        ? null
-        : 'Some store products could not be loaded.';
+    catalogLoadFailed = result.error != null;
     notifyListeners();
   }
 
@@ -124,9 +164,24 @@ class NativeBillingService extends ChangeNotifier {
         _accountToken == null) {
       return;
     }
+    if (!products.contains(product)) return;
+    StorePackageOption? selected;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      for (final option in StorePackageOption.fromProducts(products, catalog)) {
+        if (identical(option.product, product)) selected = option;
+      }
+      if (selected == null) {
+        message =
+            'This store option is unavailable. Refresh prices before trying again.';
+        notifyListeners();
+        return;
+      }
+    }
+    final owner = _owner, token = _token, accountToken = _accountToken;
+    if (accountToken == null) return;
     final info = catalog[product.id];
     if (info is Map && info['tier'] == 'student' && !studentEligible) {
-      message = 'Student approval is required before purchase.';
+      message = 'Verify your school email before purchasing Student.';
       notifyListeners();
       return;
     }
@@ -143,18 +198,28 @@ class NativeBillingService extends ChangeNotifier {
           'product_id': product.id,
         },
       );
-      if (_owner != LocalDbService().activeUserId ||
-          _token != await TokenStorage().getToken()) {
-        busy = false;
+      if (owner != _owner ||
+          token != _token ||
+          accountToken != _accountToken ||
+          owner != LocalDbService().activeUserId ||
+          token != await TokenStorage().getToken()) {
         return;
       }
-      await _store.buyNonConsumable(
-        purchaseParam: PurchaseParam(
-          productDetails: product,
-          applicationUserName: _accountToken,
-        ),
+      final started = await _store.buyNonConsumable(
+        purchaseParam:
+            selected?.purchaseParam(accountToken) ??
+            PurchaseParam(
+              productDetails: product,
+              applicationUserName: accountToken,
+            ),
       );
+      if (!started && owner == _owner && token == _token) {
+        busy = false;
+        message = 'Purchase did not start. No paid access was granted.';
+        notifyListeners();
+      }
     } catch (_) {
+      if (owner != _owner || token != _token) return;
       busy = false;
       message = 'Purchase could not start. No entitlement was granted.';
       notifyListeners();
@@ -178,12 +243,31 @@ class NativeBillingService extends ChangeNotifier {
   }
 
   Future<void> restore() async {
-    await load();
-    if (!enabled || _accountToken == null) return;
-    message =
-        'Checking purchases with the store. Access is restored only after verification.';
-    notifyListeners();
-    await _store.restorePurchases(applicationUserName: _accountToken);
+    if (busy) return;
+    try {
+      await load();
+      if (busy) return;
+      if (!enabled || _accountToken == null) {
+        message ??= 'Could not check previous purchases with the store.';
+        notifyListeners();
+        return;
+      }
+      final owner = _owner, token = _token;
+      message =
+          'Checking purchases with the store. Access is restored only after verification.';
+      notifyListeners();
+      try {
+        await _store.restorePurchases(applicationUserName: _accountToken);
+      } catch (_) {
+        if (owner != _owner || token != _token) return;
+        message =
+            'Purchases could not be restored. Try Restore purchases again; do not purchase again.';
+        notifyListeners();
+      }
+    } catch (_) {
+      message = 'Purchases could not be restored. Try Restore purchases again.';
+      notifyListeners();
+    }
   }
 
   Future<void> _purchases(List<PurchaseDetails> purchases) async {
@@ -232,9 +316,11 @@ class NativeBillingService extends ChangeNotifier {
         if (purchase.pendingCompletePurchase) {
           await _store.completePurchase(purchase);
         }
+        verificationRevision++;
         message =
             'Purchase verified. Your subscription status has been updated.';
       } catch (_) {
+        if (owner != _owner || token != _token) continue;
         message =
             'Verification could not finish. Retry Restore purchases; do not purchase again.';
       }

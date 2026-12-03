@@ -9,7 +9,6 @@ import '../../../../core/repositories/journal_repository.dart';
 import '../../../../core/repositories/mood_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/cozy_colors.dart';
-import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../content/presentation/widgets/recommended_article_grid.dart';
 import '../../../content/data/published_articles_repository.dart';
@@ -89,12 +88,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(height: w.tight),
-                  Text(
-                    'A little perspective on your activity.',
-                    style: t.textTheme.bodyMedium,
-                  ),
-                  SizedBox(height: w.sectionSpacing),
+                  SizedBox(height: w.contentGap),
                   WellnessSegments(
                     labels: const ['Week', 'Month', '3 Months', 'Year'],
                     selected: _period,
@@ -112,17 +106,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
                           ),
                         ),
                       ),
-                      AppPressable(
-                        label: 'Open mood history',
+                      TextButton(
                         onPressed: () => context.push(AppRouter.moodHistory),
-                        child: SizedBox(
-                          width: w.touch,
-                          height: w.touch,
-                          child: const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 20,
-                          ),
-                        ),
+                        child: const Text('Mood history'),
                       ),
                     ],
                   ),
@@ -170,17 +156,18 @@ class _ActivityScreenState extends State<ActivityScreen> {
                             const Text('/ 5'),
                           ],
                         ),
-                        Text(
-                          _comparison(s),
-                          style: t.textTheme.bodyMedium?.copyWith(
-                            color: c.onSurfaceVariant,
+                        if (s.average == null || s.previousAverage != null)
+                          Text(
+                            _comparison(s),
+                            style: t.textTheme.bodyMedium?.copyWith(
+                              color: c.onSurfaceVariant,
+                            ),
                           ),
-                        ),
                         SizedBox(height: w.gap),
                         if (s.average != null || s.previousAverage != null) ...[
                           Semantics(
                             label:
-                                'Intensity from 1 to 5. Current ${s.average?.toStringAsFixed(1) ?? 'no data'}, previous ${s.previousAverage?.toStringAsFixed(1) ?? 'no data'}. Open chart data for individual values.',
+                                'Intensity from 1 to 5. Current ${s.average?.toStringAsFixed(1) ?? 'no data'}, previous ${s.previousAverage?.toStringAsFixed(1) ?? 'no data'}. Use View data for individual values.',
                             child: ExcludeSemantics(
                               child: SizedBox(
                                 width: double.infinity,
@@ -197,23 +184,23 @@ class _ActivityScreenState extends State<ActivityScreen> {
                             ),
                           ),
                           SizedBox(height: w.contentGap),
-                          Wrap(
-                            spacing: w.gap,
-                            runSpacing: w.small,
-                            children: [
-                              _legend('This period', false),
-                              _legend('Previous period', true),
-                            ],
-                          ),
-                          SizedBox(height: w.small),
-                          Text(
-                            'Compared with ${_range(activityDateOffset(s.start, -s.days), s.start)}',
-                            style: t.textTheme.bodySmall,
-                          ),
-                          WellnessAction(
-                            label: _showData
-                                ? 'Hide chart data'
-                                : 'View chart data',
+                          if (s.previousAverage != null) ...[
+                            Wrap(
+                              spacing: w.gap,
+                              runSpacing: w.small,
+                              children: [
+                                if (s.average != null)
+                                  _legend('This period', false),
+                                _legend('Previous period', true),
+                              ],
+                            ),
+                            Text(
+                              'Compared with ${_range(activityDateOffset(s.start, -s.days), s.start)}',
+                              style: t.textTheme.bodySmall,
+                            ),
+                          ],
+                          TextButton(
+                            child: Text(_showData ? 'Hide data' : 'View data'),
                             onPressed: () =>
                                 setState(() => _showData = !_showData),
                           ),
@@ -305,46 +292,45 @@ class _ActivityScreenState extends State<ActivityScreen> {
                               ),
                           ],
                         ),
-                        SizedBox(height: w.contentGap),
-                        WellnessAction(
-                          label: 'View mood log',
-                          onPressed: () => context.push(AppRouter.moodHistory),
-                        ),
                       ],
                     ),
                   ),
-                  SizedBox(height: w.contentGap),
-                  AppPressable(
-                    label:
-                        'Open journal, current writing streak ${s.writingStreak} days',
-                    onPressed: () => context.push(AppRouter.journal),
-                    child: WellnessPanel(
-                      tinted: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.edit_note_rounded, size: 28),
-                          SizedBox(width: w.contentGap),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'A ${s.writingStreak}-day writing streak',
-                                  style: t.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                SizedBox(height: w.tight),
-                                const Text('Your current streak, as of today.'),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                  SizedBox(height: w.small),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Journal'),
+                    subtitle: Text('${s.writingStreak}-day writing streak'),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => context.push(AppRouter.journal),
+                  ),
+                  const Divider(height: 1),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () => context.push(AppRouter.insights),
+                      child: const Text('View insights'),
                     ),
                   ),
-                  heading('Common causes'),
+                  Padding(
+                    padding: EdgeInsets.only(top: w.sectionSpacing),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Common causes',
+                            style: t.textTheme.titleLarge,
+                          ),
+                        ),
+                        if (s.causes.isNotEmpty)
+                          TextButton(
+                            onPressed: () =>
+                                context.push(AppRouter.insightsTriggers),
+                            child: const Text('See all'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: w.small),
                   WellnessPanel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,18 +370,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
                           'A check-in can include more than one cause.',
                           style: t.textTheme.bodySmall,
                         ),
-                        SizedBox(height: w.small),
-                        WellnessAction(
-                          label: 'Explore causes',
-                          onPressed: () =>
-                              context.push(AppRouter.insightsTriggers),
-                        ),
                       ],
                     ),
                   ),
                   heading('Recommended for you'),
-                  const Text('A few thoughtful reads for your day.'),
-                  SizedBox(height: w.contentGap),
                   RecommendedArticles(repository: widget.articlesRepository),
                 ],
               );

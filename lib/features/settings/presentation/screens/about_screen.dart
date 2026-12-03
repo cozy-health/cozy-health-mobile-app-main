@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../gen/assets.gen.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
@@ -52,10 +53,8 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return SettingsReferenceScaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: Icon(

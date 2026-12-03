@@ -112,6 +112,7 @@ class WellnessSheet extends StatelessWidget {
     required this.title,
     required this.children,
     this.onClose,
+    this.closeIcon = Icons.close_rounded,
     this.busy = false,
     this.controller,
     this.footer,
@@ -121,6 +122,7 @@ class WellnessSheet extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final VoidCallback? onClose;
+  final IconData closeIcon;
   final bool busy;
   @override
   Widget build(BuildContext context) {
@@ -177,10 +179,7 @@ class WellnessSheet extends StatelessWidget {
                                   child: SizedBox(
                                     width: w.touch,
                                     height: w.touch,
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      color: c.onSurface,
-                                    ),
+                                    child: Icon(closeIcon, color: c.onSurface),
                                   ),
                                 ),
                               ),

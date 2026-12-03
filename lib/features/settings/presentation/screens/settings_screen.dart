@@ -162,6 +162,11 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.subscription),
                   ),
                   _SettingsRow(
+                    icon: Icons.settings_outlined,
+                    label: 'Manage subscription',
+                    onTap: () => context.push(AppRouter.cancelSubscription),
+                  ),
+                  _SettingsRow(
                     icon: Icons.receipt_long,
                     label: 'Billing History',
                     onTap: () => context.push(AppRouter.billingHistory),

@@ -21,7 +21,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../utils/responsive_extensions.dart';
 import '../../data/settings_service.dart';
-import 'provider_resources_screen.dart';
 import '../widgets/provider_replacement_panel.dart';
 
 class ProviderScreen extends StatefulWidget {
@@ -72,7 +71,6 @@ class _ProviderScreenState extends State<ProviderScreen>
   Map<String, dynamic>? _provider;
   Map<String, dynamic>? _replacement;
   bool _hasProvider = false;
-  bool _showResources = false;
   String? _correctionEmail;
 
   @override
@@ -1140,53 +1138,25 @@ class _ProviderScreenState extends State<ProviderScreen>
 
         3.sh,
 
-        Row(
-          children: [
-            Expanded(
-              child: TextButton(
-                onPressed: () => setState(() => _showResources = false),
-                child: Text(
-                  'Sharing',
-                  style: TextStyle(
-                    fontWeight: !_showResources
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: TextButton(
-                onPressed: () => setState(() => _showResources = true),
-                child: Text(
-                  'Resources',
-                  style: TextStyle(
-                    fontWeight: _showResources
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-              ),
-            ),
-          ],
+        Text(
+          'Sharing permissions',
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        if (_showResources)
-          ProviderResourcesScreen(
-            settingsService: _settingsService,
-            embedded: true,
-          )
-        else
-          _consentToggles(),
+        _consentToggles(),
 
         3.sh,
 
-        AppButton(
-          isLoading: _removing,
-          text: _removing ? 'Revoking...' : 'Revoke access',
-          onPressed: _offline || _removing || _updatingConsent != null
-              ? null
-              : _confirmRevoke,
-          isOutlined: true,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: _offline || _removing || _updatingConsent != null
+                ? null
+                : _confirmRevoke,
+            child: Text(_removing ? 'Revoking access…' : 'Revoke access'),
+          ),
         ),
       ],
     );
