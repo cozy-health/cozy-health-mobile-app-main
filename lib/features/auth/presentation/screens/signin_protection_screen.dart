@@ -245,15 +245,23 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
     final enabled = !_model.busy && _model.blockedSeconds == 0;
     final message = _validation ?? _model.error;
     final delivery = challenge?.emailDelivery;
+    final emailStep =
+        !widget.settings && checking && challenge?.method == 'email';
     return PopScope<Map<String, dynamic>>(
       canPop: !_model.busy,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) unawaited(_model.cancel());
       },
       child: AuthScaffold(
-        title: widget.settings ? 'Sign-in protection' : 'Confirm your sign-in',
-        subtitle:
-            'Use security questions or an email code. Your answers stay private and are never shown to support.',
+        eyebrow: emailStep ? 'ONE SMALL STEP' : null,
+        title: emailStep
+            ? 'Check your email.'
+            : widget.settings
+            ? 'Sign-in protection'
+            : 'Confirm your sign-in',
+        subtitle: emailStep
+            ? 'Enter the six-digit code from your email.'
+            : 'Use security questions or an email code. Your answers stay private and are never shown to support.',
         onBack: _leave,
         children: [
           if (_model.busy)
@@ -282,14 +290,15 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                     : 'Use the latest code from your email.',
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              Text(
+                'Six-digit email code',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              AuthOtpInput(
                 key: const ValueKey('protection-email-code'),
-                label: 'Six-digit email code',
                 controller: _code,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
                 enabled: enabled,
-                autofillHints: const [AutofillHints.oneTimeCode],
               ),
             ] else ...[
               const Text('Answer the two questions you previously chose.'),

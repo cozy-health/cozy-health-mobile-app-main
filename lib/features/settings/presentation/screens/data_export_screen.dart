@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -103,7 +104,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SettingsReferenceScaffold(
     appBar: AppBar(title: const Text('Export your saved data')),
     body: ListView(
       padding: const EdgeInsets.all(24),

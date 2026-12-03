@@ -5,7 +5,6 @@ import 'package:cozy_health/core/models/mood_entry.dart';
 import 'package:cozy_health/core/services/local_db_service.dart';
 import 'package:cozy_health/core/storage/token_storage.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
-import 'package:cozy_health/core/widgets/wellness_sheet.dart';
 import 'package:cozy_health/features/settings/presentation/screens/profile_view_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/subscription_screen.dart';
 import 'package:cozy_health/features/insights/presentation/screens/monthly_report_screen.dart';
@@ -218,29 +217,20 @@ void main() {
       );
       await tester.tap(choice);
       await tester.pumpAndSettle();
-      final detail = find.byKey(ValueKey('plan-details-${name.toLowerCase()}'));
-      await tester.scrollUntilVisible(
-        detail,
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(detail, findsOneWidget);
+      final card = find.byKey(ValueKey('plan-card-${name.toLowerCase()}'));
+      expect(card, findsOneWidget);
     }
     expect(find.text('Start Free Trial'), findsNothing);
     expect(find.byKey(const ValueKey('restore-store-purchases')), findsNothing);
-    final studentDetails = find.byKey(const ValueKey('plan-details-student'));
-    await tester.ensureVisible(studentDetails);
-    await tester.tap(studentDetails);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(WellnessSheet),
-        matching: find.text(
-          'Store purchases are currently unavailable. No purchase can be started here.',
-        ),
-      ),
-      findsOneWidget,
+    final unavailable = find.text(
+      'Store purchases are currently unavailable. No purchase can be started here.',
     );
+    await tester.scrollUntilVisible(
+      unavailable,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(unavailable, findsOneWidget);
     expect(
       find.byWidgetPredicate((widget) {
         final key = widget.key;
@@ -248,8 +238,6 @@ void main() {
       }),
       findsNothing,
     );
-    await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await captureSurface(tester, 'reliability-packages');
   });

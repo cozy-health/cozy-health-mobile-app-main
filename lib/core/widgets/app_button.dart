@@ -13,18 +13,22 @@ class AppButton extends StatelessWidget {
     this.isOutlined = false,
     this.role = AppButtonRole.primary,
     this.isLoading = false,
+    this.loadingText,
     this.width,
     this.padding,
     this.trailingIcon,
+    this.labelStyle,
   });
 
   final String text;
+  final String? loadingText;
   final VoidCallback? onPressed;
   final bool isOutlined, isLoading;
   final AppButtonRole role;
   final double? width;
   final EdgeInsetsGeometry? padding;
   final IconData? trailingIcon;
+  final TextStyle? labelStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +54,7 @@ class AppButton extends StatelessWidget {
     return SizedBox(
       width: width ?? double.infinity,
       child: AppPressable(
-        label: isLoading ? '$text. Loading' : text,
+        label: isLoading ? (loadingText ?? '$text. Loading') : text,
         onPressed: enabled ? onPressed : null,
         child: Container(
           padding: padding ?? EdgeInsets.all(w.gap),
@@ -87,12 +91,13 @@ class AppButton extends StatelessWidget {
               ],
               Flexible(
                 child: Text(
-                  isLoading ? 'Loading...' : text,
+                  isLoading ? (loadingText ?? 'Loading...') : text,
                   textAlign: TextAlign.center,
                   style:
-                      (tertiary
-                              ? AppTextStyles.buttonSmall
-                              : AppTextStyles.buttonText)
+                      (labelStyle ??
+                              (tertiary
+                                  ? AppTextStyles.buttonSmall
+                                  : AppTextStyles.buttonText))
                           .copyWith(color: foreground),
                 ),
               ),

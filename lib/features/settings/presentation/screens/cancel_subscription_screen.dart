@@ -1,7 +1,9 @@
+import '../../../../core/widgets/wellness_panel.dart';
+import '../widgets/settings_reference_scaffold.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/models/subscription_status.dart';
 import '../../../../core/services/local_db_service.dart';
@@ -13,11 +15,13 @@ class CancelSubscriptionScreen extends StatefulWidget {
   const CancelSubscriptionScreen({
     super.key,
     this.title = 'Manage subscription',
+    this.historyOnly = false,
     this.introduction =
         'Manage renewal and cancellation in the store account used to purchase. Deleting your Cozy Health account does not cancel store billing.',
   });
 
   final String title;
+  final bool historyOnly;
   final String introduction;
   @override
   State<CancelSubscriptionScreen> createState() =>
@@ -37,7 +41,7 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
   void _refresh() => setState(() => _subscription = _repo.fetchSubscription());
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => SettingsReferenceScaffold(
     appBar: AppBar(
       title: Text(widget.title),
       leading: AppPressable(
@@ -47,7 +51,7 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
         child: const SizedBox(
           width: 48,
           height: 48,
-          child: Icon(Icons.arrow_back),
+          child: Icon(CupertinoIcons.chevron_back),
         ),
       ),
     ),
@@ -71,17 +75,23 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
                 return StorePlanPanel(
                   subscription: subscription,
                   onRefresh: _refresh,
+                  historyOnly: widget.historyOnly,
                 );
               }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'No confirmed store subscription is available for this Cozy account. Connect to the internet and refresh to check.',
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(text: 'Refresh plan status', onPressed: _refresh),
-                ],
+              return WellnessPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'No confirmed store subscription is available for this Cozy account.',
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _refresh,
+                      child: const Text('Refresh plan status'),
+                    ),
+                  ],
+                ),
               );
             },
           ),

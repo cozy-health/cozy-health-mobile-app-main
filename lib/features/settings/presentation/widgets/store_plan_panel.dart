@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/models/subscription_status.dart';
+import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../data/store_subscription_links.dart';
@@ -9,12 +11,14 @@ class StorePlanPanel extends StatelessWidget {
   const StorePlanPanel({
     super.key,
     required this.subscription,
-    required this.onRefresh,
+    this.onRefresh,
+    this.historyOnly = false,
     this.openLink = StoreSubscriptionLinks.open,
   });
 
   final SubscriptionStatus subscription;
-  final VoidCallback onRefresh;
+  final VoidCallback? onRefresh;
+  final bool historyOnly;
   final Future<bool> Function(Uri) openLink;
 
   Future<void> _open(BuildContext context, Uri? uri) async {
@@ -22,14 +26,30 @@ class StorePlanPanel extends StatelessWidget {
     if (!opened && context.mounted) {
       await showWellnessDialog<void>(
         context: context,
-        builder: (_) => const WellnessSheet(
-          title: 'Could not open the store',
-          children: [
-            Text(
-              'Please try again. You can also manage subscriptions and purchase history in the store account used to purchase.',
+        builder: (dialogContext) {
+          final spacing = dialogContext.cozyColors.wellness;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(spacing.page),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Could not open the store',
+                  style: Theme.of(dialogContext).textTheme.headlineSmall,
+                ),
+                SizedBox(height: spacing.contentGap),
+                const Text('Check the store on your device and try again.'),
+                SizedBox(height: spacing.contentGap),
+                WellnessAction(
+                  label: 'Close',
+                  filled: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       );
     }
   }
@@ -79,14 +99,55 @@ class StorePlanPanel extends StatelessWidget {
           ].contains(state)
         ? 'Store-recorded period end'
         : 'Confirmed period end';
+    if (historyOnly) {
+      return WellnessPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Cozy Health ${subscription.tier}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(status),
+            const SizedBox(height: 4),
+            if (subscription.storeName case final name?) Text(name),
+            const SizedBox(height: 12),
+            WellnessAction(
+              key: const ValueKey('store-purchase-history'),
+              label: 'Open store',
+              filled: true,
+              onPressed: () => _open(
+                context,
+                StoreSubscriptionLinks.history(subscription.storePlatform),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return WellnessPanel(
       tinted: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Your ${subscription.tier} plan',
-            style: Theme.of(context).textTheme.titleLarge,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Your ${subscription.tier} plan',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              if (onRefresh != null)
+                IconButton(
+                  key: const ValueKey('refresh-plan-status'),
+                  tooltip: 'Refresh plan status',
+                  onPressed: onRefresh,
+                  icon: const Icon(CupertinoIcons.arrow_clockwise),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           Semantics(
@@ -120,12 +181,6 @@ class StorePlanPanel extends StatelessWidget {
               context,
               StoreSubscriptionLinks.history(subscription.storePlatform),
             ),
-          ),
-          const SizedBox(height: 8),
-          WellnessAction(
-            key: const ValueKey('refresh-plan-status'),
-            label: 'Refresh plan status',
-            onPressed: onRefresh,
           ),
         ],
       ),

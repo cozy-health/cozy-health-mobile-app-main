@@ -75,6 +75,14 @@ void main() {
   final local = LocalDbService();
 
   setUpAll(() async {
+    if (capture) {
+      await (FontLoader('packages/cupertino_icons/CupertinoIcons')..addFont(
+            rootBundle.load(
+              'packages/cupertino_icons/assets/CupertinoIcons.ttf',
+            ),
+          ))
+          .load();
+    }
     await installLocalTestFonts(
       visualFontPath: 'test/golden_assets/Outfit.ttf',
       useRealFonts: true,
@@ -311,8 +319,12 @@ void main() {
         await tester.pumpAndSettle();
         final action = find.byKey(const ValueKey('student-verification'));
         await reveal(tester, action);
+        expect(find.text('Verify school email'), findsOneWidget);
         expect(
-          find.ancestor(of: action, matching: find.byType(WellnessPanel)),
+          find.ancestor(
+            of: action,
+            matching: find.byKey(const ValueKey('plan-card-student')),
+          ),
           findsOneWidget,
         );
         await snap(tester, 'student-plan-$label');
@@ -462,13 +474,9 @@ void main() {
       );
       expect(find.text('Automatic renewal off'), findsOneWidget);
       await snap(tester, 'current-plan-$mode');
-      await reveal(tester, find.byKey(const ValueKey('plan-details-premium')));
+      await reveal(tester, find.byKey(const ValueKey('plan-card-premium')));
       expect(find.text('Current plan'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('plan-details-premium')));
-      await tester.pumpAndSettle();
-      await snap(tester, 'plan-details-$mode');
-      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-      await tester.pumpAndSettle();
+      expect(find.text('Assessments and challenges'), findsOneWidget);
       await reveal(
         tester,
         find.byKey(const ValueKey('restore-store-purchases')),
@@ -556,34 +564,38 @@ void main() {
   });
 
   testWidgets(
-    'plan details reflect available store products without duplicate restore',
+    'inline benefits and prices work without a details sheet or standing refresh',
     (tester) async {
       billing.enabled = true;
-      billing.products = billingProducts();
+      billing.products = [
+        ...billingProducts(),
+        ...billingProducts(
+          id: 'cozy_student',
+          monthlyPrice: 5000,
+          yearlyPrice: 51000,
+        ),
+      ];
       billing.catalog = {
         'cozy_premium': {'platform': 'google', 'tier': 'premium'},
+        'cozy_student': {'platform': 'google', 'tier': 'student'},
       };
       await mount(tester, const SubscriptionScreen());
       final standardPlan = find.byKey(const ValueKey('subscription-plan-0'));
       await reveal(tester, standardPlan);
       await tester.tap(standardPlan);
       await tester.pumpAndSettle();
-      await reveal(tester, find.byKey(const ValueKey('plan-details-standard')));
-      await tester.tap(find.byKey(const ValueKey('plan-details-standard')));
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byType(WellnessSheet),
-          matching: find.textContaining('This monthly plan is unavailable'),
-        ),
-        findsOneWidget,
+      final unavailable = find.textContaining(
+        'This monthly plan is unavailable',
       );
+      await reveal(tester, unavailable);
+      expect(unavailable, findsOneWidget);
+      expect(find.textContaining('Save '), findsNothing);
+      expect(find.text('Read-only community access'), findsOneWidget);
       expect(
         find.textContaining('Store purchases are currently unavailable'),
         findsNothing,
       );
-      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-      await tester.pumpAndSettle();
+      expect(find.byType(WellnessSheet), findsNothing);
       final premiumPlan = find.byKey(const ValueKey('subscription-plan-2'));
       await reveal(tester, premiumPlan);
       await tester.tap(premiumPlan);
@@ -592,11 +604,42 @@ void main() {
         tester,
         find.byKey(const ValueKey('purchase-cozy_premium-monthly')),
       );
-      expect(find.text('NGN10,500 / month'), findsOneWidget);
-      expect(find.text('Choose Premium monthly'), findsOneWidget);
-      expect(find.text('Restore purchases'), findsOneWidget);
-      await snap(tester, 'store-products');
+      expect(find.text('Subscribe · NGN10,500 / month'), findsOneWidget);
+      expect(find.text('Renews monthly until cancelled.'), findsOneWidget);
+      expect(find.textContaining('Save 13%'), findsOneWidget);
       await snapFullPage(tester, 'premium-store-full');
+      await reveal(
+        tester,
+        find.byKey(const ValueKey('restore-store-purchases')),
+      );
+      expect(find.text('Restore purchases'), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-terms')), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-privacy')), findsOneWidget);
+      expect(find.text('Billing history'), findsNothing);
+      expect(find.byKey(const ValueKey('refresh-store-options')), findsNothing);
+      final yearly = find.byKey(const ValueKey('billing-period-yearly'));
+      await reveal(tester, yearly);
+      await tester.tap(yearly);
+      await tester.pumpAndSettle();
+      await reveal(
+        tester,
+        find.byKey(const ValueKey('purchase-cozy_premium-yearly')),
+      );
+      expect(find.text('Subscribe · NGN109,500 / year'), findsOneWidget);
+      await snapFullPage(tester, 'premium-yearly-full');
+      final studentPlan = find.byKey(const ValueKey('subscription-plan-1'));
+      await reveal(tester, studentPlan);
+      await tester.tap(studentPlan);
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Verify school email'));
+      expect(find.text('NGN51,000 / year'), findsOneWidget);
+      expect(find.textContaining('Save 15%'), findsOneWidget);
+      expect(find.text('Assessments and challenges'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('purchase-cozy_student-yearly')),
+        findsNothing,
+      );
+      await snapFullPage(tester, 'student-plan-full');
     },
   );
 

@@ -1,3 +1,4 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   final _institution = TextEditingController(),
       _email = TextEditingController();
   final _confirmation = TextEditingController();
+  final _scroll = ScrollController();
   final _owner = LocalDbService().activeUserId;
   StreamSubscription<void>? _accountSubscription;
   bool _accountChanged = false;
@@ -82,6 +84,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     _institution.dispose();
     _email.dispose();
     _confirmation.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -135,6 +138,10 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     return fallback;
   }
 
+  void _returnToTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
   Future<void> _requestEmail() async {
     if (_busy ||
         _resendSeconds > 0 ||
@@ -165,6 +172,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
           }
         });
       });
+      _returnToTop();
     } catch (error) {
       if (mounted && _ownsAccount) {
         setState(
@@ -181,13 +189,14 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
 
   Future<void> _confirmEmail() async {
     if (_busy || !_enabled || _challengeId == null || !_ownsAccount) return;
-    var token = _confirmation.text.trim();
-    var id = _challengeId!;
-    final link = Uri.tryParse(token);
-    if (link != null && link.hasScheme) {
-      id = link.queryParameters['id'] ?? id;
-      token = link.queryParameters['token'] ?? '';
+    final token = _confirmation.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(token)) {
+      setState(
+        () => _message = 'Enter the six-digit code from your school email.',
+      );
+      return;
     }
+    final id = _challengeId!;
     setState(() => _busy = true);
     try {
       await ApiClient().post(
@@ -314,9 +323,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   Widget _heading(BuildContext context, String text) =>
       Text(text, style: Theme.of(context).textTheme.titleMedium);
 
-  Widget _plansAction() => WellnessAction(
+  Widget _plansAction() => AppButton(
     key: const ValueKey('student-return-plans'),
-    label: 'View plans',
+    text: 'View plans',
     onPressed: () => context.go('/wellness/packages'),
   );
 
@@ -324,21 +333,63 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     final w = context.cozyColors.wellness;
     final active = _eligibility?['active'] == true;
     final approved = _application?['status'] == 'approved';
-    return Scaffold(
-      appBar: AppBar(title: const Text('Student verification')),
+    final form = _showForm && _enabled;
+    final school = form && _requestSchool;
+    final code = form && !school && _challengeId != null;
+    final unavailable = !_loading && !_loadFailed && !_enabled && !active;
+    final title = school
+        ? 'Request to add a school'
+        : code
+        ? 'Check your school email'
+        : active && !_resubmitting
+        ? 'Student eligibility confirmed'
+        : unavailable
+        ? 'Student verification unavailable'
+        : 'Student verification';
+    return SettingsReferenceScaffold(
       body: SafeArea(
         child: ListView(
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.all(w.page),
           children: [
-            _section(context, [
-              _heading(context, 'Student pricing, with your school email'),
-              const Text(
-                'Verify a Nigerian tertiary school email ending in .edu.ng or an approved institution domain. Use your existing Cozy account.',
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _busy
+                    ? null
+                    : school
+                    ? () => setState(() {
+                        _requestSchool = false;
+                        _message = null;
+                      })
+                    : () => context.canPop()
+                          ? context.pop()
+                          : context.go('/wellness/packages'),
+                icon: const Icon(Icons.chevron_left, size: 18),
+                label: Text(
+                  school ? 'Student verification' : 'Plans and pricing',
+                ),
               ),
+            ),
+            SizedBox(height: w.small),
+            Text(title, style: Theme.of(context).textTheme.headlineMedium),
+            SizedBox(height: w.small),
+            if (school)
+              const Text('Adding a school does not verify your mailbox.')
+            else if (code)
+              const Text('Enter the six-digit code sent to your school email.')
+            else if (form)
               const Text(
-                'Verification enables Student pricing. Paid access starts only after Apple or Google confirms your purchase.',
+                'Verify your school email to check eligibility for the Student plan.',
               ),
-            ], tinted: true),
+            SizedBox(height: w.contentGap),
+            if (_message != null) ...[
+              SizedBox(height: w.contentGap),
+              _section(context, [
+                Semantics(liveRegion: true, child: Text(_message!)),
+              ], tinted: true),
+            ],
             if (_loading) const Text('Loading your application...'),
             if (_loadFailed)
               AppButton(text: 'Retry application', onPressed: _load),
@@ -383,15 +434,18 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                   _plansAction(),
                 ],
               ]),
-            if (!_loading && !_loadFailed && !_enabled)
+            if (unavailable)
               _section(context, [
-                const Text('Student applications are not open yet.'),
+                const Text(
+                  'You can choose another plan while Student verification is unavailable.',
+                ),
                 AppButton(
                   text: 'Choose another plan',
+                  role: AppButtonRole.secondary,
                   onPressed: () => context.push('/wellness/packages'),
                 ),
               ]),
-            if (_canReapply && !_resubmitting)
+            if (_enabled && _canReapply && !_resubmitting)
               _section(context, [
                 AppButton(
                   text: approved
@@ -411,105 +465,121 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                     onPressed: () => context.push('/wellness/packages'),
                   ),
               ]),
-            if (_showForm)
-              _section(context, [
-                _heading(
-                  context,
-                  _challengeId == null
-                      ? '1. Enter your school email'
-                      : '1. Verification email sent',
-                ),
-                AuthTextField(
-                  key: const ValueKey('student-school-email'),
-                  controller: _email,
-                  enabled: !_busy && _enabled,
-                  label: 'School email',
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                ),
-                const Text(
-                  'We send a single-use six-digit code, valid for 10 minutes with three attempts.',
-                ),
-                AppButton(
-                  key: const ValueKey('student-email-request'),
-                  text: _resendSeconds > 0
-                      ? 'Resend in $_resendSeconds seconds'
-                      : _challengeId == null
-                      ? 'Send verification email'
-                      : 'Resend verification email',
-                  isLoading: _busy && _challengeId == null,
-                  role: _challengeId == null
-                      ? AppButtonRole.primary
-                      : AppButtonRole.tertiary,
-                  onPressed: !_enabled || _busy || _resendSeconds > 0
-                      ? null
-                      : _requestEmail,
-                ),
-              ]),
-            if (_challengeId != null && !_loading && !_loadFailed)
-              _section(context, [
-                _heading(context, '2. Confirm your school email'),
-                const Text(
-                  'Open your school inbox and enter the code or paste the verification link.',
-                ),
+            if (form && !code) ...[
+              AuthTextField(
+                key: const ValueKey('student-school-email'),
+                controller: _email,
+                enabled: !_busy,
+                label: 'School email',
+                labelInside: true,
+                hint: 'you@school.example',
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+              ),
+              SizedBox(height: w.contentGap),
+            ],
+            if (school) ...[
+              AuthTextField(
+                key: const ValueKey('student-school-institution'),
+                controller: _institution,
+                enabled: !_busy,
+                label: 'Institution name',
+                labelInside: true,
+                hint: 'Enter the institution name',
+              ),
+              SizedBox(height: w.contentGap),
+              AuthTextField(
+                key: const ValueKey('student-school-website'),
+                controller: _website,
+                enabled: !_busy,
+                label: 'Official school website',
+                labelInside: true,
+                hint: 'https://school.example',
+                keyboardType: TextInputType.url,
+              ),
+              SizedBox(height: w.contentGap),
+              AppButton(
+                key: const ValueKey('student-school-request-submit'),
+                text: 'Submit school request',
+                onPressed: _busy ? null : _submitSchool,
+              ),
+            ] else if (form) ...[
+              if (code) ...[
                 AuthTextField(
                   key: const ValueKey('student-email-code'),
                   controller: _confirmation,
-                  enabled: !_busy && _enabled,
-                  label: 'Verification code or link',
+                  enabled: !_busy,
+                  label: 'Verification code',
+                  labelInside: true,
+                  hint: 'Enter the six-digit code',
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  maxLength: 6,
                   autofillHints: const [AutofillHints.oneTimeCode],
                 ),
+                SizedBox(height: w.contentGap),
                 AppButton(
                   key: const ValueKey('student-email-confirm'),
                   text: 'Confirm school email',
                   isLoading: _busy,
-                  onPressed: !_enabled || _busy ? null : _confirmEmail,
+                  onPressed: _busy ? null : _confirmEmail,
                 ),
-              ]),
-            if (_message != null)
+              ] else
+                const Text(
+                  'We send a single-use six-digit code, valid for 10 minutes with three attempts.',
+                ),
+              SizedBox(height: w.contentGap),
+              AppButton(
+                key: const ValueKey('student-email-request'),
+                text: _resendSeconds > 0
+                    ? 'Resend in $_resendSeconds seconds'
+                    : code
+                    ? 'Resend verification email'
+                    : 'Send verification email',
+                isLoading: _busy && !code,
+                role: code ? AppButtonRole.secondary : AppButtonRole.primary,
+                onPressed:
+                    _busy ||
+                        _resendSeconds > 0 ||
+                        (code && _email.text.trim().isEmpty)
+                    ? null
+                    : _requestEmail,
+              ),
+              SizedBox(height: w.small),
+              if (code)
+                AppButton(
+                  text: 'Change school email',
+                  role: AppButtonRole.tertiary,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _challengeId = null;
+                          _message = null;
+                          _confirmation.clear();
+                        }),
+                )
+              else
+                AppButton(
+                  key: const ValueKey('student-school-request-toggle'),
+                  text: 'Request to add my school',
+                  role: AppButtonRole.secondary,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _requestSchool = true;
+                          _message = null;
+                        }),
+                ),
+            ],
+            if (_schoolRequests.isNotEmpty)
               _section(context, [
-                Semantics(liveRegion: true, child: Text(_message!)),
-              ], tinted: true),
-            if (_showForm || _schoolRequests.isNotEmpty)
-              _section(context, [
-                _heading(context, 'School not supported?'),
-                if (_showForm)
-                  WellnessAction(
-                    key: const ValueKey('student-school-request-toggle'),
-                    label: 'Request to add my school',
-                    onPressed: _busy
-                        ? null
-                        : () =>
-                              setState(() => _requestSchool = !_requestSchool),
-                  ),
-                if (_requestSchool && _showForm) ...[
-                  const Text(
-                    'Use the school email above, then add your institution details. Adding a school does not verify your mailbox.',
-                  ),
-                  AuthTextField(
-                    key: const ValueKey('student-school-institution'),
-                    controller: _institution,
-                    enabled: !_busy,
-                    label: 'Institution name',
-                  ),
-                  AuthTextField(
-                    key: const ValueKey('student-school-website'),
-                    controller: _website,
-                    enabled: !_busy,
-                    label: 'Official school website',
-                    keyboardType: TextInputType.url,
-                  ),
-                  AppButton(
-                    key: const ValueKey('student-school-request-submit'),
-                    text: 'Submit school request',
-                    onPressed: !_enabled || _busy ? null : _submitSchool,
-                  ),
-                ],
-                for (final school in _schoolRequests)
+                _heading(context, 'School requests'),
+                for (final request in _schoolRequests)
                   Text(
-                    'School request: ${school['institution']} - ${_status(school['status'])}',
+                    'School request: ${request['institution']} - ${_status(request['status'])}',
                   ),
               ]),
+            SizedBox(height: w.gap),
             _section(context, [
               _heading(context, 'Eligibility and privacy'),
               const Text(

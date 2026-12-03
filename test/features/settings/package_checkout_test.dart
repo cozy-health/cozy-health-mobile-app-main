@@ -127,15 +127,27 @@ void main() {
                 child: SingleChildScrollView(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
-                    child: PackagePurchaseOptions(
-                      tier: 'premium',
-                      interval: BillingInterval.yearly,
-                      options: options,
-                      enabled: true,
-                      busy: false,
-                      loading: false,
-                      studentEligible: false,
-                      onPurchase: (o) => chosen = o,
+                    child: Column(
+                      children: [
+                        BillingIntervalSelector(
+                          value: BillingInterval.yearly,
+                          yearlySavings: annualSavings(
+                            options.first,
+                            options.last,
+                          ),
+                          onChanged: (_) {},
+                        ),
+                        PackagePurchaseOptions(
+                          tier: 'premium',
+                          interval: BillingInterval.yearly,
+                          options: options,
+                          enabled: true,
+                          busy: false,
+                          loading: false,
+                          studentEligible: false,
+                          onPurchase: (o) => chosen = o,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -143,11 +155,9 @@ void main() {
             ),
           ),
         );
-        expect(find.text('NGN109,500 / year'), findsOneWidget);
-        expect(
-          find.text('Save 13% compared with 12 monthly payments'),
-          findsOneWidget,
-        );
+        expect(find.text('Subscribe · NGN109,500 / year'), findsOneWidget);
+        expect(find.text('Renews yearly until cancelled.'), findsOneWidget);
+        expect(find.text('Yearly · Save 13%'), findsOneWidget);
         await tester.ensureVisible(
           find.byKey(const ValueKey('purchase-cozy_premium-yearly')),
         );
@@ -194,14 +204,15 @@ void main() {
             ),
           ),
         );
-        expect(
-          tester
-              .widget<AppButton>(
-                find.byKey(const ValueKey('purchase-cozy_student-monthly')),
-              )
-              .onPressed,
-          isNull,
+        expect(find.text('NGN10,500 / month'), findsOneWidget);
+        final purchase = find.byKey(
+          const ValueKey('purchase-cozy_student-monthly'),
         );
+        if (state.busy) {
+          expect(tester.widget<AppButton>(purchase).onPressed, isNull);
+        } else {
+          expect(purchase, findsNothing);
+        }
       }
       expect(purchases, 0);
     },

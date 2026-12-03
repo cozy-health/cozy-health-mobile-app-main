@@ -1,3 +1,4 @@
+import 'package:pinput/pinput.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ enum AuthToastType { success, error, info, warning, loading }
 class AuthScaffold extends StatelessWidget {
   final String title;
   final String subtitle;
+  final String? eyebrow;
   final List<Widget> children;
   final bool showBack;
   final Widget? footer;
@@ -29,6 +31,7 @@ class AuthScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    this.eyebrow,
     required this.children,
     this.showBack = true,
     this.footer,
@@ -38,8 +41,8 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -61,15 +64,25 @@ class AuthScaffold extends StatelessWidget {
                 )
               else
                 const SizedBox(height: 48),
-              const SizedBox(height: 24),
+              SizedBox(height: eyebrow != null ? 8 : 24),
+              if (eyebrow != null) ...[
+                Text(
+                  eyebrow!,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Text(
                 title,
                 style: AppTextStyles.heading1.copyWith(
                   color: colorScheme.onSurface,
                   fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                  letterSpacing: -0.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                  letterSpacing: -0.55,
                 ),
               ),
               const SizedBox(height: 8),
@@ -80,7 +93,7 @@ class AuthScaffold extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: eyebrow != null ? 20 : 40),
               ...children,
               if (footer != null) ...[
                 const SizedBox(height: 24),
@@ -96,6 +109,8 @@ class AuthScaffold extends StatelessWidget {
 
 class AuthTextField extends StatefulWidget {
   final String label;
+  final String? hint;
+  final bool labelInside;
   final String? helper;
   final String? error;
   final String? success;
@@ -112,6 +127,8 @@ class AuthTextField extends StatefulWidget {
   const AuthTextField({
     super.key,
     required this.label,
+    this.hint,
+    this.labelInside = false,
     required this.controller,
     this.helper,
     this.error,
@@ -155,7 +172,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
     final borderColor = hasError
         ? AppColors.danger
         : _focusNode.hasFocus
-        ? (isDark ? AppColors.borderStrongDark : AppColors.borderStrongLight)
+        ? colorScheme.primary
         : colorScheme.outline;
     final message = widget.error ?? widget.success ?? widget.helper;
     final messageType = hasError
@@ -167,29 +184,33 @@ class _AuthTextFieldState extends State<AuthTextField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AnimatedDefaultTextStyle(
-          duration: shouldReduceMotion(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
-          style: AppTextStyles.body2.copyWith(
-            color: _focusNode.hasFocus
-                ? colorScheme.onSurface
-                : Theme.of(context).textTheme.bodyMedium?.color,
-            fontWeight: FontWeight.w500,
+        if (!widget.labelInside) ...[
+          AnimatedDefaultTextStyle(
+            duration: shouldReduceMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            style: AppTextStyles.body2.copyWith(
+              color: _focusNode.hasFocus
+                  ? colorScheme.onSurface
+                  : Theme.of(context).textTheme.bodyMedium?.color,
+              fontWeight: FontWeight.w500,
+            ),
+            child: Text(widget.label),
           ),
-          child: Text(widget.label),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
         AnimatedContainer(
           duration: shouldReduceMotion(context)
               ? Duration.zero
               : const Duration(milliseconds: 200),
           constraints: const BoxConstraints(minHeight: 56),
           decoration: BoxDecoration(
-            color: isDark
+            color: widget.labelInside
+                ? colorScheme.surface
+                : isDark
                 ? AppColors.surfaceElevatedDark
                 : Color.alphaBlend(
-                    colorScheme.onSurface.withValues(alpha: .08),
+                    colorScheme.primary.withValues(alpha: .045),
                     colorScheme.surface,
                   ),
             borderRadius: BorderRadius.circular(12),
@@ -199,7 +220,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       _focusNode.hasFocus ||
                       MediaQuery.highContrastOf(context)
                   ? borderColor
-                  : Colors.transparent,
+                  : colorScheme.outlineVariant,
               width: 1,
             ),
           ),
@@ -234,6 +255,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
               color: Theme.of(context).colorScheme.onSurface,
             ),
             decoration: InputDecoration(
+              hintText: widget.hint,
+              labelText: widget.labelInside ? widget.label : null,
+              floatingLabelBehavior: widget.labelInside
+                  ? FloatingLabelBehavior.always
+                  : FloatingLabelBehavior.auto,
               filled: false,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
@@ -575,6 +601,7 @@ class AuthPrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool isOutlined;
+  final String? loadingText;
 
   const AuthPrimaryButton({
     super.key,
@@ -582,12 +609,13 @@ class AuthPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.isOutlined = false,
+    this.loadingText,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
       child: AppButton(
         text: text,
         onPressed: onPressed == null
@@ -598,8 +626,73 @@ class AuthPrimaryButton extends StatelessWidget {
               },
         isLoading: isLoading,
         isOutlined: isOutlined,
-        padding: EdgeInsets.zero,
+        loadingText: loadingText,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
+    );
+  }
+}
+
+class AuthOtpInput extends StatelessWidget {
+  final TextEditingController controller;
+  final bool hasError;
+
+  const AuthOtpInput({
+    super.key,
+    required this.controller,
+    this.hasError = false,
+    this.enabled = true,
+  });
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    PinTheme theme(Color color, double width) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      return PinTheme(
+        width: 48,
+        height: 56,
+        textStyle: AppTextStyles.heading2.copyWith(
+          color: hasError
+              ? AppColors.danger
+              : Theme.of(context).colorScheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppColors.surfaceElevatedDark
+              : AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color, width: width),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cellWidth = ((constraints.maxWidth - 40) / 6).clamp(24.0, 48.0);
+        return Pinput(
+          controller: controller,
+          length: 6,
+          enabled: enabled,
+          separatorBuilder: (_) => const SizedBox(width: 8),
+          defaultPinTheme: theme(
+            hasError
+                ? AppColors.danger
+                : Theme.of(context).brightness == Brightness.dark
+                ? AppColors.borderDark
+                : AppColors.borderLight,
+            1,
+          ).copyWith(width: cellWidth),
+          focusedPinTheme: theme(
+            hasError ? AppColors.danger : Theme.of(context).colorScheme.primary,
+            2,
+          ).copyWith(width: cellWidth),
+          errorPinTheme: theme(AppColors.danger, 2).copyWith(width: cellWidth),
+          onCompleted: (_) {},
+        );
+      },
     );
   }
 }
