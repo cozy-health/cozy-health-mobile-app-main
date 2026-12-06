@@ -490,8 +490,12 @@ void main() {
             }
             if (surface.key == 'history' || surface.key == 'calendar') {
               expect(paths, hasLength(1));
-              expect(find.text('Calm'), findsOneWidget);
               expect(find.text('Resentful'), findsOneWidget);
+              final calm = find.text('Calm');
+              if (calm.evaluate().isEmpty) {
+                await tester.scrollUntilVisible(calm, 160);
+              }
+              expect(calm, findsOneWidget, reason: surface.key);
             }
             if (surface.key == 'journal') {
               expect(find.text('Resentful | Intensity 7/10'), findsOneWidget);

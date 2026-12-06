@@ -606,7 +606,9 @@ void main() {
       );
       expect(find.text('Subscribe · NGN10,500 / month'), findsOneWidget);
       expect(find.text('Renews monthly until cancelled.'), findsOneWidget);
-      expect(find.textContaining('Save 13%'), findsOneWidget);
+      final savings = find.textContaining('Save 13%');
+      await reveal(tester, savings);
+      expect(savings, findsOneWidget);
       await snapFullPage(tester, 'premium-store-full');
       await reveal(
         tester,
@@ -633,12 +635,14 @@ void main() {
       await tester.pumpAndSettle();
       await reveal(tester, find.text('Verify school email'));
       expect(find.text('NGN51,000 / year'), findsOneWidget);
-      expect(find.textContaining('Save 15%'), findsOneWidget);
       expect(find.text('Assessments and challenges'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('purchase-cozy_student-yearly')),
         findsNothing,
       );
+      final studentSavings = find.textContaining('Save 15%');
+      await reveal(tester, studentSavings);
+      expect(studentSavings, findsOneWidget);
       await snapFullPage(tester, 'student-plan-full');
     },
   );
