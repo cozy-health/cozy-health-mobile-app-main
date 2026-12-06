@@ -1,6 +1,5 @@
 import 'dart:async';
 import '../../../../core/utils/motion.dart';
-import 'package:cozy_health/core/widgets/app_scroll_body.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -231,13 +230,26 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
                   final question = _questions[index];
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6.w),
-                    child: AppScrollBody(
+                    child: SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           4.sh,
 
-                          // Question title
+                          if (question.type ==
+                              PersonalizationQuestionType.challenges) ...[
+                            Text(
+                              'AT YOUR OWN PACE',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+
                           Text(
                             question.title,
                             style: AppTextStyles.heading1.copyWith(
@@ -260,17 +272,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
 
                           4.sh,
 
-                          // Question widget
-                          if (question.type ==
-                              PersonalizationQuestionType.challenges)
-                            SizedBox(
-                              height: MediaQuery.textScalerOf(
-                                context,
-                              ).scale(450),
-                              child: _buildQuestionWidget(question),
-                            )
-                          else
-                            _buildQuestionWidget(question),
+                          _buildQuestionWidget(question),
                         ],
                       ),
                     ),
@@ -292,7 +294,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
               child: Padding(
                 padding: EdgeInsets.all(6.w),
                 child: AppButton(
-                  text: 'Next',
+                  text: 'Continue',
                   onPressed: _finishing ? null : _nextPage,
                   isOutlined: false,
                 ),

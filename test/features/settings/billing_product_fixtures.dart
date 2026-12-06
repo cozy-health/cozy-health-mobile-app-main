@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 
@@ -6,6 +7,8 @@ List<GooglePlayProductDetails> billingProducts({
   String currency = 'NGN',
   String? offerId,
   String yearPeriod = 'P1Y',
+  int monthlyPrice = 10500,
+  int yearlyPrice = 109500,
 }) => GooglePlayProductDetails.fromProductDetails(
   ProductDetailsWrapper(
     description: 'Synthetic package',
@@ -26,8 +29,10 @@ List<GooglePlayProductDetails> billingProducts({
             PricingPhaseWrapper(
               billingCycleCount: 0,
               billingPeriod: annual ? yearPeriod : 'P1M',
-              formattedPrice: annual ? 'NGN109,500' : 'NGN10,500',
-              priceAmountMicros: (annual ? 109500 : 10500) * 1000000,
+              formattedPrice:
+                  'NGN${NumberFormat.decimalPattern("en").format(annual ? yearlyPrice : monthlyPrice)}',
+              priceAmountMicros:
+                  (annual ? yearlyPrice : monthlyPrice) * 1000000,
               priceCurrencyCode: currency,
               recurrenceMode: RecurrenceMode.infiniteRecurring,
             ),

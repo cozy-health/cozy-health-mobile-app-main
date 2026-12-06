@@ -114,6 +114,13 @@ void main() {
         expect(find.text('Automatic renewal off'), findsOneWidget);
         expect(find.text('Managed through Google Play'), findsOneWidget);
         await tester.scrollUntilVisible(
+          find.byTooltip('Refresh plan status').hitTestable(),
+          180,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Refresh plan status'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
           find.text('Manage subscription').hitTestable(),
           180,
         );
@@ -126,13 +133,6 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(find.text('View store purchase history'));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Refresh plan status').hitTestable(),
-          180,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Refresh plan status'));
         await tester.pumpAndSettle();
         expect(opened, [
           StoreSubscriptionLinks.manage('google'),
@@ -167,6 +167,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Could not open the store'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Manage subscription'), findsOneWidget);
   });
 
   testWidgets('revoked access is shown as removed rather than active', (

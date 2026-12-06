@@ -26,10 +26,11 @@ class FakeStore extends InAppPurchasePlatform {
   final queried = StreamController<void>.broadcast();
   final bought = <PurchaseParam>[];
   bool restoreFails = false;
+  bool available = true;
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => events.stream;
   @override
-  Future<bool> isAvailable() async => true;
+  Future<bool> isAvailable() async => available;
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) {
     queried.add(null);
@@ -119,6 +120,7 @@ void main() {
     billing.busy = false;
     store.query = null;
     store.restoreFails = false;
+    store.available = true;
     store.bought.clear();
     transport.check = null;
     ApiClient().transportForTesting = transport;
@@ -188,6 +190,11 @@ void main() {
   test(
     'restore transport failure is recoverable and does not claim paid access',
     () async {
+      store.available = false;
+      await billing.restore();
+      expect(billing.message, contains('Could not check previous purchases'));
+
+      store.available = true;
       store.restoreFails = true;
       await billing.restore();
       expect(billing.message, contains('could not be restored'));
@@ -195,12 +202,13 @@ void main() {
     },
   );
   testWidgets(
-    'opening plans loads native prices before the bottom controls enter the viewport',
+    'opening plans loads prices automatically and retries a failed store lookup',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      store.available = false;
       try {
         await tester.pumpWidget(
           MaterialApp(
@@ -213,10 +221,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('refresh-store-options')),
-          findsNothing,
-        );
+        final retry = find.byKey(const ValueKey('refresh-store-options'));
+        expect(billing.catalogLoadFailed, true);
+        await tester.ensureVisible(retry);
+        store.available = true;
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(retry, findsNothing);
+        expect(billing.catalogLoadFailed, false);
         expect(billing.products, hasLength(2));
         expect(billing.enabled, true);
         expect(billing.loading, false);

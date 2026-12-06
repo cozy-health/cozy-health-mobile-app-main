@@ -12,6 +12,7 @@ void main() {
     WidgetTester tester, {
     bool dark = false,
     bool narrow = false,
+    bool includeSupport = false,
     ValueChanged<int>? onAction,
   }) async {
     tester.view.physicalSize = narrow
@@ -45,6 +46,8 @@ void main() {
                   onJournal: () => onAction?.call(1),
                   onProvider: () => onAction?.call(2),
                   onBreathe: () => onAction?.call(3),
+                  onGround: includeSupport ? () => onAction?.call(4) : null,
+                  onContact: includeSupport ? () => onAction?.call(5) : null,
                 ),
                 child: const Text('Open'),
               ),
@@ -76,6 +79,24 @@ void main() {
       await captureSurface(tester, 'quick-actions-${dark ? 'dark' : 'light'}');
     });
   }
+
+  testWidgets('expanded actions open the existing support destinations', (
+    tester,
+  ) async {
+    int? selected;
+    for (final (label, destination) in [
+      ('Try grounding', 4),
+      ('Contact next of kin', 5),
+    ]) {
+      await open(tester, includeSupport: true, onAction: (i) => selected = i);
+      final action = find.text(label);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(selected, destination);
+      expect(find.byType(QuickActionsSheet), findsNothing);
+    }
+  });
 
   testWidgets('large text on a narrow phone scrolls to the last action', (
     tester,

@@ -80,6 +80,43 @@ Widget secondaryActionPreview() => const Center(
 Widget loadingPreview() => const ScreenSkeleton();
 
 @Preview(
+  name: 'Contextual actions',
+  group: 'Actions',
+  size: Size(320, 440),
+  wrapper: componentPreviewFrame,
+)
+@Preview(
+  name: 'Contextual actions dark, large text',
+  group: 'Actions',
+  brightness: Brightness.dark,
+  textScaleFactor: 2,
+  size: Size(320, 440),
+  wrapper: componentPreviewFrame,
+)
+Widget contextualActionsPreview() => const SingleChildScrollView(
+  child: Column(
+    children: [
+      AppButton(text: 'Save entry', onPressed: previewAction),
+      AppButton(
+        text: 'Record again',
+        role: AppButtonRole.secondary,
+        onPressed: previewAction,
+      ),
+      AppButton(
+        text: 'Close',
+        role: AppButtonRole.tertiary,
+        onPressed: previewAction,
+      ),
+      AppButton(
+        text: 'Discard entry',
+        role: AppButtonRole.destructive,
+        onPressed: previewAction,
+      ),
+    ],
+  ),
+);
+
+@Preview(
   name: 'Launch icon',
   group: 'Startup',
   size: Size(375, 667),

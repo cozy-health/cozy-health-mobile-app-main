@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/startup_cover.dart';
 import 'dart:async';
@@ -315,64 +316,10 @@ class _HomeScreenState extends State<HomeScreen>
                               child: const _Header(),
                             ),
                             SizedBox(height: context.cozyColors.wellness.gap),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: AppPressable(
-                                label: 'Need help now?',
-                                onPressed: () =>
-                                    context.push(AppRouter.crisisContact),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: context.cozyColors.wellness.gap,
-                                    vertical: context.cozyColors.wellness.small,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(
-                                      context.cozyColors.wellness.tileRadius,
-                                    ),
-                                    border: Border.all(
-                                      color: context.cozyColors.crisis,
-                                      width: MediaQuery.highContrastOf(context)
-                                          ? 2
-                                          : 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.favorite_border,
-                                        color: context.cozyColors.crisis,
-                                      ),
-                                      SizedBox(
-                                        width:
-                                            context.cozyColors.wellness.small,
-                                      ),
-                                      Text(
-                                        'Need help now?',
-                                        style: TextStyle(
-                                          color: context.cozyColors.recording
-                                              .controlColor(
-                                                context.cozyColors.crisis,
-                                                Theme.of(
-                                                  context,
-                                                ).scaffoldBackgroundColor,
-                                                Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurface,
-                                              ),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: context.cozyColors.wellness.gap),
-                            _HomeEmotionStrip(key: widget.tourTargets?.hero),
-                            SizedBox(height: context.cozyColors.wellness.gap),
                             _HomeDesignCards(
+                              moodSelector: _HomeEmotionStrip(
+                                key: widget.tourTargets?.hero,
+                              ),
                               reminderKey: _reminderTarget,
                               notificationFocus: widget.notificationFocus,
                               entries: entries,
@@ -506,12 +453,13 @@ class _HomeDesignCards extends StatelessWidget {
     required this.isEmpty,
     required this.hasMoodToday,
     required this.affirmation,
+    required this.moodSelector,
   });
   final List<MoodEntry> entries;
   final int streak;
   final StreakController streakController;
   final bool isEmpty, hasMoodToday;
-  final Widget affirmation;
+  final Widget affirmation, moodSelector;
   final GlobalKey? reminderKey;
   final String? notificationFocus;
   @override
@@ -526,45 +474,59 @@ class _HomeDesignCards extends StatelessWidget {
         ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KeyedSubtree(
-          key: notificationFocus == 'affirmation' ? reminderKey : null,
-          child: affirmation,
+    return CozyContentWidth(
+      maxWidth: 1120,
+      child: CozyAdaptiveColumns(
+        horizontalInset: t.page,
+        compactSpacing: t.sectionSpacing,
+        columnSpacing: t.sectionSpacing,
+        leading: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            moodSelector,
+            SizedBox(height: t.gap),
+            KeyedSubtree(
+              key: notificationFocus == 'affirmation' ? reminderKey : null,
+              child: affirmation,
+            ),
+          ],
         ),
-        SizedBox(height: t.sectionSpacing),
-        title('Your check-in rhythm'),
-        HomeRhythmCard(
-          key: notificationFocus == 'streak' ? reminderKey : null,
-          entries: entries,
-          streak: streak,
-          hasMoodToday: hasMoodToday,
-          progress: streakController.progress,
-          onStreak: isEmpty
-              ? () => context.push(AppRouter.moodFeeling)
-              : () => _pushPage(
-                  context,
-                  StreakDetailScreen(
-                    streak: streak,
-                    controller: streakController,
-                  ),
-                ),
+        trailing: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            title('Your check-in rhythm'),
+            HomeRhythmCard(
+              key: notificationFocus == 'streak' ? reminderKey : null,
+              entries: entries,
+              streak: streak,
+              hasMoodToday: hasMoodToday,
+              progress: streakController.progress,
+              onStreak: isEmpty
+                  ? () => context.push(AppRouter.moodFeeling)
+                  : () => _pushPage(
+                      context,
+                      StreakDetailScreen(
+                        streak: streak,
+                        controller: streakController,
+                      ),
+                    ),
+            ),
+            SizedBox(height: t.sectionSpacing),
+            const PreferenceSuggestions(),
+            SizedBox(height: t.sectionSpacing),
+            title('A little more you-time'),
+            const HomeFeatureCards(),
+            SizedBox(height: t.gap),
+            Text(
+              'Small steps. Your pace. Your cozy space.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        SizedBox(height: t.sectionSpacing),
-        const PreferenceSuggestions(),
-        SizedBox(height: t.sectionSpacing),
-        title('A little more you-time'),
-        const HomeFeatureCards(),
-        SizedBox(height: t.gap),
-        Text(
-          'Small steps. Your pace. Your cozy space.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

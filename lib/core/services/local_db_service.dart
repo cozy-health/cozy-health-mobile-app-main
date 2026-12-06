@@ -957,19 +957,28 @@ class LocalDbService {
     var failed = 0;
     String? errorCode;
     final attempted = <String>{};
+    final owner = activeUserId;
+    final scope = boxName(userSettingsBoxName);
+    final generation = TokenStorage.generation;
+    bool current() =>
+        owner == activeUserId &&
+        scope == boxName(userSettingsBoxName) &&
+        generation == TokenStorage.generation &&
+        isBoxOpen(syncQueueBoxName);
     try {
       // Repair duplicate intents already stored by older app versions.
       final latest = <String, SyncItem>{};
       final stored = pendingItems
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       for (final item in stored) {
+        if (!current()) return const SyncSummary();
         if (item.action != 'upsert' && item.action != 'delete') continue;
         final key = '${item.type}:${item.recordId}';
         final old = latest[key];
         if (old != null) await syncQueueBox.delete(old.id);
         latest[key] = item;
       }
-      while (!syncPaused) {
+      while (!syncPaused && current()) {
         final now = DateTime.now().toUtc();
         final forcePass = force || _forceSyncRequested;
         _forceSyncRequested = false;
@@ -987,7 +996,7 @@ class LocalDbService {
         if (dueItems.isEmpty) break;
 
         for (var start = 0; start < dueItems.length; start += 50) {
-          if (syncPaused) break;
+          if (syncPaused || !current()) break;
           final batch = dueItems
               .sublist(start, min(start + 50, dueItems.length))
               .where((item) => syncQueueBox.containsKey(item.id))
@@ -995,44 +1004,48 @@ class LocalDbService {
           if (batch.isEmpty) continue;
           attempted.addAll(batch.map((item) => item.id));
           try {
-            final owner = activeUserId;
-            final scope = boxName(userSettingsBoxName);
+            final operations = await _prepareVoiceOperations(batch, owner);
+            if (!current()) break;
             final response = await ApiClient.instance.post(
               '/sync/batch',
-              data: {'operations': await _prepareVoiceOperations(batch, owner)},
+              data: {'operations': operations},
             );
-            if (owner != activeUserId ||
-                scope != boxName(userSettingsBoxName)) {
-              break;
-            }
+            if (!current()) break;
             final result = await _applyBatchResult(batch, response.data);
             synced += result.synced;
             failed += result.failed;
             errorCode ??= result.errorCode;
           } on ApiAuthException catch (error) {
+            if (!current()) break;
             failed += dueItems.length - start;
             errorCode = error.statusCode == 403
                 ? 'access_denied'
                 : 'session_expired';
             for (final item in batch) {
+              if (!current()) return const SyncSummary();
               await _scheduleRetry(item, errorCode: errorCode);
             }
             return _publishSyncSummary(synced, failed, errorCode);
           } on ApiNetworkException {
+            if (!current()) break;
             failed += dueItems.length - start;
             errorCode = 'connection';
             for (final item in batch) {
+              if (!current()) return const SyncSummary();
               await _scheduleRetry(item, errorCode: errorCode);
             }
             return _publishSyncSummary(synced, failed, errorCode);
           } on ApiTimeoutException {
+            if (!current()) break;
             failed += dueItems.length - start;
             errorCode = 'connection';
             for (final item in batch) {
+              if (!current()) return const SyncSummary();
               await _scheduleRetry(item, errorCode: errorCode);
             }
             return _publishSyncSummary(synced, failed, errorCode);
           } catch (error) {
+            if (!current()) break;
             failed += batch.length;
             errorCode = error is ApiSecureConnectionException
                 ? 'secure_connection'
@@ -1042,6 +1055,7 @@ class LocalDbService {
                 ? 'invalid_payload'
                 : 'unknown';
             for (final item in batch) {
+              if (!current()) return const SyncSummary();
               await _scheduleRetry(item, errorCode: errorCode);
             }
           }
@@ -1050,6 +1064,7 @@ class LocalDbService {
     } finally {
       _isProcessingSyncQueue = false;
     }
+    if (!current()) return const SyncSummary();
     failed = pendingItems.where((item) => attempted.contains(item.id)).length;
     return _publishSyncSummary(synced, failed, errorCode);
   }

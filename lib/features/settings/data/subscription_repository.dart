@@ -15,7 +15,9 @@ class SubscriptionRepository {
     return null;
   }
 
-  Future<SubscriptionStatus?> fetchSubscription() async {
+  Future<SubscriptionStatus?> fetchSubscription({
+    bool requireFresh = false,
+  }) async {
     final owner = _local.activeUserId;
     final subscriptionBox = _local.subscriptionStatusBox;
     try {
@@ -31,7 +33,9 @@ class SubscriptionRepository {
         await subscriptionBox.put(sub.id, sub);
         return sub;
       }
+      if (requireFresh) return null;
     } catch (e) {
+      if (requireFresh) rethrow;
       debugPrint('Fetch subscription failed: details withheld.');
     }
     return owner == _local.activeUserId ? _local.getSubscriptionStatus() : null;

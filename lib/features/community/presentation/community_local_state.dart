@@ -7,6 +7,7 @@ import '../../../core/services/local_db_service.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/plan_access_prompt.dart';
+import '../../../core/storage/token_storage.dart';
 
 class CommunityGroup {
   CommunityGroup({
@@ -86,6 +87,7 @@ class CommunityLocalState extends ChangeNotifier {
     ),
   ];
   final List<Map<String, dynamic>> posts = [];
+  final Set<(int, String, String)> _pendingReactions = {};
   final Set<String> _blockedUsers = {};
   final Set<String> _hiddenPosts = {};
 
@@ -198,23 +200,46 @@ class CommunityLocalState extends ChangeNotifier {
   Future<void> toggleLike(Map<String, dynamic> item) async {
     if (CommunityModerationState.instance.restricted) return;
     final liked = item['isLiked'] as bool? ?? false;
+    final count = item['likes'] as int? ?? 0;
+    final nextCount = (count + (liked ? -1 : 1)).clamp(0, 1 << 30);
     if (!DemoMode.instance.enabled) {
-      final context = AppRouter.navigatorKey.currentContext;
-      if (context != null &&
-          !await ensurePlanAccess(context, 'community_participate')) {
-        return;
-      }
+      final generation = TokenStorage.generation;
+      final kind = (item['kind'] ?? 'posts').toString();
+      final key = (generation, kind, item['id'].toString());
+      if (!_pendingReactions.add(key)) return;
       final owner = LocalDbService().activeUserId;
+      bool sameAccount() =>
+          owner == LocalDbService().activeUserId &&
+          generation == TokenStorage.generation;
+      var applied = false;
       try {
+        final context = AppRouter.navigatorKey.currentContext;
+        if (context != null &&
+            !await ensurePlanAccess(context, 'community_participate')) {
+          return;
+        }
+        if (!sameAccount() || CommunityModerationState.instance.restricted) {
+          return;
+        }
+        item['isLiked'] = !liked;
+        item['likes'] = nextCount;
+        applied = true;
+        notifyListeners();
         final response = await ApiClient().put(
-          '/community/${item['kind'] ?? 'posts'}/${item['id']}/reaction',
+          '/community/$kind/${item['id']}/reaction',
           data: {'liked': !liked},
         );
-        if (owner != LocalDbService().activeUserId) return;
+        if (!sameAccount()) return;
         item['isLiked'] = response.data['data']['liked'];
         item['likes'] = response.data['data']['count'];
         notifyListeners();
       } catch (_) {
+        if (!sameAccount()) return;
+        if (applied) {
+          item['isLiked'] = liked;
+          item['likes'] = count;
+          notifyListeners();
+        }
         final context = AppRouter.navigatorKey.currentContext;
         if (context != null && context.mounted) {
           AppSnackbar.show(
@@ -222,14 +247,13 @@ class CommunityLocalState extends ChangeNotifier {
             AppSnackbar.error('Could not update your reaction. Please retry.'),
           );
         }
+      } finally {
+        _pendingReactions.remove(key);
       }
       return;
     }
     item['isLiked'] = !liked;
-    item['likes'] = ((item['likes'] as int? ?? 0) + (liked ? -1 : 1)).clamp(
-      0,
-      1 << 30,
-    );
+    item['likes'] = nextCount;
     notifyListeners();
   }
 }

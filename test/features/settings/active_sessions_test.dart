@@ -15,7 +15,8 @@ class Sessions extends Fake implements SessionRepository {
       'is_current': true,
     },
     {
-      'id': 2,
+      'id': 'device-2',
+      'signed_in': !revoked.contains('device-2'),
       'device': 'Real tablet',
       'last_used': '2026-10-08',
       'is_current': false,
@@ -39,10 +40,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Real phone'), findsOneWidget);
       expect(find.text('This device'), findsOneWidget);
-      await tester.tap(find.byTooltip('Revoke session'));
+      await tester.tap(find.byTooltip('Sign out device'));
       await tester.pumpAndSettle();
-      expect(repository.revoked, ['2']);
-      expect(find.text('Real tablet'), findsNothing);
+      expect(repository.revoked, ['device-2']);
+      expect(find.text('Real tablet'), findsOneWidget);
+      expect(find.textContaining('Signed out'), findsOneWidget);
     },
   );
   testWidgets('failed revocation leaves session visible', (tester) async {
@@ -51,7 +53,7 @@ void main() {
       MaterialApp(home: ActiveSessionsScreen(repository: repository)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Revoke session'));
+    await tester.tap(find.byTooltip('Sign out device'));
     await tester.pumpAndSettle();
     expect(find.text('Real tablet'), findsOneWidget);
     expect(repository.revoked, isEmpty);

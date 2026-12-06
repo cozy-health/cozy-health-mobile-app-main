@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../constants/api_constants.dart';
 import '../models/app_notification.dart';
 import '../models/journal_entry.dart';
 import '../models/mood_entry.dart';
@@ -11,7 +12,9 @@ import 'placeholder_data.dart';
 class DemoMode extends ChangeNotifier {
   DemoMode({bool enabled = false}) : _enabled = enabled;
   static final instance = DemoMode(
-    enabled: const bool.fromEnvironment('COZY_DEMO'),
+    enabled:
+        ApiConstants.environment != 'production' &&
+        const bool.fromEnvironment('COZY_DEMO'),
   );
   bool _enabled;
   bool get enabled => _enabled;

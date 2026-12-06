@@ -10,7 +10,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/google_auth_button.dart';
-import '../widgets/apple_auth_button.dart';
+import '../../../../core/widgets/apple_sign_in_button.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -29,8 +29,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   bool _agreeToTerms = false;
   bool _isLoading = false;
   bool _googleLoading = false;
-  bool _appleLoading = false;
-  bool get _busy => _isLoading || _googleLoading || _appleLoading;
+  bool get _busy => _isLoading || _googleLoading;
   String? _nameError;
   String? _emailError;
   String? _passwordError;
@@ -185,7 +184,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Create your\naccount.',
+      eyebrow: 'A LITTLE ABOUT YOU',
+      title: 'Create your account.',
       subtitle: "Let's start with the basics.",
       footer: AuthFooterLink(
         text: 'Already have an account?',
@@ -195,14 +195,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       children: [
         AuthTextField(
           label: 'Full Name',
+          hint: 'Your full name',
           autofillHints: const [AutofillHints.name],
           error: _nameError,
           controller: _nameController,
           enabled: !_busy,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         AuthTextField(
           label: 'Email',
+          hint: 'you@example.com',
           helper: 'For account and security messages.',
           error: _emailError,
           controller: _emailController,
@@ -210,9 +212,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           autofillHints: const [AutofillHints.email],
           enabled: !_busy,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         AuthTextField(
           label: 'Password',
+          hint: 'At least 8 characters',
           error: _passwordError,
           controller: _passwordController,
           obscure: true,
@@ -221,9 +224,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
         const SizedBox(height: 12),
         PasswordStrengthBar(password: _passwordController.text),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         AuthTextField(
           label: 'Confirm Password',
+          hint: 'Re-enter your password',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {
             if (!_busy && _isFormValid) _submit();
@@ -234,7 +238,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           obscure: true,
           enabled: !_busy,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         AuthSelectionRow(
           key: const ValueKey('auth-terms-consent'),
           label: 'I agree to the Terms and Privacy Policy.',
@@ -266,24 +270,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           const SizedBox(height: 8),
           InlineMessage(type: AuthMessageType.warning, text: _termsError!),
         ],
-        const SizedBox(height: 32),
+        const SizedBox(height: 18),
         AuthPrimaryButton(
           text: 'Create Account',
+          loadingText: 'Creating account…',
           onPressed: _busy || !_isFormValid ? null : _submit,
           isLoading: _isLoading,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         const Center(child: Text('or')),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppleAuthButton(
-              iconOnly: true,
-              enabled: !_busy,
-              onLoadingChanged: (value) =>
-                  setState(() => _appleLoading = value),
-            ),
+            const AppleSignInButton.unavailable(),
+            const SizedBox(width: 16),
             GoogleAuthButton(
               iconOnly: true,
               enabled: !_busy,
@@ -292,7 +293,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
       ],
     );
   }

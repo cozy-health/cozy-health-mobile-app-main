@@ -101,6 +101,17 @@ class MoodRecordingController extends ChangeNotifier {
   bool get active =>
       !_disposed && !accountInvalidated && _owner == _accountScope();
   bool get editingReview => _reviewSnapshot != null;
+  bool get hasUnsavedChanges {
+    if (resumeDraft != null) return true;
+    final saved = entry;
+    if (saved == null) return _expression != null;
+    return _mood != saved.mood ||
+        _expression != saved.expressionSlug ||
+        _intensity != saved.intensity ||
+        !setEquals(_causes, saved.triggers?.toSet() ?? <String>{}) ||
+        !setEquals(_coping, saved.copingStrategies?.toSet() ?? <String>{});
+  }
+
   bool get supportedDraft =>
       resumeDraft == null ||
       (resumeDraft!['version'] is! int ||

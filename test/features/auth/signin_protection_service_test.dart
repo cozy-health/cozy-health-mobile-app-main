@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/signin_protection_fixture.dart';
 
 class ProtectionApi extends Fake implements ApiClient {
+  final requestStarted = Completer<void>();
   final verification = Completer<dynamic>();
   final calls = <Invocation>[];
   @override
@@ -17,6 +18,7 @@ class ProtectionApi extends Fake implements ApiClient {
     if (invocation.memberName == #post) {
       final path = invocation.positionalArguments.first;
       if (path == '/auth/challenge/verify') {
+        requestStarted.complete();
         return verification.future.then(
           (data) => Response<dynamic>(
             data: data,
@@ -47,6 +49,7 @@ void main() {
       final pending = attempt(DateTime.now().toUtc());
       final work = auth.verifySignIn(pending, code: '123456');
       final rejected = expectLater(work, throwsA(isA<SignInAttemptChanged>()));
+      await api.requestStarted.future;
       await TokenStorage().saveToken('new-account');
       api.verification.complete({'data': verified(pending, true).data});
       await rejected;

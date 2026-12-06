@@ -6,22 +6,34 @@ class AppleSignInButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool iconOnly;
+  final bool _showUnavailable;
 
   const AppleSignInButton({
     super.key,
     this.onPressed,
     this.isLoading = false,
     this.iconOnly = false,
-  });
+  }) : _showUnavailable = false;
+
+  const AppleSignInButton.unavailable({super.key})
+    : onPressed = null,
+      isLoading = false,
+      iconOnly = true,
+      _showUnavailable = true;
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+    if (!_showUnavailable &&
+        (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS)) {
       return const SizedBox.shrink();
     }
     if (iconOnly) {
       return Semantics(
-        label: isLoading ? 'Signing in with Apple' : 'Continue with Apple',
+        label: _showUnavailable
+            ? 'Continue with Apple, unavailable'
+            : isLoading
+            ? 'Signing in with Apple'
+            : 'Continue with Apple',
         child: OutlinedButton(
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
@@ -35,11 +47,7 @@ class AppleSignInButton extends StatelessWidget {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(
-                  Icons.apple,
-                  size: 28,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+              : const Icon(Icons.apple, size: 28),
         ),
       );
     }

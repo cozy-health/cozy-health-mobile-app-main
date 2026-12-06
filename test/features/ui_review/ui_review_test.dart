@@ -369,7 +369,9 @@ void main() {
         tester,
         'journal-redesign-${dark ? 'dark' : 'light'}',
       );
-      await tester.tap(find.byTooltip('New journal entry'));
+      final compose = find.text('New entry');
+      await tester.ensureVisible(compose);
+      await tester.tap(compose);
       await tester.pumpAndSettle();
       expect(find.text('Start a journal entry'), findsOneWidget);
       await captureSurface(tester, 'journal-picker-${dark ? 'dark' : 'light'}');
@@ -378,7 +380,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
       await tester.pumpAndSettle();
       await mount(tester, const JournalScreen(), dark: dark, textScale: 2);
-      await tester.tap(find.byTooltip('New journal entry'));
+      await tester.ensureVisible(compose);
+      await tester.tap(compose);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Record a voice note'));
       expect(tester.takeException(), isNull);

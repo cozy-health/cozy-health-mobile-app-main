@@ -103,8 +103,7 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
           ),
           SizedBox(height: w.contentGap),
         ],
-        if (_loading && _articles.isEmpty)
-          const ScreenSkeleton(),
+        if (_loading && _articles.isEmpty) const ScreenSkeleton(),
         if (!_loading && _error == null && _articles.isEmpty)
           WellnessPanel(
             child: Text(
@@ -112,11 +111,29 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
               style: t.textTheme.bodyMedium,
             ),
           ),
-        ArticleRecommendationGrid(
-          articles: widget.library ? _articles : _articles.take(4).toList(),
-          onOpen: _opening == null ? _open : null,
-          opening: _opening,
-        ),
+        if (widget.library)
+          ArticleRecommendationGrid(
+            articles: _articles,
+            onOpen: _opening == null ? _open : null,
+            opening: _opening,
+          )
+        else
+          for (final article in _articles.take(2)) ...[
+            ListTile(
+              key: ValueKey('article-${article.id}'),
+              contentPadding: EdgeInsets.zero,
+              leading: IllustrationPlate(
+                asset: article.artwork,
+                width: 40,
+                height: 40,
+              ),
+              title: Text(article.title),
+              subtitle: _opening == article.id ? const Text('Opening…') : null,
+              trailing: const Icon(Icons.chevron_right, size: 20),
+              onTap: _opening == null ? () => _open(article) : null,
+            ),
+            const Divider(height: 1),
+          ],
         if (_articles.isNotEmpty) ...[
           SizedBox(height: w.sectionSpacing),
           WellnessAction(

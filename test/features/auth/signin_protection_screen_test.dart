@@ -84,7 +84,7 @@ void main() {
   Future<void> enter(WidgetTester tester, Key key, String value) async {
     final field = find.descendant(
       of: find.byKey(key),
-      matching: find.byType(TextField),
+      matching: find.byType(EditableText),
     );
     await tester.ensureVisible(field);
     await tester.enterText(field, value);

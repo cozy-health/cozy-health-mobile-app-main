@@ -240,9 +240,21 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('student-email-request')));
       await tester.pumpAndSettle();
+      expect(find.text('Check your school email'), findsOneWidget);
+      expect(find.byKey(const ValueKey('student-school-email')), findsNothing);
       await tester.ensureVisible(
         find.byKey(const ValueKey('student-email-code')),
       );
+      await tester.enterText(
+        find.byKey(const ValueKey('student-email-code')),
+        'abc123',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('student-email-confirm')),
+      );
+      await tester.tap(find.byKey(const ValueKey('student-email-confirm')));
+      await tester.pumpAndSettle();
+      expect(transport.confirmation, isNull);
       await tester.enterText(
         find.byKey(const ValueKey('student-email-code')),
         '123456',

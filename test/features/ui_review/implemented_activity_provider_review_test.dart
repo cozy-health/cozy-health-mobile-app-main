@@ -24,7 +24,10 @@ import '../settings/provider_hub_test.dart' show MessagingApi;
 import '../settings/provider_resources_test.dart' show ResourceService;
 import '../../../tool/design_previews/profile_community_proposals.dart';
 
-const reviewOutput = 'docs/design/activity-provider-implemented';
+const reviewOutput = String.fromEnvironment(
+  'HOME_ACTIVITY_PROVIDER_CAPTURE_DIR',
+  defaultValue: 'docs/design/activity-provider-implemented',
+);
 const reviewKey = ValueKey('implemented-review-capture');
 
 class ReviewArticles extends PublishedArticlesRepository {

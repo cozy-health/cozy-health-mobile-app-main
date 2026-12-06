@@ -1,13 +1,13 @@
 import 'package:cozy_health/core/api/api_client.dart';
 import 'package:cozy_health/features/settings/data/settings_service.dart';
 import 'package:cozy_health/features/settings/presentation/screens/provider_resources_screen.dart';
-import 'package:cozy_health/features/settings/presentation/screens/provider_screen.dart';
-import 'package:cozy_health/utils/screen_util.dart';
+import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/local_fonts.dart';
+import 'provider_hub_test.dart' show MessagingApi;
 
 Map<String, dynamic> assignment(int id) => {
   'id': id,
@@ -181,33 +181,61 @@ void main() {
       findsNothing,
     );
     service.failLoad = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Breathing 1'), findsOneWidget);
   });
-  testWidgets('My Provider Resources tab works with all consent flags off', (
+  testWidgets('Provider Resources remains available with sharing turned off', (
     tester,
   ) async {
     final service = ResourceService();
+    final api = _ResourcesMessagingApi();
     await tester.pumpWidget(
       MaterialApp(
-        home: ProviderScreen(settingsService: service),
-        builder: (context, child) {
-          ScreenUtil.init(context);
-          return child!;
-        },
+        home: ProviderHubScreen(apiClient: api, settingsService: service),
       ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
     expect(service.pages, isEmpty);
-    await tester.ensureVisible(find.text('Resources'));
-    await tester.tap(find.text('Resources'));
+    await tester.tap(find.byKey(const ValueKey('provider-tab-2')));
     await tester.pumpAndSettle();
     expect(service.pages, [1]);
     expect(find.text('Breathing 1'), findsOneWidget);
-    expect(find.text('Share mood entries'), findsNothing);
-    await tester.tap(find.text('Sharing'));
+    expect(find.text('Refresh resources'), findsNothing);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 400));
     await tester.pumpAndSettle();
-    expect(find.text('Share mood entries'), findsOneWidget);
+    expect(service.pages, [1, 1]);
+    expect(find.text('Breathing 1'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
   });
+}
+
+class _ResourcesMessagingApi extends MessagingApi {
+  @override
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? query,
+    bool withAuth = true,
+    Options? options,
+  }) async {
+    if (path == '/provider-conversations') {
+      return response([
+        {'id': 1, 'name': 'Dr. Avery', 'consent_flags': {}},
+      ]);
+    }
+    return super.get(
+      path,
+      queryParameters: queryParameters,
+      query: query,
+      withAuth: withAuth,
+      options: options,
+    );
+  }
 }

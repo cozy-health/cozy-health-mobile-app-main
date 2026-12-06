@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -9,7 +10,6 @@ import '../../../../core/repositories/journal_repository.dart';
 import '../../../../core/repositories/mood_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/cozy_colors.dart';
-import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../content/presentation/widgets/recommended_article_grid.dart';
 import '../../../content/data/published_articles_repository.dart';
@@ -75,329 +75,358 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 days: _days[_period],
                 now: DateTime.now(),
               );
-              return ListView(
-                padding: EdgeInsets.fromLTRB(
-                  w.page,
-                  w.contentGap,
-                  w.page,
-                  wellnessFloatingClearance(context),
-                ),
-                children: [
-                  Text(
-                    'Your activity',
-                    style: t.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+              return CozyContentWidth(
+                maxWidth: 1120,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    w.page,
+                    w.contentGap,
+                    w.page,
+                    wellnessFloatingClearance(context),
                   ),
-                  SizedBox(height: w.tight),
-                  Text(
-                    'A little perspective on your activity.',
-                    style: t.textTheme.bodyMedium,
-                  ),
-                  SizedBox(height: w.sectionSpacing),
-                  WellnessSegments(
-                    labels: const ['Week', 'Month', '3 Months', 'Year'],
-                    selected: _period,
-                    onSelected: (i) => setState(() => _period = i),
-                    keyPrefix: 'activity-period',
-                  ),
-                  SizedBox(height: w.contentGap),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _range(s.start, s.end),
-                          style: t.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      AppPressable(
-                        label: 'Open mood history',
-                        onPressed: () => context.push(AppRouter.moodHistory),
-                        child: SizedBox(
-                          width: w.touch,
-                          height: w.touch,
-                          child: const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (loading)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: ScreenSkeleton(),
-                    ),
-                  if (moods.hasError || journals.hasError) ...[
-                    WellnessPanel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Some activity could not be loaded. Available records are shown below.',
-                          ),
-                          WellnessAction(
-                            label: 'Retry activity',
-                            onPressed: () => setState(_watch),
-                          ),
-                        ],
+                  children: [
+                    Text(
+                      'Your activity',
+                      style: t.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: w.contentGap),
-                  ],
-                  WellnessPanel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AVERAGE INTENSITY',
-                          style: t.textTheme.labelMedium,
-                        ),
-                        SizedBox(height: w.small),
-                        Wrap(
-                          spacing: w.small,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              s.average?.toStringAsFixed(1) ?? '—',
-                              style: t.textTheme.displaySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const Text('/ 5'),
-                          ],
-                        ),
-                        Text(
-                          _comparison(s),
-                          style: t.textTheme.bodyMedium?.copyWith(
-                            color: c.onSurfaceVariant,
-                          ),
-                        ),
-                        SizedBox(height: w.gap),
-                        if (s.average != null || s.previousAverage != null) ...[
-                          Semantics(
-                            label:
-                                'Intensity from 1 to 5. Current ${s.average?.toStringAsFixed(1) ?? 'no data'}, previous ${s.previousAverage?.toStringAsFixed(1) ?? 'no data'}. Open chart data for individual values.',
-                            child: ExcludeSemantics(
-                              child: SizedBox(
-                                width: double.infinity,
-                                height: 180,
-                                child: CustomPaint(
-                                  painter: _IntensityChart(
-                                    s,
-                                    c,
-                                    t.textTheme.bodySmall,
-                                    MediaQuery.textScalerOf(context),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: w.contentGap),
-                          Wrap(
-                            spacing: w.gap,
-                            runSpacing: w.small,
-                            children: [
-                              _legend('This period', false),
-                              _legend('Previous period', true),
-                            ],
-                          ),
-                          SizedBox(height: w.small),
-                          Text(
-                            'Compared with ${_range(activityDateOffset(s.start, -s.days), s.start)}',
-                            style: t.textTheme.bodySmall,
-                          ),
-                          WellnessAction(
-                            label: _showData
-                                ? 'Hide chart data'
-                                : 'View chart data',
-                            onPressed: () =>
-                                setState(() => _showData = !_showData),
-                          ),
-                          if (_showData)
-                            ...s.buckets.map(
-                              (b) => Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: w.small,
-                                ),
-                                child: Text(
-                                  '${DateFormat('d MMM').format(b.start)}–${DateFormat('d MMM').format(activityDateOffset(b.end, -1))}: ${b.current?.toStringAsFixed(1) ?? 'No check-in'}; previous ${b.previous?.toStringAsFixed(1) ?? 'No check-in'}',
-                                ),
-                              ),
-                            ),
-                        ],
-                        Text(
-                          'Intensity measures strength, from 1 to 5. Gaps mean no check-in.',
-                          style: t.textTheme.bodySmall,
-                        ),
-                        if (!loading && s.average == null) ...[
-                          SizedBox(height: w.contentGap),
-                          WellnessAction(
-                            label: 'Record a check-in',
-                            onPressed: () =>
-                                context.push(AppRouter.moodFeeling),
-                          ),
-                        ],
-                      ],
+                    WellnessSegments(
+                      labels: const ['Week', 'Month', '3 Months', 'Year'],
+                      selected: _period,
+                      onSelected: (i) => setState(() => _period = i),
+                      keyPrefix: 'activity-period',
                     ),
-                  ),
-                  heading('Your check-in rhythm'),
-                  WellnessPanel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    SizedBox(height: w.contentGap),
+                    Row(
                       children: [
-                        Text(
-                          '${s.checkedDays.length} of 7 days checked in',
-                          style: t.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: Text(
+                            _range(s.start, s.end),
+                            style: t.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        SizedBox(height: w.contentGap),
-                        Row(
-                          children: [
-                            for (final day in s.rhythmDates)
-                              Expanded(
-                                child: Semantics(
-                                  label:
-                                      '${DateFormat.yMMMMd().format(day)}: ${s.checkedDays.contains(day) ? 'checked in' : 'no check-in'}',
-                                  child: ExcludeSemantics(
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          DateFormat('EEEEE').format(day),
-                                          style: t.textTheme.labelSmall,
-                                        ),
-                                        SizedBox(height: w.small),
-                                        Container(
-                                          width: 28,
-                                          height: 28,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: s.checkedDays.contains(day)
-                                                ? w.accentPanel(c)
-                                                : c.surface,
-                                            border: Border.all(
-                                              color: day == s.today
-                                                  ? c.onSurface
-                                                  : c.outlineVariant,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            s.checkedDays.contains(day)
-                                                ? Icons.check_rounded
-                                                : Icons.remove_rounded,
-                                            size: 16,
-                                          ),
-                                        ),
-                                        SizedBox(height: w.tight),
-                                        Text(
-                                          '${day.day}',
-                                          style: t.textTheme.labelSmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                        Flexible(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton(
+                              onPressed: () =>
+                                  context.push(AppRouter.moodHistory),
+                              child: const Text(
+                                'Mood history',
+                                textAlign: TextAlign.end,
                               ),
-                          ],
-                        ),
-                        SizedBox(height: w.contentGap),
-                        WellnessAction(
-                          label: 'View mood log',
-                          onPressed: () => context.push(AppRouter.moodHistory),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: w.contentGap),
-                  AppPressable(
-                    label:
-                        'Open journal, current writing streak ${s.writingStreak} days',
-                    onPressed: () => context.push(AppRouter.journal),
-                    child: WellnessPanel(
-                      tinted: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: ScreenSkeleton(),
+                      ),
+                    if (moods.hasError || journals.hasError) ...[
+                      WellnessPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Some activity could not be loaded. Available records are shown below.',
+                            ),
+                            WellnessAction(
+                              label: 'Retry activity',
+                              onPressed: () => setState(_watch),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: w.contentGap),
+                    ],
+                    CozyAdaptiveColumns(
+                      horizontalInset: w.page,
+                      compactSpacing: 0,
+                      columnSpacing: 24,
+                      leading: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.edit_note_rounded, size: 28),
-                          SizedBox(width: w.contentGap),
-                          Expanded(
+                          WellnessPanel(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'A ${s.writingStreak}-day writing streak',
+                                  'AVERAGE INTENSITY',
+                                  style: t.textTheme.labelMedium,
+                                ),
+                                SizedBox(height: w.small),
+                                Wrap(
+                                  spacing: w.small,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      s.average?.toStringAsFixed(1) ?? '—',
+                                      style: t.textTheme.displaySmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const Text('/ 5'),
+                                  ],
+                                ),
+                                if (s.average == null ||
+                                    s.previousAverage != null)
+                                  Text(
+                                    _comparison(s),
+                                    style: t.textTheme.bodyMedium?.copyWith(
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                                SizedBox(height: w.gap),
+                                if (s.average != null ||
+                                    s.previousAverage != null) ...[
+                                  Semantics(
+                                    label:
+                                        'Intensity from 1 to 5. Current ${s.average?.toStringAsFixed(1) ?? 'no data'}, previous ${s.previousAverage?.toStringAsFixed(1) ?? 'no data'}. Use View data for individual values.',
+                                    child: ExcludeSemantics(
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        height: 180,
+                                        child: CustomPaint(
+                                          painter: _IntensityChart(
+                                            s,
+                                            c,
+                                            t.textTheme.bodySmall,
+                                            MediaQuery.textScalerOf(context),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: w.contentGap),
+                                  if (s.previousAverage != null) ...[
+                                    Wrap(
+                                      spacing: w.gap,
+                                      runSpacing: w.small,
+                                      children: [
+                                        if (s.average != null)
+                                          _legend('This period', false),
+                                        _legend('Previous period', true),
+                                      ],
+                                    ),
+                                    Text(
+                                      'Compared with ${_range(activityDateOffset(s.start, -s.days), s.start)}',
+                                      style: t.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                  TextButton(
+                                    child: Text(
+                                      _showData ? 'Hide data' : 'View data',
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _showData = !_showData),
+                                  ),
+                                  if (_showData)
+                                    ...s.buckets.map(
+                                      (b) => Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          vertical: w.small,
+                                        ),
+                                        child: Text(
+                                          '${DateFormat('d MMM').format(b.start)}–${DateFormat('d MMM').format(activityDateOffset(b.end, -1))}: ${b.current?.toStringAsFixed(1) ?? 'No check-in'}; previous ${b.previous?.toStringAsFixed(1) ?? 'No check-in'}',
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                                Text(
+                                  'Intensity measures strength, from 1 to 5. Gaps mean no check-in.',
+                                  style: t.textTheme.bodySmall,
+                                ),
+                                if (!loading && s.average == null) ...[
+                                  SizedBox(height: w.contentGap),
+                                  WellnessAction(
+                                    label: 'Record a check-in',
+                                    onPressed: () =>
+                                        context.push(AppRouter.moodFeeling),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          heading('Your check-in rhythm'),
+                          WellnessPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${s.checkedDays.length} of 7 days checked in',
                                   style: t.textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                SizedBox(height: w.tight),
-                                const Text('Your current streak, as of today.'),
+                                SizedBox(height: w.contentGap),
+                                Row(
+                                  children: [
+                                    for (final day in s.rhythmDates)
+                                      Expanded(
+                                        child: Semantics(
+                                          label:
+                                              '${DateFormat.yMMMMd().format(day)}: ${s.checkedDays.contains(day) ? 'checked in' : 'no check-in'}',
+                                          child: ExcludeSemantics(
+                                            child: Column(
+                                              children: [
+                                                Text(
+                                                  DateFormat(
+                                                    'EEEEE',
+                                                  ).format(day),
+                                                  style: t.textTheme.labelSmall,
+                                                ),
+                                                SizedBox(height: w.small),
+                                                Container(
+                                                  width: 28,
+                                                  height: 28,
+                                                  alignment: Alignment.center,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color:
+                                                        s.checkedDays.contains(
+                                                          day,
+                                                        )
+                                                        ? w.accentPanel(c)
+                                                        : c.surface,
+                                                    border: Border.all(
+                                                      color: day == s.today
+                                                          ? c.onSurface
+                                                          : c.outlineVariant,
+                                                    ),
+                                                  ),
+                                                  child: Icon(
+                                                    s.checkedDays.contains(day)
+                                                        ? Icons.check_rounded
+                                                        : Icons.remove_rounded,
+                                                    size: 16,
+                                                  ),
+                                                ),
+                                                SizedBox(height: w.tight),
+                                                Text(
+                                                  '${day.day}',
+                                                  style: t.textTheme.labelSmall,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ],
                             ),
+                          ),
+                          SizedBox(height: w.small),
+                        ],
+                      ),
+                      trailing: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Journal'),
+                            subtitle: Text(
+                              '${s.writingStreak}-day writing streak',
+                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 20),
+                            onTap: () => context.push(AppRouter.journal),
+                          ),
+                          const Divider(height: 1),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton(
+                              onPressed: () => context.push(AppRouter.insights),
+                              child: const Text('View insights'),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.only(top: w.sectionSpacing),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Common causes',
+                                    style: t.textTheme.titleLarge,
+                                  ),
+                                ),
+                                if (s.causes.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => context.push(
+                                      AppRouter.insightsTriggers,
+                                    ),
+                                    child: const Text('See all'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: w.small),
+                          WellnessPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Mentioned across ${s.entries.length} check-ins',
+                                ),
+                                SizedBox(height: w.gap),
+                                if (s.causes.isEmpty)
+                                  const Text(
+                                    'Causes you record will appear here.',
+                                  ),
+                                for (final cause in s.causes.take(3)) ...[
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          cause.label,
+                                          style: t.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                      ),
+                                      SizedBox(width: w.small),
+                                      Text(
+                                        '${cause.count} of ${s.entries.length}',
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: w.small),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      w.small,
+                                    ),
+                                    child: LinearProgressIndicator(
+                                      value: cause.count / s.entries.length,
+                                      minHeight: 6,
+                                      color: c.primary,
+                                      backgroundColor: c.outlineVariant,
+                                    ),
+                                  ),
+                                  SizedBox(height: w.contentGap),
+                                ],
+                                Text(
+                                  'A check-in can include more than one cause.',
+                                  style: t.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          heading('Recommended for you'),
+                          RecommendedArticles(
+                            repository: widget.articlesRepository,
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  heading('Common causes'),
-                  WellnessPanel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Mentioned across ${s.entries.length} check-ins'),
-                        SizedBox(height: w.gap),
-                        if (s.causes.isEmpty)
-                          const Text('Causes you record will appear here.'),
-                        for (final cause in s.causes.take(3)) ...[
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  cause.label,
-                                  style: t.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: w.small),
-                              Text('${cause.count} of ${s.entries.length}'),
-                            ],
-                          ),
-                          SizedBox(height: w.small),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(w.small),
-                            child: LinearProgressIndicator(
-                              value: cause.count / s.entries.length,
-                              minHeight: 6,
-                              color: c.primary,
-                              backgroundColor: c.outlineVariant,
-                            ),
-                          ),
-                          SizedBox(height: w.contentGap),
-                        ],
-                        Text(
-                          'A check-in can include more than one cause.',
-                          style: t.textTheme.bodySmall,
-                        ),
-                        SizedBox(height: w.small),
-                        WellnessAction(
-                          label: 'Explore causes',
-                          onPressed: () =>
-                              context.push(AppRouter.insightsTriggers),
-                        ),
-                      ],
-                    ),
-                  ),
-                  heading('Recommended for you'),
-                  const Text('A few thoughtful reads for your day.'),
-                  SizedBox(height: w.contentGap),
-                  RecommendedArticles(repository: widget.articlesRepository),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -425,7 +454,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
         painter: _ChartSwatch(Theme.of(context).colorScheme, dashed),
       ),
       const SizedBox(width: 8),
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
+      Flexible(
+        child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ),
     ],
   );
 }

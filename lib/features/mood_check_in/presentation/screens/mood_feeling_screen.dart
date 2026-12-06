@@ -144,18 +144,26 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
 
   Future<void> _close() async {
     if (_flow.saving || _closing) return;
+    if (!_flow.hasUnsavedChanges) {
+      _exit();
+      return;
+    }
     _closing = true;
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard this entry?'),
-        content: const Text('Your progress will be lost.'),
+        content: const Text('This check-in will not be saved.'),
         actions: [
           TextButton(
+            autofocus: true,
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Keep editing'),
           ),
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Discard'),
           ),
@@ -246,11 +254,15 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                           AppPressable(
                             label: 'Back',
                             onPressed: _flow.saving ? null : _back,
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.chevron_left),
-                                Text('Back'),
+                                const Icon(Icons.chevron_left),
+                                if (MediaQuery.textScalerOf(
+                                      context,
+                                    ).scale(14) <=
+                                    21)
+                                  const Text('Back'),
                               ],
                             ),
                           ),

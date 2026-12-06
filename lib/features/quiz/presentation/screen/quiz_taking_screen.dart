@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -155,202 +156,211 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
             if (!didPop) _leave();
           },
           child: Scaffold(
-            body: SafeArea(
-              child: !_ready
-                  ? Center(
-                      child: _error == null
-                          ? const Text('Read the disclaimer to continue.')
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(_error!),
-                                if (!_invalidAssessment)
+            body: CozyContentWidth(
+              maxWidth: 640,
+              child: SafeArea(
+                child: !_ready
+                    ? Center(
+                        child: _error == null
+                            ? const Text('Read the disclaimer to continue.')
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(_error!),
+                                  if (!_invalidAssessment)
+                                    TextButton(
+                                      onPressed: _acknowledge,
+                                      child: const Text('Retry'),
+                                    ),
                                   TextButton(
-                                    onPressed: _acknowledge,
-                                    child: const Text('Retry'),
+                                    onPressed: () => context.pop(),
+                                    child: const Text('Back'),
                                   ),
-                                TextButton(
-                                  onPressed: () => context.pop(),
-                                  child: const Text('Back'),
+                                ],
+                              ),
+                      )
+                    : Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Back',
+                                  onPressed: _currentIndex == 0
+                                      ? _leave
+                                      : () => setState(() => _currentIndex--),
+                                  icon: const Icon(Icons.chevron_left),
+                                ),
+                                Expanded(
+                                  child: ProgressTrack(
+                                    value:
+                                        (_currentIndex + 1) / _questions.length,
+                                    semanticLabel:
+                                        'Question ${_currentIndex + 1} of ${_questions.length}',
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Close',
+                                  onPressed: _leave,
+                                  icon: const Icon(Icons.close),
                                 ),
                               ],
                             ),
-                    )
-                  : Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                tooltip: 'Back',
-                                onPressed: _currentIndex == 0
-                                    ? _leave
-                                    : () => setState(() => _currentIndex--),
-                                icon: const Icon(Icons.chevron_left),
-                              ),
-                              Expanded(
-                                child: ProgressTrack(
-                                  value:
-                                      (_currentIndex + 1) / _questions.length,
-                                  semanticLabel:
-                                      'Question ${_currentIndex + 1} of ${_questions.length}',
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Close',
-                                onPressed: _leave,
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
                           ),
-                        ),
-                        Expanded(
-                          child: ListView(
-                            key: ValueKey(_currentIndex),
-                            padding: const EdgeInsets.all(16),
-                            children: [
-                              Text(
-                                'Question ${_currentIndex + 1} of ${_questions.length}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              const SizedBox(height: 16),
-                              if (_assessment != null) ...[
+                          Expanded(
+                            child: ListView(
+                              key: ValueKey(_currentIndex),
+                              padding: const EdgeInsets.all(16),
+                              children: [
                                 Text(
-                                  _assessment.questionTimeframe,
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  'Question ${_currentIndex + 1} of ${_questions.length}',
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                                const SizedBox(height: 20),
-                              ],
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  _questions[_currentIndex],
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineMedium,
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                              for (
-                                var index = 0;
-                                index <
-                                    (_assessment
-                                            ?.options(_currentIndex)
-                                            .length ??
-                                        0);
-                                index++
-                              ) ...[
+                                const SizedBox(height: 16),
+                                if (_assessment != null) ...[
+                                  Text(
+                                    _assessment.questionTimeframe,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium,
+                                  ),
+                                  const SizedBox(height: 20),
+                                ],
                                 Semantics(
-                                  button: true,
-                                  selected:
-                                      _answers[_currentIndex] ==
-                                      _assessment!.options(
-                                        _currentIndex,
-                                      )[index]['id'],
-                                  child: Material(
-                                    color:
-                                        _answers[_currentIndex] ==
-                                            _assessment.options(
-                                              _currentIndex,
-                                            )[index]['id']
-                                        ? Theme.of(context).colorScheme.primary
-                                              .withValues(alpha: .08)
-                                        : Theme.of(context).colorScheme.surface,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                      side: BorderSide(
-                                        color:
-                                            _answers[_currentIndex] ==
-                                                _assessment.options(
-                                                  _currentIndex,
-                                                )[index]['id']
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : Theme.of(context).dividerColor,
-                                      ),
-                                    ),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(8),
-                                      onTap: () => setState(
-                                        () => _answers[_currentIndex] =
-                                            _assessment.options(
-                                                  _currentIndex,
-                                                )[index]['id']
-                                                as int,
-                                      ),
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          minHeight: 48,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 12,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                _assessment.options(
-                                                      _currentIndex,
-                                                    )[index]['label']
-                                                    as String,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Icon(
-                                              _answers[_currentIndex] ==
-                                                      _assessment.options(
-                                                        _currentIndex,
-                                                      )[index]['id']
-                                                  ? Icons.radio_button_checked
-                                                  : Icons
-                                                        .radio_button_unchecked,
-                                              size: 20,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              if (_error != null) Text(_error!),
-                              SizedBox(
-                                width: double.infinity,
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(48),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  onPressed:
-                                      _answers[_currentIndex] != null &&
-                                          !_submitting
-                                      ? _nextQuestion
-                                      : null,
+                                  header: true,
                                   child: Text(
-                                    _currentIndex < _questions.length - 1
-                                        ? 'Next'
-                                        : 'Submit',
+                                    _questions[_currentIndex],
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.headlineMedium,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 28),
+                                for (
+                                  var index = 0;
+                                  index <
+                                      (_assessment
+                                              ?.options(_currentIndex)
+                                              .length ??
+                                          0);
+                                  index++
+                                ) ...[
+                                  Semantics(
+                                    button: true,
+                                    selected:
+                                        _answers[_currentIndex] ==
+                                        _assessment!.options(
+                                          _currentIndex,
+                                        )[index]['id'],
+                                    child: Material(
+                                      color:
+                                          _answers[_currentIndex] ==
+                                              _assessment.options(
+                                                _currentIndex,
+                                              )[index]['id']
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: .08)
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.surface,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        side: BorderSide(
+                                          color:
+                                              _answers[_currentIndex] ==
+                                                  _assessment.options(
+                                                    _currentIndex,
+                                                  )[index]['id']
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primary
+                                              : Theme.of(context).dividerColor,
+                                        ),
+                                      ),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () => setState(
+                                          () => _answers[_currentIndex] =
+                                              _assessment.options(
+                                                    _currentIndex,
+                                                  )[index]['id']
+                                                  as int,
+                                        ),
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 56,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 12,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  _assessment.options(
+                                                        _currentIndex,
+                                                      )[index]['label']
+                                                      as String,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Icon(
+                                                _answers[_currentIndex] ==
+                                                        _assessment.options(
+                                                          _currentIndex,
+                                                        )[index]['id']
+                                                    ? Icons.radio_button_checked
+                                                    : Icons
+                                                          .radio_button_unchecked,
+                                                size: 20,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                if (_error != null) Text(_error!),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(48),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    onPressed:
+                                        _answers[_currentIndex] != null &&
+                                            !_submitting
+                                        ? _nextQuestion
+                                        : null,
+                                    child: Text(
+                                      _currentIndex < _questions.length - 1
+                                          ? 'Next'
+                                          : 'Submit',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
         );

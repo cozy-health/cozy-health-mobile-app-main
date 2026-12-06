@@ -37,6 +37,10 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Assessments'),
+      leading: BackButton(
+        onPressed: () =>
+            context.canPop() ? context.pop() : context.go(AppRouter.home),
+      ),
       actions: [
         IconButton(
           tooltip: 'Shared with me',
@@ -142,6 +146,8 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
                   for (final a in assessments)
                     Card(
                       child: ListTile(
+                        minVerticalPadding: 18,
+                        leading: const Icon(Icons.assignment_outlined),
                         title: Text(a.title),
                         subtitle: Text(
                           '${a.questions.length} questions · ${a.minutes} min${completed.contains(a.id) ? ' · Completed' : ''}',

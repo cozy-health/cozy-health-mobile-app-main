@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../journal/presentation/widgets/journal_share_flow.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
@@ -392,7 +393,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         !_selected.any(
           (r) => r['id'] == choice['id'] && r['type'] == choice['type'],
         )) {
-      setState(() => _selected.add(choice));
+      setState(() {
+        _selected.add(choice);
+        _tab = 0;
+      });
     }
   }
 
@@ -413,168 +417,133 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     if (mounted) _refresh();
   }
 
-  Widget _identityPanel({
-    required String label,
-    required Widget child,
-    VoidCallback? onPressed,
-  }) {
-    return _threads.length > 1
-        ? AppPressable(label: label, onPressed: onPressed, child: child)
-        : child;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final w = context.cozyColors.wellness,
-        t = Theme.of(context),
-        c = t.colorScheme;
+    final w = context.cozyColors.wellness;
+    final t = Theme.of(context);
+    final canvas = w.canvas(t.brightness, MediaQuery.highContrastOf(context));
     return Scaffold(
-      backgroundColor: w.canvas(
-        t.brightness,
-        MediaQuery.highContrastOf(context),
-      ),
+      backgroundColor: canvas,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final compact = box.maxHeight < 400;
-            final name = _thread?['name']?.toString() ?? 'Your provider';
-            final large = MediaQuery.textScalerOf(context).scale(w.label) > 21;
-            return Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    w.page,
-                    compact ? 0 : w.small,
-                    w.page,
-                    compact ? 0 : w.contentGap,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          compact
-                              ? name
-                              : large
-                              ? 'Provider'
-                              : 'Your provider',
-                          style: compact
-                              ? t.textTheme.titleMedium
-                              : t.textTheme.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+        child: CozyDuoListDetail(
+          top: MediaQuery.paddingOf(context).top,
+          listFraction: .34,
+          showDetail: true,
+          detailBackground: canvas,
+          list: _providerList(),
+          detail: CozyContentWidth(
+            maxWidth: 720,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final compact = box.maxHeight < 400;
+                final name = _thread?['name']?.toString() ?? 'Your provider';
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        w.page,
+                        compact ? 0 : w.small,
+                        w.page,
+                        compact ? 0 : w.contentGap,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _threads.length > 1
+                                ? AppPressable(
+                                    label: 'Choose provider, $name',
+                                    onPressed: _sending || _busy
+                                        ? null
+                                        : _chooseProvider,
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: w.touch,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              style: t.textTheme.titleLarge,
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.expand_more,
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : Text(name, style: t.textTheme.titleLarge),
+                          ),
+                          if (_thread != null)
+                            IconButton(
+                              tooltip: 'Connection settings',
+                              onPressed: _offline ? null : _manage,
+                              icon: const Icon(Icons.settings_outlined),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (_thread != null && !compact)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          w.page,
+                          w.contentGap,
+                          w.page,
+                          w.contentGap,
+                        ),
+                        child: WellnessSegments(
+                          labels: const ['Messages', 'Shared', 'Resources'],
+                          selected: _tab,
+                          onSelected: (i) => setState(() => _tab = i),
+                          keyPrefix: 'provider-tab',
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Connection and sharing permissions',
-                        onPressed: _offline ? null : _manage,
-                        icon: const Icon(Icons.tune_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_thread != null && !compact)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: w.page),
-                    child: _identityPanel(
-                      label: _threads.length > 1
-                          ? 'Choose provider, $name'
-                          : name,
-                      onPressed: _threads.length > 1 && !_sending && !_busy
-                          ? _chooseProvider
-                          : null,
-                      child: WellnessPanel(
-                        child: Row(
-                          children: [
-                            Container(
-                              width: w.touch,
-                              height: w.touch,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: w.accentPanel(c),
-                                shape: BoxShape.circle,
-                              ),
-                              padding: EdgeInsets.all(w.small),
-                              child: ExcludeSemantics(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _initials(name),
-                                    style: t.textTheme.titleMedium,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: w.contentGap),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(name, style: t.textTheme.titleMedium),
-                                  Text(
-                                    large ? 'Connected' : 'Connected provider',
-                                    style: t.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (_threads.length > 1)
-                              const Icon(Icons.unfold_more_rounded, size: 20),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (_thread != null && !compact)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      w.page,
-                      w.contentGap,
-                      w.page,
-                      w.contentGap,
-                    ),
-                    child: WellnessSegments(
-                      labels: const ['Messages', 'Shared', 'Resources'],
-                      selected: _tab,
-                      onSelected: (i) => setState(() => _tab = i),
-                      keyPrefix: 'provider-tab',
-                    ),
-                  ),
-                Expanded(
-                  child: _loading && _threads.isEmpty
-                      ? const ScreenSkeleton()
-                      : _thread == null
-                      ? _connectionState()
-                      : _tab == 1
-                      ? _history()
-                      : _tab == 2
-                      ? ListView(
-                          padding: EdgeInsets.all(w.page),
-                          children: [
-                            ProviderResourcesScreen(
+                    Expanded(
+                      child: _loading && _threads.isEmpty
+                          ? const ScreenSkeleton()
+                          : _thread == null
+                          ? _connectionState()
+                          : _tab == 1
+                          ? _history()
+                          : _tab == 2
+                          ? ProviderResourcesScreen(
                               key: ValueKey('$_owner-${_thread!['id']}'),
                               embedded: true,
                               settingsService: _settings,
-                            ),
-                          ],
-                        )
-                      : _conversation(),
-                ),
-                if (_thread != null && _tab == 0) _composer(compact),
-              ],
-            );
-          },
+                            )
+                          : _conversation(),
+                    ),
+                    if (_thread != null && _tab == 0) _composer(compact),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  String _initials(String name) => name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((s) => s.isNotEmpty)
-      .take(2)
-      .map((s) => s.characters.first.toUpperCase())
-      .join();
+  Widget _providerList() => ListView(
+    padding: EdgeInsets.all(context.cozyColors.wellness.page),
+    children: [
+      Text('Conversations', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      for (final thread in _threads)
+        ListTile(
+          leading: const Icon(Icons.person_outline_rounded),
+          title: Text(thread['name'].toString()),
+          selected: thread['id'] == _thread?['id'],
+          onTap: _sending || _busy
+              ? null
+              : () => _selectProvider(thread['id'] as int, _owner),
+        ),
+      if (_threads.isEmpty) const Text('Connected providers appear here.'),
+    ],
+  );
 
   Widget _connectionState() {
     final w = context.cozyColors.wellness, t = Theme.of(context);
@@ -586,7 +555,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         ? 'Invitation pending'
         : linked
         ? 'Your provider is connected'
-        : 'Care, connected.';
+        : 'Connect a provider';
     return ListView(
       padding: EdgeInsets.all(w.page),
       children: [
@@ -595,8 +564,6 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.handshake_outlined, size: 40),
-              SizedBox(height: w.gap),
               Text(title, style: t.textTheme.headlineSmall),
               SizedBox(height: w.small),
               Text(
@@ -604,13 +571,13 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                     (pending
                         ? 'Review your invitation to check its status or request a new code.'
                         : linked
-                        ? 'Your connection is active. Refresh to load your conversation.'
+                        ? 'Your conversation couldn’t be loaded.'
                         : 'Connect with your provider to send messages and share the records you choose.'),
               ),
               SizedBox(height: w.sectionSpacing),
               WellnessAction(
                 label: _error != null || linked
-                    ? 'Refresh'
+                    ? 'Try again'
                     : pending
                     ? 'Review invitation'
                     : 'Connect provider',
@@ -671,6 +638,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         ),
       ),
     );
+    await _selectProvider(id, owner);
+  }
+
+  Future<void> _selectProvider(int? id, String? owner) async {
     if (!_current || owner != _owner || id == null || _sending || _busy) return;
     final chosen = _threads.where((t) => t['id'] == id).firstOrNull;
     if (chosen == null || chosen['id'] == _thread?['id']) return;
@@ -691,21 +662,22 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     }
   }
 
-  Widget _notice(String text, {VoidCallback? retry, String label = 'Retry'}) =>
-      Padding(
-        padding: EdgeInsets.only(
-          bottom: context.cozyColors.wellness.contentGap,
-        ),
-        child: WellnessPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(liveRegion: true, child: Text(text)),
-              if (retry != null) WellnessAction(label: label, onPressed: retry),
-            ],
-          ),
-        ),
-      );
+  Widget _notice(
+    String text, {
+    VoidCallback? retry,
+    String label = 'Try again',
+  }) => Padding(
+    padding: EdgeInsets.only(bottom: context.cozyColors.wellness.contentGap),
+    child: WellnessPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(liveRegion: true, child: Text(text)),
+          if (retry != null) WellnessAction(label: label, onPressed: retry),
+        ],
+      ),
+    ),
+  );
 
   Widget _conversation() {
     final w = context.cozyColors.wellness, t = Theme.of(context);
@@ -881,15 +853,14 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
           'Only records you choose appear here. Sharing permissions control provider access.',
         ),
         SizedBox(height: w.contentGap),
-        WellnessAction(
-          label: 'Manage sharing',
-          onPressed: _offline ? null : _manage,
-        ),
-        SizedBox(height: w.contentGap),
         if (records.isEmpty)
-          const WellnessPanel(
-            child: Text(
-              'No records shared in this conversation yet. Choose Share records in Messages to get started.',
+          WellnessPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('No records shared in this conversation yet.'),
+                _shareRecordButton(compact: false),
+              ],
             ),
           ),
         ...records.map((r) => SharedRecordCard(record: r)),
@@ -976,6 +947,39 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     );
   }
 
+  Widget _shareRecordButton({required bool compact}) {
+    final enabled = !_offline && !_sending && _current && _selected.length < 10;
+    final theme = Theme.of(context);
+    return PopupMenuButton<String>(
+      enabled: enabled,
+      tooltip: 'Share a record',
+      icon: compact ? const Icon(Icons.attach_file_rounded) : null,
+      onSelected: _pick,
+      itemBuilder: (_) => ['moods', 'journals', 'quizzes', 'notes']
+          .map(
+            (type) => PopupMenuItem(
+              value: type,
+              enabled: (_thread!['consent_flags'] as Map? ?? {})[type] == true,
+              child: Text(_recordCategory(type)),
+            ),
+          )
+          .toList(),
+      child: compact
+          ? null
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: Text(
+                'Share a record',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: enabled
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+    );
+  }
+
   Widget _composer(bool compact) {
     final w = context.cozyColors.wellness, c = Theme.of(context).colorScheme;
     final enabled = !_offline && !_sending && _current;
@@ -1008,21 +1012,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         ),
       ),
     );
-    final share = PopupMenuButton<String>(
-      enabled: enabled && _selected.length < 10,
-      tooltip: 'Share a record',
-      icon: const Icon(Icons.add_rounded),
-      onSelected: _pick,
-      itemBuilder: (_) => ['moods', 'journals', 'quizzes', 'notes']
-          .map(
-            (type) => PopupMenuItem(
-              value: type,
-              enabled: (_thread!['consent_flags'] as Map? ?? {})[type] == true,
-              child: Text(_recordCategory(type)),
-            ),
-          )
-          .toList(),
-    );
+    final share = _shareRecordButton(compact: compact);
     final voice = Builder(
       builder: (anchor) => IconButton(
         tooltip: 'Record voice message',
@@ -1079,9 +1069,13 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                 SizedBox(height: w.small),
                 Row(
                   children: [
-                    share,
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: share,
+                      ),
+                    ),
                     if (_selected.isNotEmpty) Text('${_selected.length}/10'),
-                    const Spacer(),
                     voice,
                     SizedBox(width: w.small),
                     send,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_button.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import '../../data/store_package_option.dart';
 import 'package_purchase_options.dart';
-import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/services/legal_documents.dart';
@@ -14,11 +14,15 @@ class LaunchBillingPanel extends StatefulWidget {
     super.key,
     this.showStudentVerification = true,
     this.showPurchaseOptions = true,
+    this.restoreIsPrimary = true,
     this.autoLoad = true,
+    this.showCatalogStatus = true,
   });
   final bool showStudentVerification;
   final bool showPurchaseOptions;
+  final bool restoreIsPrimary;
   final bool autoLoad;
+  final bool showCatalogStatus;
   @override
   State<LaunchBillingPanel> createState() => _LaunchBillingPanelState();
 }
@@ -26,8 +30,6 @@ class LaunchBillingPanel extends StatefulWidget {
 class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
   final _billing = NativeBillingService.instance;
   BillingInterval _interval = BillingInterval.monthly;
-  bool _loadFailed = false;
-  bool _refreshing = false;
   @override
   void initState() {
     super.initState();
@@ -35,17 +37,11 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
   }
 
   Future<void> _reload() async {
-    if (_refreshing || _billing.busy) return;
-    setState(() {
-      _refreshing = true;
-      _loadFailed = false;
-    });
+    if (_billing.loading || _billing.busy) return;
     try {
       await _billing.load();
     } catch (_) {
-      if (mounted) setState(() => _loadFailed = true);
-    } finally {
-      if (mounted) setState(() => _refreshing = false);
+      // NativeBillingService exposes the failed catalogue state to the panel.
     }
   }
 
@@ -55,20 +51,24 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Store purchases', style: Theme.of(context).textTheme.titleMedium),
-        SizedBox(height: context.cozyColors.wellness.small),
-        if (!_billing.enabled)
-          const Text(
-            'Store purchases are currently unavailable. No purchase can be started here.',
+        if (widget.showCatalogStatus && _billing.catalogLoadFailed)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Some store prices could not be loaded.'),
+              TextButton(
+                key: const ValueKey('refresh-store-options'),
+                onPressed: _billing.busy ? null : _reload,
+                child: const Text('Try again'),
+              ),
+            ],
           ),
-        if (_billing.enabled && _billing.products.isEmpty)
-          const Text(
-            'No store prices are available. Try refreshing store options.',
-          ),
-        if (_billing.enabled)
-          const Text(
-            'Prices come from your store. Review the price and renewal details before confirming payment.',
-          ),
+        if (widget.showPurchaseOptions && _billing.loading)
+          const Text('Loading store prices…')
+        else if (widget.showPurchaseOptions &&
+            !_billing.enabled &&
+            !_billing.catalogLoadFailed)
+          const Text('Store purchases are currently unavailable.'),
         if (widget.showPurchaseOptions && _billing.enabled) ...[
           if (StorePackageOption.fromProducts(
             _billing.products,
@@ -76,7 +76,7 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
           ).isNotEmpty)
             BillingIntervalSelector(
               value: _interval,
-              onChanged: _billing.busy || _refreshing
+              onChanged: _billing.busy || _billing.loading
                   ? null
                   : (value) => setState(() => _interval = value),
             ),
@@ -95,7 +95,7 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
                     _billing.catalog,
                   ),
                   enabled: _billing.enabled,
-                  busy: _billing.busy || _refreshing,
+                  busy: _billing.busy,
                   loading: _billing.loading,
                   studentEligible: _billing.studentEligible,
                   onPurchase: (option) => _billing.purchase(option.product),
@@ -111,7 +111,7 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
                 key: ValueKey('purchase-${product.id}'),
                 label: '${product.title} · ${product.price}',
                 filled: true,
-                onPressed: _billing.busy || _refreshing
+                onPressed: _billing.busy || _billing.loading
                     ? null
                     : () => _billing.purchase(product),
               ),
@@ -119,30 +119,43 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
         ],
         if (_billing.message != null)
           Text(_billing.message!, semanticsLabel: _billing.message),
-        SizedBox(height: context.cozyColors.wellness.contentGap),
-        WellnessAction(
-          key: const ValueKey('refresh-store-options'),
-          label: _refreshing
-              ? 'Refreshing store optionsâ€¦'
-              : 'Refresh store options',
-          onPressed: _billing.busy || _refreshing ? null : _reload,
-        ),
-        if (_loadFailed)
-          const Text('Could not refresh store options. Please try again.'),
-        const SizedBox(height: 16),
         if (widget.showStudentVerification) const StudentPricingAction(),
-        const SizedBox(height: 8),
-        WellnessAction(
-          key: const ValueKey('restore-store-purchases'),
-          label: 'Restore purchases',
-          filled: true,
-          onPressed: _billing.busy || _refreshing ? null : _billing.restore,
-        ),
-        const SizedBox(height: 8),
-        WellnessAction(
-          key: const ValueKey('billing-terms'),
-          label: 'Terms and renewal information',
-          onPressed: () => LegalDocuments.open('https://cozyhealth.org/terms'),
+        if (widget.restoreIsPrimary) ...[
+          const SizedBox(height: 8),
+          AppButton(
+            key: const ValueKey('restore-store-purchases'),
+            text: 'Restore purchases',
+            onPressed: _billing.busy || _billing.loading
+                ? null
+                : _billing.restore,
+          ),
+          const SizedBox(height: 8),
+        ],
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (!widget.restoreIsPrimary)
+              TextButton(
+                key: const ValueKey('restore-store-purchases'),
+                onPressed: _billing.busy || _billing.loading
+                    ? null
+                    : _billing.restore,
+                child: const Text('Restore purchases'),
+              ),
+            TextButton(
+              key: const ValueKey('billing-terms'),
+              onPressed: () =>
+                  LegalDocuments.open('https://cozyhealth.org/terms'),
+              child: const Text('Terms'),
+            ),
+            TextButton(
+              key: const ValueKey('billing-privacy'),
+              onPressed: () =>
+                  LegalDocuments.open('https://cozyhealth.org/privacy'),
+              child: const Text('Privacy'),
+            ),
+          ],
         ),
       ],
     ),
@@ -151,7 +164,9 @@ class _LaunchBillingPanelState extends State<LaunchBillingPanel> {
 
 /// Shared Student entry point used beside the plan and on standalone restore.
 class StudentPricingAction extends StatelessWidget {
-  const StudentPricingAction({super.key});
+  const StudentPricingAction({super.key, this.promoteVerification = false});
+
+  final bool promoteVerification;
   @override
   Widget build(BuildContext context) {
     final billing = NativeBillingService.instance;
@@ -166,17 +181,21 @@ class StudentPricingAction extends StatelessWidget {
             ),
           if (billing.studentEligible)
             const Text(
-              'Student pricing eligibility verified. A separate store purchase is required for paid access.',
+              'School email verified. Choose a Student plan to subscribe.',
             ),
           if (billing.studentEligible || billing.studentReverificationRequired)
             SizedBox(height: context.cozyColors.wellness.small),
-          WellnessAction(
+          AppButton(
             key: const ValueKey('student-verification'),
-            label: billing.studentReverificationRequired
+            labelStyle: Theme.of(context).textTheme.labelLarge,
+            role: promoteVerification && !billing.studentEligible
+                ? AppButtonRole.primary
+                : AppButtonRole.tertiary,
+            text: billing.studentReverificationRequired
                 ? 'Verify school email again'
                 : billing.studentEligible
                 ? 'View Student eligibility'
-                : 'Get student pricing',
+                : 'Verify school email',
             onPressed: billing.busy
                 ? null
                 : () async {
@@ -189,16 +208,7 @@ class StudentPricingAction extends StatelessWidget {
                     try {
                       await billing.load();
                     } catch (_) {
-                      if (context.mounted) {
-                        AppSnackbar.show(
-                          context,
-                          const SnackBar(
-                            content: Text(
-                              'Could not refresh Student pricing. Refresh store options to try again.',
-                            ),
-                          ),
-                        );
-                      }
+                      // The billing panel offers a retry if prices could not load.
                     }
                   },
           ),

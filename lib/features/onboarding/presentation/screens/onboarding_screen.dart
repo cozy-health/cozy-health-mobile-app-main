@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/user_preferences.dart';
 import '../../../../core/routing/app_router.dart';
@@ -21,6 +22,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _challenges = <String>{};
   final _pages = PageController();
   int _step = 0;
+  bool _leftFirstPage = false;
   @override
   void dispose() {
     _pages.dispose();
@@ -47,7 +49,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       }
     } else {
-      setState(() => _step = step);
+      setState(() {
+        _step = step;
+        _leftFirstPage = _leftFirstPage || step != 0;
+      });
       if (step < 3) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _pages.hasClients) _pages.jumpToPage(step);
@@ -162,6 +167,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
       );
 
+  Widget _openingArtwork(BuildContext context) {
+    final logo = Center(
+      child: SvgPicture.asset(
+        'assets/svg/logo.svg',
+        width: 96,
+        height: 96,
+        excludeFromSemantics: true,
+      ),
+    );
+    if (_leftFirstPage || MediaQuery.disableAnimationsOf(context)) return logo;
+    return Image.asset(
+      'assets/png/cozy-onboarding-v2.webp',
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => logo,
+    );
+  }
+
   Widget _intro(int index) {
     final page = OnboardingData.pages[index];
     return LayoutBuilder(
@@ -180,11 +203,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   SizedBox(
                     height: illustrationHeight,
                     width: 335,
-                    child: Image.asset(
-                      page.asset,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true,
-                    ),
+                    child: index == 0
+                        ? _openingArtwork(context)
+                        : Image.asset(
+                            page.asset,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
+                          ),
                   ),
                   const SizedBox(height: 24),
                   _progress(index, 3, 'Introduction progress'),
@@ -306,7 +331,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ? PageView.builder(
                   controller: _pages,
                   itemCount: OnboardingData.pages.length,
-                  onPageChanged: (index) => setState(() => _step = index),
+                  onPageChanged: (index) => setState(() {
+                    _step = index;
+                    _leftFirstPage = _leftFirstPage || index != 0;
+                  }),
                   itemBuilder: (context, index) => _intro(index),
                 )
               : _preferences(),
