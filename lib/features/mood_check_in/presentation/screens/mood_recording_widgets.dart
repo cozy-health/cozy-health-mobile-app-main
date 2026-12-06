@@ -327,6 +327,11 @@ class _CopingResponseSheetState extends State<CopingResponseSheet> {
       for (final row in widget.options)
         if ((row['name'] as String).toLowerCase().contains(query)) row,
     ];
+    final apply = RecordingAction(
+      key: const ValueKey('coping-sheet-apply'),
+      label: 'Use selected responses',
+      onPressed: () => Navigator.pop(context, Set.of(_pending)),
+    );
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -335,131 +340,132 @@ class _CopingResponseSheetState extends State<CopingResponseSheet> {
           t.page,
           MediaQuery.viewInsetsOf(context).bottom + t.small,
         ),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final short = constraints.maxHeight < 180;
+            return Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'All coping responses',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'All coping responses',
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            AppPressable(
+                              key: const ValueKey('coping-sheet-close'),
+                              label: 'Close responses',
+                              onPressed: () => Navigator.pop(context),
+                              child: const Icon(Icons.close),
+                            ),
+                          ],
+                        ),
+
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('${widget.options.length} responses'),
+                        ),
+                        SizedBox(height: t.medium),
+                        TextField(
+                          key: const ValueKey('coping-search'),
+                          controller: _search,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            hintText: 'Search responses',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() {});
+                                    },
+                                    icon: const Icon(Icons.close),
+                                  ),
                           ),
                         ),
-                        AppPressable(
-                          key: const ValueKey('coping-sheet-close'),
-                          label: 'Close responses',
-                          onPressed: () => Navigator.pop(context),
-                          child: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('${widget.options.length} responses'),
-                    ),
-                    SizedBox(height: t.medium),
-                    TextField(
-                      key: const ValueKey('coping-search'),
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: 'Search responses',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                onPressed: () {
-                                  _search.clear();
-                                  setState(() {});
-                                },
-                                icon: const Icon(Icons.close),
-                              ),
-                      ),
-                    ),
-                    if (_pending.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.symmetric(vertical: t.small),
-                        child: Wrap(
-                          spacing: t.small,
-                          runSpacing: t.small,
-                          children: [
-                            for (final name in _pending)
-                              Padding(
-                                padding: EdgeInsets.only(right: t.small),
-                                child: AppPressable(
-                                  label: 'Remove $name',
-                                  onPressed: () => _toggle(name),
-                                  child: Container(
-                                    padding: EdgeInsets.all(t.small),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(
-                                        t.controlRadius,
-                                      ),
-                                      border: Border.all(
-                                        color: t.controlColor(
-                                          scheme.primary,
-                                          scheme.surface,
-                                          scheme.onSurface,
-                                          minimumContrast: 3,
+                        if (_pending.isNotEmpty)
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: t.small),
+                            child: Wrap(
+                              spacing: t.small,
+                              runSpacing: t.small,
+                              children: [
+                                for (final name in _pending)
+                                  Padding(
+                                    padding: EdgeInsets.only(right: t.small),
+                                    child: AppPressable(
+                                      label: 'Remove $name',
+                                      onPressed: () => _toggle(name),
+                                      child: Container(
+                                        padding: EdgeInsets.all(t.small),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            t.controlRadius,
+                                          ),
+                                          border: Border.all(
+                                            color: t.controlColor(
+                                              scheme.primary,
+                                              scheme.surface,
+                                              scheme.onSurface,
+                                              minimumContrast: 3,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(child: Text(name)),
+                                            SizedBox(width: t.small),
+                                            Icon(Icons.close, size: t.iconSize),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(child: Text(name)),
-                                        SizedBox(width: t.small),
-                                        Icon(Icons.close, size: t.iconSize),
-                                      ],
-                                    ),
                                   ),
-                                ),
-                              ),
-                          ],
+                              ],
+                            ),
+                          ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${_pending.length} response${_pending.length == 1 ? '' : 's'} selected',
+                            key: const ValueKey('coping-sheet-count'),
+                          ),
                         ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        '${_pending.length} response${_pending.length == 1 ? '' : 's'} selected',
-                        key: const ValueKey('coping-sheet-count'),
-                      ),
+                        SizedBox(height: t.small),
+                        if (options.isEmpty)
+                          Text(
+                            'No responses found. Try a different search.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          )
+                        else
+                          RecordingChoices(
+                            options: options,
+                            selected: _pending,
+                            collection: 'coping',
+                            onToggle: _toggle,
+                          ),
+                        if (short) ...[SizedBox(height: t.small), apply],
+                      ],
                     ),
-                    SizedBox(height: t.small),
-                    if (options.isEmpty)
-                      Text(
-                        'No responses found. Try a different search.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      )
-                    else
-                      RecordingChoices(
-                        options: options,
-                        selected: _pending,
-                        collection: 'coping',
-                        onToggle: _toggle,
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            SizedBox(height: t.small),
-            RecordingAction(
-              key: const ValueKey('coping-sheet-apply'),
-              label: 'Use selected responses',
-              onPressed: () => Navigator.pop(context, Set.of(_pending)),
-            ),
-          ],
+                if (!short) ...[SizedBox(height: t.small), apply],
+              ],
+            );
+          },
         ),
       ),
     );

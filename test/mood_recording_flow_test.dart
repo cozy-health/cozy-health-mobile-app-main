@@ -102,17 +102,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapVisible(WidgetTester tester, String key) async {
+    final control = find.byKey(ValueKey(key));
+    await tester.ensureVisible(control);
+    await tester.pumpAndSettle();
+    await tester.tap(control);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> choose(WidgetTester tester) async {
-    if (find
-        .byKey(const ValueKey('recording-hit-expressions-angry-resentful'))
-        .evaluate()
-        .isEmpty) {
-      await tester.tap(find.byKey(const ValueKey('mood-category-angry')));
+    final feeling = find.byKey(
+      const ValueKey('recording-hit-expressions-angry-resentful'),
+    );
+    if (feeling.evaluate().isEmpty) {
+      final category = find.byKey(const ValueKey('mood-category-angry'));
+      await tester.ensureVisible(category);
+      await tester.pumpAndSettle();
+      await tester.tap(category);
       await tester.pumpAndSettle();
     }
-    await tester.tap(
-      find.byKey(const ValueKey('recording-hit-expressions-angry-resentful')),
-    );
+    await tester.ensureVisible(feeling);
+    await tester.pumpAndSettle();
+    await tester.tap(feeling);
     await tester.pumpAndSettle();
   }
 
@@ -180,7 +191,10 @@ void main() {
       expect(flow.state.expression, isNull);
       await choose(tester);
       expect(flow.state.expression, 'angry-resentful');
-      await tester.tap(find.byKey(const ValueKey('mood-category-sad')));
+      final sad = find.byKey(const ValueKey('mood-category-sad'));
+      await tester.ensureVisible(sad);
+      await tester.pumpAndSettle();
+      await tester.tap(sad);
       await tester.pumpAndSettle();
       expect(flow.state.expression, 'angry-resentful');
       expect(
@@ -384,8 +398,7 @@ void main() {
       find.byKey(const ValueKey('recording-hit-coping-reading')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('coping-sheet-apply')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, 'coping-sheet-apply');
     expect(flow.state.coping, {'Old response', 'Reading'});
     expect(tester.takeException(), isNull);
   });
@@ -508,20 +521,12 @@ void main() {
 
       await capture('intensity');
       await next(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('recording-hit-triggers-work-deadlines')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('recording-hit-triggers-work-workload')),
-      );
+      await tapVisible(tester, 'recording-hit-triggers-work-deadlines');
+      await tapVisible(tester, 'recording-hit-triggers-work-workload');
       await capture('causes');
       await next(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('recording-hit-coping-deep-breathing')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('recording-hit-coping-listening-to-music')),
-      );
+      await tapVisible(tester, 'recording-hit-coping-deep-breathing');
+      await tapVisible(tester, 'recording-hit-coping-listening-to-music');
       await capture('coping');
       await tester.ensureVisible(find.byKey(const ValueKey('coping-see-all')));
       await tester.tap(find.byKey(const ValueKey('coping-see-all')));

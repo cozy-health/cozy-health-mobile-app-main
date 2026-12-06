@@ -959,11 +959,9 @@ class LocalDbService {
     final attempted = <String>{};
     final owner = activeUserId;
     final scope = boxName(userSettingsBoxName);
-    final generation = TokenStorage.generation;
     bool current() =>
         owner == activeUserId &&
         scope == boxName(userSettingsBoxName) &&
-        generation == TokenStorage.generation &&
         isBoxOpen(syncQueueBoxName);
     try {
       // Repair duplicate intents already stored by older app versions.

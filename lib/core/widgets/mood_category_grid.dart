@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/cozy_colors.dart';
 import '../utils/motion.dart';
 import 'app_pressable.dart';
@@ -37,7 +38,7 @@ class MoodCategoryGrid extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, box) {
-        final labelStyle = theme.textTheme.bodyMedium?.copyWith(
+        final labelStyle = GoogleFonts.outfit(
           fontSize: t.label,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,

@@ -453,31 +453,33 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                                                   ),
                                                 ),
                                                 SizedBox(width: t.small),
-                                                AppPressable(
-                                                  key: const ValueKey(
-                                                    'coping-see-all',
-                                                  ),
-                                                  label:
-                                                      'See all responses (${_allResponses().length})',
-                                                  onPressed: _showResponses,
-                                                  child: Padding(
-                                                    padding:
-                                                        EdgeInsets.symmetric(
-                                                          horizontal: t.small,
-                                                        ),
-                                                    child: Text(
-                                                      'See all (${_allResponses().length})',
-                                                      style: TextStyle(
-                                                        color: t.controlColor(
-                                                          theme
-                                                              .colorScheme
-                                                              .primary,
-                                                          theme
-                                                              .colorScheme
-                                                              .surface,
-                                                          theme
-                                                              .colorScheme
-                                                              .onSurface,
+                                                Flexible(
+                                                  child: AppPressable(
+                                                    key: const ValueKey(
+                                                      'coping-see-all',
+                                                    ),
+                                                    label:
+                                                        'See all responses (${_allResponses().length})',
+                                                    onPressed: _showResponses,
+                                                    child: Padding(
+                                                      padding:
+                                                          EdgeInsets.symmetric(
+                                                            horizontal: t.small,
+                                                          ),
+                                                      child: Text(
+                                                        'See all (${_allResponses().length})',
+                                                        style: TextStyle(
+                                                          color: t.controlColor(
+                                                            theme
+                                                                .colorScheme
+                                                                .primary,
+                                                            theme
+                                                                .colorScheme
+                                                                .surface,
+                                                            theme
+                                                                .colorScheme
+                                                                .onSurface,
+                                                          ),
                                                         ),
                                                       ),
                                                     ),
