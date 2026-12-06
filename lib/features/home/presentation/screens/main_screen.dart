@@ -1,6 +1,8 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/services/feature_flags_service.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/app_pressable.dart';
+import '../../../../core/widgets/wellness_sheet.dart';
 import 'package:cozy_health/features/activity/presentation/screens/activity_screens.dart';
 import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
 import 'package:cozy_health/features/community/presentation/screens/community_hub_screen.dart';
@@ -43,128 +45,234 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: FeatureFlagsService.instance,
-      builder: (context, _) => Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              SizedBox.expand(
-                key: const ValueKey('main-tab-content'),
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: [
-                    for (var index = 0; index < _screens.length; index++)
-                      TickerMode(
-                        enabled: index == _currentIndex,
-                        child: _visitedTabs.contains(index)
-                            ? _screens[index]
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
-              ),
-              if (_currentIndex != 2 &&
-                  MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-                Positioned(
-                  right: context.cozyColors.wellness.floatingInset,
-                  bottom: context.cozyColors.wellness.floatingInset,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      CrisisFab(key: _tourTargets.crisis),
-                      SizedBox(height: context.cozyColors.wellness.floatingGap),
-                      Semantics(
-                        button: true,
-                        label: 'Open quick actions',
-                        hint: 'Long press to contact your next of kin',
-                        onTap: () => _showQuickActionsSheet(context),
-                        onLongPress: () =>
-                            context.push(AppRouter.crisisContact),
-                        excludeSemantics: true,
-                        child: Tooltip(
-                          message: 'Open quick actions',
-                          triggerMode: TooltipTriggerMode.manual,
-                          child: GestureDetector(
-                            onLongPress: () =>
-                                context.push(AppRouter.crisisContact),
-                            child: AppPressable(
-                              key: _tourTargets.journal,
-                              label: 'Actions',
-                              onPressed: () => _showQuickActionsSheet(context),
-                              child: Container(
-                                key: const ValueKey('quick-actions-control'),
-                                constraints: BoxConstraints(
-                                  minHeight: context.cozyColors.wellness.touch,
-                                ),
-                                padding: EdgeInsets.all(
-                                  context.cozyColors.wellness.contentGap,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(
-                                    context.cozyColors.wellness.tileRadius,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, box) {
+          final rail = CozyDuoLayout.sideControls(context, box.biggest);
+          final showShortcuts =
+              _currentIndex != 2 &&
+              MediaQuery.viewInsetsOf(context).bottom == 0;
+          final navigation = CustomBottomNavigationBar(
+            rail: rail,
+            railHeader: rail && showShortcuts ? _railShortcuts(context) : null,
+            providerTourKey: _tourTargets.provider,
+            currentIndex: _currentIndex,
+            onTap: _selectTab,
+          );
+          return Scaffold(
+            body: Row(
+              textDirection: TextDirection.ltr,
+              children: [
+                Expanded(
+                  key: const ValueKey('main-content-pane'),
+                  child: CozySafePane(
+                    enabled:
+                        _currentIndex >= 3 ||
+                        (_currentIndex < 2 &&
+                            (CozyDuoLayout.separatingFold(context)?.width ??
+                                    0) >
+                                box.maxWidth / 2),
+                    child: SafeArea(
+                      bottom: rail,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          SizedBox.expand(
+                            key: const ValueKey('main-tab-content'),
+                            child: IndexedStack(
+                              index: _currentIndex,
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < _screens.length;
+                                  index++
+                                )
+                                  TickerMode(
+                                    enabled: index == _currentIndex,
+                                    child: _visitedTabs.contains(index)
+                                        ? _screens[index]
+                                        : const SizedBox.shrink(),
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.grid_view_rounded,
-                                      size: context
-                                          .cozyColors
-                                          .wellness
-                                          .actionIcon,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onPrimary,
-                                    ),
-                                    SizedBox(
-                                      width: context.cozyColors.wellness.small,
-                                    ),
-                                    Text(
-                                      'Actions',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelLarge
-                                          ?.copyWith(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onPrimary,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              ],
                             ),
                           ),
-                        ),
+                          if (!rail && showShortcuts) ...[
+                            Positioned(
+                              right: context.cozyColors.wellness.floatingInset,
+                              bottom: context.cozyColors.wellness.floatingInset,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  CrisisFab(key: _tourTargets.crisis),
+                                  SizedBox(
+                                    height:
+                                        context.cozyColors.wellness.floatingGap,
+                                  ),
+                                  Semantics(
+                                    button: true,
+                                    label: 'Open quick actions',
+                                    hint:
+                                        'Long press to contact your next of kin',
+                                    onTap: () =>
+                                        _showQuickActionsSheet(context),
+                                    onLongPress: () =>
+                                        context.push(AppRouter.crisisContact),
+                                    excludeSemantics: true,
+                                    child: Tooltip(
+                                      message: 'Open quick actions',
+                                      triggerMode: TooltipTriggerMode.manual,
+                                      child: GestureDetector(
+                                        onLongPress: () => context.push(
+                                          AppRouter.crisisContact,
+                                        ),
+                                        child: AppPressable(
+                                          key: _tourTargets.journal,
+                                          label: 'Actions',
+                                          onPressed: () =>
+                                              _showQuickActionsSheet(context),
+                                          child: Container(
+                                            key: const ValueKey(
+                                              'quick-actions-control',
+                                            ),
+                                            constraints: BoxConstraints(
+                                              minHeight: context
+                                                  .cozyColors
+                                                  .wellness
+                                                  .touch,
+                                            ),
+                                            padding: EdgeInsets.all(
+                                              context
+                                                  .cozyColors
+                                                  .wellness
+                                                  .contentGap,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.primary,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    context
+                                                        .cozyColors
+                                                        .wellness
+                                                        .tileRadius,
+                                                  ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.grid_view_rounded,
+                                                  size: context
+                                                      .cozyColors
+                                                      .wellness
+                                                      .actionIcon,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.onPrimary,
+                                                ),
+                                                SizedBox(
+                                                  width: context
+                                                      .cozyColors
+                                                      .wellness
+                                                      .small,
+                                                ),
+                                                Text(
+                                                  'Actions',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelLarge
+                                                      ?.copyWith(
+                                                        color: Theme.of(
+                                                          context,
+                                                        ).colorScheme.onPrimary,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
+                if (rail) navigation,
               ],
-            ],
-          ),
-        ),
-        bottomNavigationBar: CustomBottomNavigationBar(
-          showProvider: true,
-          providerTourKey: _tourTargets.provider,
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            if (index != _currentIndex) AppHaptics.selection();
-            setState(() {
-              _currentIndex = index;
-              _visitedTabs.add(index);
-            });
-          },
-        ),
+            ),
+            bottomNavigationBar: rail ? null : navigation,
+          );
+        },
       ),
     );
   }
 
-  void _showQuickActionsSheet(BuildContext context) {
+  void _selectTab(int index) {
+    if (index != _currentIndex) AppHaptics.selection();
+    setState(() {
+      _currentIndex = index;
+      _visitedTabs.add(index);
+    });
+  }
+
+  Widget _railShortcuts(BuildContext context) => Column(
+    children: [
+      IconButton.filled(
+        key: const ValueKey('rail-add'),
+        tooltip: 'New check-in or journal entry',
+        onPressed: () => _showCreateSheet(context),
+        icon: const Icon(Icons.add_rounded),
+      ),
+      const SizedBox(height: 4),
+      TextButton(
+        key: _tourTargets.journal,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+        ),
+        onPressed: () => _showQuickActionsSheet(context, includeSupport: true),
+        child: const Text('Actions', key: ValueKey('quick-actions-control')),
+      ),
+      const SizedBox(height: 4),
+      CrisisFab(key: _tourTargets.crisis),
+    ],
+  );
+
+  Future<void> _showCreateSheet(BuildContext context) async {
+    final route = await showWellnessSheet<String>(
+      context: context,
+      builder: (sheetContext) => WellnessSheet(
+        title: 'Add to your day',
+        children: [
+          WellnessSheetOption(
+            label: 'Mood check-in',
+            icon: Icons.face_outlined,
+            onPressed: () =>
+                Navigator.of(sheetContext).pop(AppRouter.moodFeeling),
+          ),
+          WellnessSheetOption(
+            label: 'New journal entry',
+            icon: Icons.edit_outlined,
+            onPressed: () =>
+                Navigator.of(sheetContext).pop(AppRouter.journalCompose),
+          ),
+        ],
+      ),
+    );
+    if (context.mounted && route != null) context.push(route);
+  }
+
+  void _showQuickActionsSheet(
+    BuildContext context, {
+    bool includeSupport = false,
+  }) {
     showQuickActionsSheet(
       context,
       onMood: () => context.push(AppRouter.moodFeeling),
@@ -174,6 +282,10 @@ class _MainScreenState extends State<MainScreen> {
         _visitedTabs.add(2);
       }),
       onBreathe: () => context.push(AppRouter.breathing),
+      onGround: includeSupport ? () => context.push(AppRouter.grounding) : null,
+      onContact: includeSupport
+          ? () => context.push(AppRouter.crisisContact)
+          : null,
     );
   }
 }

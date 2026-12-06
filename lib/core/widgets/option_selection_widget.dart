@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../../utils/responsive_extensions.dart';
 
@@ -35,7 +34,7 @@ class OptionSelectionWidget extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isSelected
-                      ? AppColors.success
+                      ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).colorScheme.outline,
                   width: 1.5,
                 ),
@@ -56,7 +55,7 @@ class OptionSelectionWidget extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isSelected
-                          ? AppColors.success
+                          ? Theme.of(context).colorScheme.primary
                           : Colors.transparent,
                       border: isSelected
                           ? null
@@ -66,7 +65,11 @@ class OptionSelectionWidget extends StatelessWidget {
                             ),
                     ),
                     child: isSelected
-                        ? Icon(Icons.check, size: 14, color: Colors.white)
+                        ? Icon(
+                            Icons.check,
+                            size: 14,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          )
                         : null,
                   ),
                 ],

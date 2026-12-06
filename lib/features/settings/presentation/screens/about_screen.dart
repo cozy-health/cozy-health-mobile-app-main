@@ -1,7 +1,9 @@
+import '../widgets/settings_reference_scaffold.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../gen/assets.gen.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
+import '../../../../core/constants/api_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -27,8 +29,8 @@ class InstalledBuildLabelState extends State<InstalledBuildLabel> {
       final info = snapshot.data;
       final identity = [
         if (info != null) 'Version ${info.version} (build ${info.buildNumber})',
-        if (_sha.isNotEmpty) 'Commit $_sha',
-        if (_run.isNotEmpty) 'CI run $_run',
+        if (ApiConstants.internalTesting && _sha.isNotEmpty) 'Commit $_sha',
+        if (ApiConstants.internalTesting && _run.isNotEmpty) 'CI run $_run',
       ];
       return SelectableText(
         identity.isNotEmpty
@@ -52,10 +54,8 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return SettingsReferenceScaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: Icon(

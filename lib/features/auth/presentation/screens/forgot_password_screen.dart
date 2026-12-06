@@ -1,7 +1,6 @@
 import '../../../../core/widgets/app_scroll_body.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pinput/pinput.dart';
 
 import '../../../../core/api/api_exceptions.dart';
 import '../../../../core/routing/app_router.dart';
@@ -175,16 +174,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     final title = switch (_step) {
       0 => 'Reset your\npassword.',
-      1 => 'Check your\ninbox.',
-      _ => 'Set a new\npassword.',
+      1 => 'A little help\nis on its way.',
+      _ => 'Choose a new\npassword.',
     };
     final subtitle = switch (_step) {
       0 => "Enter your email and we'll send you a code to reset it.",
-      1 => 'We sent a reset code to ${_emailController.text.trim()}',
+      1 =>
+        'If an account exists for this email, we’ve sent a reset code. Enter it below.',
       _ => "Make it something you'll remember.",
     };
 
     return AuthScaffold(
+      eyebrow: switch (_step) {
+        0 => 'ACCOUNT RECOVERY',
+        1 => 'CHECK YOUR EMAIL',
+        _ => 'A FRESH START',
+      },
       title: title,
       subtitle: subtitle,
       footer: _step == 0
@@ -213,11 +218,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             text: 'Send Code',
             onPressed: _isLoading ? null : _sendCode,
             isLoading: _isLoading,
+            loadingText: 'Sending code…',
           ),
         ],
         if (_step == 1) ...[
           Center(
-            child: _OtpInput(
+            child: AuthOtpInput(
               controller: _otpController,
               hasError: _otpError != null,
             ),
@@ -276,65 +282,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             text: 'Reset Password',
             onPressed: _isLoading ? null : _resetPassword,
             isLoading: _isLoading,
+            loadingText: 'Saving password…',
           ),
         ],
       ],
-    );
-  }
-}
-
-class _OtpInput extends StatelessWidget {
-  final TextEditingController controller;
-  final bool hasError;
-
-  const _OtpInput({required this.controller, required this.hasError});
-
-  @override
-  Widget build(BuildContext context) {
-    PinTheme theme(Color color, double width) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      return PinTheme(
-        width: 48,
-        height: 56,
-        textStyle: AppTextStyles.heading2.copyWith(
-          color: hasError
-              ? AppColors.danger
-              : Theme.of(context).colorScheme.onSurface,
-          fontWeight: FontWeight.w600,
-        ),
-        decoration: BoxDecoration(
-          color: isDark
-              ? AppColors.surfaceElevatedDark
-              : AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color, width: width),
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cellWidth = ((constraints.maxWidth - 40) / 6).clamp(24.0, 48.0);
-        return Pinput(
-          controller: controller,
-          length: 6,
-          separatorBuilder: (_) => const SizedBox(width: 8),
-          defaultPinTheme: theme(
-            hasError
-                ? AppColors.danger
-                : Theme.of(context).brightness == Brightness.dark
-                ? AppColors.borderDark
-                : AppColors.borderLight,
-            1,
-          ).copyWith(width: cellWidth),
-          focusedPinTheme: theme(
-            hasError ? AppColors.danger : Theme.of(context).colorScheme.primary,
-            2,
-          ).copyWith(width: cellWidth),
-          errorPinTheme: theme(AppColors.danger, 2).copyWith(width: cellWidth),
-          onCompleted: (_) {},
-        );
-      },
     );
   }
 }
@@ -366,7 +317,7 @@ class _Success extends StatelessWidget {
                 ),
                 const SizedBox(height: 40),
                 Text(
-                  "You're all set.",
+                  'Password updated',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.heading1.copyWith(
                     color: Theme.of(context).colorScheme.onSurface,
@@ -384,7 +335,7 @@ class _Success extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                AuthPrimaryButton(text: 'Log In', onPressed: onLogin),
+                AuthPrimaryButton(text: 'Back to Log In', onPressed: onLogin),
               ],
             ),
           ),

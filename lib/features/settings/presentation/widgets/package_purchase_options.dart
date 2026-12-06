@@ -1,5 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/wellness_panel.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../data/store_package_option.dart';
 
 class BillingIntervalSelector extends StatelessWidget {
@@ -7,24 +8,85 @@ class BillingIntervalSelector extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.yearlySavings,
   });
   final BillingInterval value;
   final ValueChanged<BillingInterval>? onChanged;
+  final int? yearlySavings;
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final interval in BillingInterval.values)
-        ChoiceChip(
-          label: Text(
-            interval == BillingInterval.monthly ? 'Monthly' : 'Yearly',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final track = Color.alphaBlend(
+      colors.onSurface.withValues(alpha: .08),
+      colors.surface,
+    );
+    final showSavingsBelow = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final selector = CupertinoSlidingSegmentedControl<BillingInterval>(
+      groupValue: value,
+      proportionalWidth: false,
+      padding: const EdgeInsets.all(4),
+      backgroundColor: track,
+      thumbColor: colors.primary,
+      disabledChildren: onChanged == null ? BillingInterval.values.toSet() : {},
+      onValueChanged: (interval) {
+        if (interval != null && interval != value) onChanged?.call(interval);
+      },
+      children: {
+        for (final interval in BillingInterval.values)
+          interval: ConstrainedBox(
+            key: ValueKey('billing-period-${interval.name}'),
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              heightFactor: 1,
+              child: Text.rich(
+                TextSpan(
+                  text: interval == BillingInterval.monthly
+                      ? 'Monthly'
+                      : 'Yearly',
+                  children: [
+                    if (interval == BillingInterval.yearly &&
+                        yearlySavings != null &&
+                        !showSavingsBelow)
+                      TextSpan(
+                        text: '\nSave $yearlySavings%',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: interval == value
+                              ? colors.onPrimary
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: interval == value
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  color: interval == value
+                      ? colors.onPrimary
+                      : colors.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
-          selected: value == interval,
-          onSelected: onChanged == null ? null : (_) => onChanged!(interval),
+      },
+    );
+    if (!showSavingsBelow || yearlySavings == null) return selector;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        selector,
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            'Yearly · Save $yearlySavings%',
+            style: theme.textTheme.labelSmall,
+          ),
         ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// Pure presentation: no account, API, native store connection or fallback prices.
@@ -40,11 +102,13 @@ class PackagePurchaseOptions extends StatelessWidget {
     required this.studentEligible,
     required this.onPurchase,
     this.hasStorePlan = false,
+    this.onRetry,
   });
   final String tier;
   final BillingInterval interval;
   final List<StorePackageOption> options;
   final bool enabled, busy, loading, studentEligible, hasStorePlan;
+  final VoidCallback? onRetry;
   final ValueChanged<StorePackageOption> onPurchase;
   @override
   Widget build(BuildContext context) {
@@ -57,55 +121,64 @@ class PackagePurchaseOptions extends StatelessWidget {
       }
     }
     final selected = interval == BillingInterval.monthly ? monthly : yearly;
-    final savings = interval == BillingInterval.yearly
-        ? annualSavings(monthly, yearly)
-        : null;
     final eligible = tier != 'student' || studentEligible;
+    final canStartPurchase = eligible && !hasStorePlan && !busy;
+    final period = interval == BillingInterval.monthly ? 'month' : 'year';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (loading)
           const Text('Loading store price…')
+        else if (onRetry != null && (!enabled || selected == null))
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Could not load the store price.'),
+              TextButton(
+                key: const ValueKey('refresh-store-options'),
+                onPressed: onRetry,
+                child: const Text('Try again'),
+              ),
+            ],
+          )
         else if (!enabled)
           const Text(
             'Store purchases are currently unavailable. No purchase can be started here.',
           )
         else if (selected == null)
           Text(
-            'This ${interval.name} plan is unavailable in your store. Refresh store options to check again.',
+            'This ${interval.name} plan is unavailable in your store. Choose another billing period or plan.',
           )
         else ...[
-          Text(
-            '${selected.product.price} / ${interval == BillingInterval.monthly ? 'month' : 'year'}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(
-            interval == BillingInterval.monthly
-                ? 'Charged monthly. Renews automatically until cancelled.'
-                : 'Charged once per year. Renews automatically until cancelled.',
-          ),
-          if (savings != null)
-            Text('Save $savings% compared with 12 monthly payments'),
-          const Text(
-            'Review the final price in Google Play. Manage or cancel renewal in your store.',
-          ),
-          if (!eligible)
-            const Text(
-              'Verify your Nigerian school email before purchasing Student. Verification alone does not activate paid access.',
+          if (!canStartPurchase)
+            Text(
+              '${selected.product.price} / $period',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
           if (hasStorePlan)
             const Text(
               'Manage your existing subscription before starting another plan.',
             ),
-          const SizedBox(height: 12),
-          WellnessAction(
-            key: ValueKey('purchase-${selected.key}'),
-            label:
-                'Choose ${tier[0].toUpperCase()}${tier.substring(1)} ${interval.name}',
-            filled: true,
-            onPressed: busy || !eligible || hasStorePlan
-                ? null
-                : () => onPurchase(selected),
+          if (eligible && !hasStorePlan) ...[
+            const SizedBox(height: 12),
+            AppButton(
+              key: ValueKey('purchase-${selected.key}'),
+              labelStyle: Theme.of(context).textTheme.labelLarge,
+              text: canStartPurchase
+                  ? 'Subscribe · ${selected.product.price} / $period'
+                  : 'Subscribe',
+              onPressed: canStartPurchase ? () => onPurchase(selected) : null,
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              interval == BillingInterval.monthly
+                  ? 'Renews monthly until cancelled.'
+                  : 'Renews yearly until cancelled.',
+              textAlign: eligible && !hasStorePlan ? TextAlign.center : null,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ],
       ],

@@ -247,11 +247,14 @@ class AuthService {
     Map<String, String>? answers,
   }) async {
     _checkAttempt(attempt.generation);
+    final deviceId = await _tokenStorage.deviceId();
+    _checkAttempt(attempt.generation);
     final response = await _apiClient.post(
       '/auth/challenge/verify',
       withAuth: false,
       body: {
         'challenge_token': attempt.challenge.token,
+        'device_id': deviceId,
         if (code != null) 'code': code,
         if (answers != null) 'answers': answers,
       },

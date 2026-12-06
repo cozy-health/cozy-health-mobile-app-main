@@ -421,6 +421,12 @@ void main() {
         find.bySemanticsLabel('Choose provider, Dr. Avery'),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const ValueKey('provider-tab-1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No records shared in this conversation yet.'),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Share a record'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mood check-in').last);
@@ -428,6 +434,10 @@ void main() {
       expect(find.text('Feeling calm'), findsOneWidget);
       await tester.tap(find.text('Select record'));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('provider-message-input')),
+        findsOneWidget,
+      );
       await tester.tap(find.bySemanticsLabel(RegExp('Preview ')));
       await tester.pumpAndSettle();
       expect(find.text('Record preview'), findsOneWidget);

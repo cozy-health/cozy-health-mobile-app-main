@@ -83,7 +83,6 @@ import '../../features/settings/presentation/screens/appearance_settings_screen.
 import '../../features/settings/presentation/screens/language_settings_screen.dart';
 import '../../features/settings/presentation/screens/accessibility_settings_screen.dart';
 import '../../features/settings/presentation/screens/email_settings_screen.dart';
-import '../../features/settings/presentation/screens/phone_settings_screen.dart';
 import '../../features/settings/presentation/screens/two_factor_auth_screen.dart';
 import '../../features/settings/presentation/screens/connected_apps_screen.dart';
 import '../../features/settings/presentation/screens/billing_history_screen.dart';
@@ -95,8 +94,6 @@ import '../../features/settings/presentation/screens/about_screen.dart';
 import '../../features/settings/presentation/screens/legal_hub_screen.dart';
 import '../../features/settings/presentation/screens/reminder_times_screen.dart';
 import '../../features/settings/presentation/screens/blocked_users_screen.dart';
-import '../../features/settings/presentation/screens/data_export_status_screen.dart';
-import '../../features/settings/presentation/screens/download_my_data_screen.dart';
 import '../../features/settings/presentation/screens/customer_operations_screens.dart';
 
 class AppRouter {
@@ -136,7 +133,6 @@ class AppRouter {
   static const String languageSettings = '/language-settings';
   static const String accessibilitySettings = '/accessibility-settings';
   static const String emailSettings = '/email-settings';
-  static const String phoneSettings = '/phone-settings';
   static const String signInProtection = '/sign-in-protection';
   static const String twoFactorAuth = '/two-factor-auth';
   static const String connectedApps = '/connected-apps';
@@ -173,6 +169,7 @@ class AppRouter {
   static const String quizSelection = '/quiz-selection';
   static const String quizTaking = '/quiz-taking';
   static const String journal = '/journal';
+  static const String journalCompose = '/journal-compose';
   static const String voiceRecording = '/voice-recording';
   static const String activity = '/activity';
   static const String assistant = '/assistant';
@@ -601,7 +598,7 @@ class AppRouter {
         ),
       ),
       GoRoute(
-        path: '/journal-compose',
+        path: journalCompose,
         builder: (_, state) => SecurityGate(
           journal: true,
           journalRoot: true,
@@ -716,6 +713,13 @@ class AppRouter {
       GoRoute(
         path: dataExport,
         name: 'dataExport',
+        builder: (context, _) => PrivacyRequestsScreen(
+          onDeviceExport: () => context.pushNamed('deviceDataExport'),
+        ),
+      ),
+      GoRoute(
+        path: '/device-data-export',
+        name: 'deviceDataExport',
         builder: (_, __) => const DataExportScreen(),
       ),
       GoRoute(
@@ -752,11 +756,6 @@ class AppRouter {
         path: emailSettings,
         name: 'emailSettings',
         builder: (_, __) => const EmailSettingsScreen(),
-      ),
-      GoRoute(
-        path: phoneSettings,
-        name: 'phoneSettings',
-        builder: (_, __) => const PhoneSettingsScreen(),
       ),
       GoRoute(
         path: signInProtection,
@@ -817,12 +816,12 @@ class AppRouter {
       GoRoute(
         path: dataExportStatus,
         name: 'dataExportStatus',
-        builder: (_, __) => const DataExportStatusScreen(),
+        redirect: (_, __) => dataExport,
       ),
       GoRoute(
         path: downloadMyData,
         name: 'downloadMyData',
-        builder: (_, __) => const DownloadMyDataScreen(),
+        redirect: (_, __) => dataExport,
       ),
     ],
   );

@@ -209,11 +209,10 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
         ),
         TextButton(
           onPressed: _loading || _updating != null ? null : () => _load(),
-          child: const Text('Retry'),
+          child: const Text('Try again'),
         ),
       ],
-      if (_loading && _items.isEmpty)
-        const ScreenSkeleton(),
+      if (_loading && _items.isEmpty) const ScreenSkeleton(),
       if (!_loading && _error == null && _items.isEmpty)
         const Padding(
           padding: EdgeInsets.all(24),
@@ -227,30 +226,21 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
               : () => _load(more: true),
           child: Text(_loading ? 'Loading...' : 'Load more'),
         ),
-      if (widget.embedded)
-        TextButton(
-          onPressed: _loading || _updating != null ? null : () => _load(),
-          child: const Text('Refresh resources'),
-        ),
     ];
-    if (widget.embedded) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final content = RefreshIndicator.adaptive(
+      onRefresh: () async {
+        if (!_loading && _updating == null) await _load();
+      },
+      child: ListView(
+        padding: EdgeInsets.all(context.cozyColors.wellness.page),
+        physics: const AlwaysScrollableScrollPhysics(),
         children: children,
-      );
-    }
+      ),
+    );
+    if (widget.embedded) return content;
     return Scaffold(
       appBar: AppBar(title: const Text('Provider Resources')),
-      body: RefreshIndicator.adaptive(
-        onRefresh: () async {
-          if (!_loading && _updating == null) await _load();
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: children,
-        ),
-      ),
+      body: content,
     );
   }
 }

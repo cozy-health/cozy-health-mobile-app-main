@@ -114,11 +114,6 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.emailSettings),
                   ),
                   _SettingsRow(
-                    icon: Icons.phone_outlined,
-                    label: 'Phone',
-                    onTap: () => context.push(AppRouter.phoneSettings),
-                  ),
-                  _SettingsRow(
                     icon: Icons.security,
                     label: 'Sign-in protection',
                     onTap: () => context.push(AppRouter.signInProtection),
@@ -157,14 +152,9 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.wellnessPackages),
                   ),
                   _SettingsRow(
-                    icon: Icons.star_border,
-                    label: 'My plan and access',
-                    onTap: () => context.push(AppRouter.subscription),
-                  ),
-                  _SettingsRow(
-                    icon: Icons.receipt_long,
-                    label: 'Billing History',
-                    onTap: () => context.push(AppRouter.billingHistory),
+                    icon: Icons.settings_outlined,
+                    label: 'Subscription',
+                    onTap: () => context.push(AppRouter.cancelSubscription),
                   ),
                 ],
               ),
@@ -175,18 +165,8 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   _SettingsRow(
                     icon: Icons.download_outlined,
-                    label: 'Export My Data',
+                    label: 'Export your data',
                     onTap: () => context.push(AppRouter.dataExport),
-                  ),
-                  _SettingsRow(
-                    icon: Icons.info_outline,
-                    label: 'Data Export Status',
-                    onTap: () => context.push(AppRouter.dataExportStatus),
-                  ),
-                  _SettingsRow(
-                    icon: Icons.share_outlined,
-                    label: 'Download My Data',
-                    onTap: () => context.push(AppRouter.downloadMyData),
                   ),
                   _SettingsRow(
                     icon: Icons.delete_outline,

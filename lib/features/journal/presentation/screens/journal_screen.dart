@@ -1,4 +1,6 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/plan_access_prompt.dart';
 import '../../../../core/widgets/wellness_panel.dart';
@@ -58,6 +60,21 @@ class _JournalScreenState extends State<JournalScreen>
   final Set<String> _activeTags = {};
   String _dateRange = 'All time';
   final JournalRepository _repo = JournalRepository();
+  String? _openEntryId;
+  String? _openEntryOwner;
+  int? _openEntryGeneration;
+
+  void _selectEntry(JournalEntry entry) => setState(() {
+    _openEntryId = entry.id;
+    _openEntryOwner = LocalDbService().activeUserId;
+    _openEntryGeneration = TokenStorage.generation;
+  });
+
+  void _closeEntry() => setState(() {
+    _openEntryId = null;
+    _openEntryOwner = null;
+    _openEntryGeneration = null;
+  });
 
   @override
   void initState() {
@@ -97,8 +114,13 @@ class _JournalScreenState extends State<JournalScreen>
       return const _JournalLoading();
     }
 
-    return Scaffold(
-      appBar: AppBar(
+    final side = CozyDuoLayout.sideControls(
+      context,
+      MediaQuery.sizeOf(context),
+    );
+    final top = MediaQuery.paddingOf(context).top + (side ? 0 : kToolbarHeight);
+    return CozyDuoPage(
+      toolbar: AppBar(
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: Navigator.of(context).canPop() ? const BackButton() : null,
@@ -127,121 +149,176 @@ class _JournalScreenState extends State<JournalScreen>
               }
             },
           ),
-          IconButton(
-            tooltip: 'New journal entry',
-            onPressed: _showEntryTypePicker,
-            icon: const Icon(Icons.edit_square),
-          ),
+          if (side)
+            IconButton(
+              tooltip: 'New journal entry',
+              onPressed: _showEntryTypePicker,
+              icon: const Icon(Icons.edit_square),
+            ),
         ],
       ),
-      body: SafeArea(
-        child: StreamBuilder<List<JournalEntry>>(
-          stream: _repo.watchJournalEntries(),
-          initialData: LocalDbService().getAllJournalEntries(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData) {
-              return const _JournalLoading();
-            }
+      body: CozyContentWidth(
+        maxWidth: 1100,
+        child: SafeArea(
+          child: StreamBuilder<List<JournalEntry>>(
+            stream: _repo.watchJournalEntries(),
+            initialData: LocalDbService().getAllJournalEntries(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const _JournalLoading();
+              }
 
-            final allEntries = snapshot.data ?? const [];
-            final entries = _filteredEntries(allEntries);
+              final allEntries = snapshot.data ?? const [];
+              final entries = _filteredEntries(allEntries);
 
-            if (allEntries.isEmpty) {
-              final theme = Theme.of(context);
-              final dark = theme.brightness == Brightness.dark;
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _JournalHeader(onSearch: () => _openSearch(allEntries)),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: ColoredBox(
-                          color: dark
-                              ? AppColors.surfaceSubtleDark
-                              : AppColors.surfaceSubtle,
-                          child: EmptyState(
-                            onOfflineRetry: () => _repo.fetchJournalEntries(),
-                            icon: Icons.menu_book_rounded,
-                            title: 'A private space for your thoughts.',
-                            primaryCtaLabel: 'Write your first entry',
-                            onPrimaryCta: () => _openEditor(type: 'free'),
+              if (allEntries.isEmpty) {
+                final theme = Theme.of(context);
+                final dark = theme.brightness == Brightness.dark;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _JournalHeader(onSearch: () => _openSearch(allEntries)),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: ColoredBox(
+                            color: dark
+                                ? AppColors.surfaceSubtleDark
+                                : AppColors.surfaceSubtle,
+                            child: EmptyState(
+                              onOfflineRetry: () => _repo.fetchJournalEntries(),
+                              icon: Icons.menu_book_rounded,
+                              title: 'A private space for your thoughts.',
+                              primaryCtaLabel: 'Write your first entry',
+                              onPrimaryCta: () => _openEditor(type: 'free'),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }
-            return RefreshIndicator.adaptive(
-              onRefresh: () async => _repo.fetchJournalEntries(),
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
-                children: [
-                  _AnimatedIn(
-                    controller: _entranceController,
-                    interval: const Interval(0, .3, curve: Curves.easeOutCubic),
-                    child: _JournalHeader(
-                      onSearch: () => _openSearch(allEntries),
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  if (_activeTags.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: _activeTags
-                          .map(
-                            (tag) => Chip(
-                              label: Text('#$tag'),
-                              onDeleted: () =>
-                                  setState(() => _activeTags.remove(tag)),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
-                  WellnessAction(
-                    label: 'New entry',
-                    icon: Icons.add_rounded,
-                    filled: true,
-                    onPressed: _showEntryTypePicker,
+                );
+              }
+              final ownerMatches =
+                  _openEntryOwner == LocalDbService().activeUserId &&
+                  _openEntryGeneration == TokenStorage.generation;
+              final openEntry = ownerMatches
+                  ? allEntries
+                        .where((entry) => entry.id == _openEntryId)
+                        .firstOrNull
+                  : null;
+              final list = RefreshIndicator.adaptive(
+                onRefresh: () async => _repo.fetchJournalEntries(),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    side ? 20 : 16,
+                    16,
+                    side ? 20 : 16,
+                    28,
                   ),
-                  SizedBox(height: 32),
-                  if (entries.isEmpty)
-                    _NoMatches(filter: _filter)
-                  else ...[
-                    _EntrySection(
-                      title: 'Recent entries',
-                      entries: entries.take(3).toList(),
+                  children: [
+                    _AnimatedIn(
                       controller: _entranceController,
-                      start: .45,
-                      onTap: _openEntryDetail,
-                      onMore: _showEntryMenu,
-                      onDelete: _deleteEntry,
+                      interval: const Interval(
+                        0,
+                        .3,
+                        curve: Curves.easeOutCubic,
+                      ),
+                      child: _JournalHeader(
+                        onSearch: () => _openSearch(allEntries),
+                      ),
                     ),
-                    if (entries.length > 3) ...[
-                      SizedBox(height: 32),
+                    const SizedBox(height: 16),
+                    if (_activeTags.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        children: _activeTags
+                            .map(
+                              (tag) => Chip(
+                                label: Text('#$tag'),
+                                onDeleted: () =>
+                                    setState(() => _activeTags.remove(tag)),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                    if (!side)
+                      WellnessAction(
+                        label: 'New entry',
+                        icon: Icons.add_rounded,
+                        filled: true,
+                        onPressed: _showEntryTypePicker,
+                      ),
+                    SizedBox(height: 32),
+                    if (entries.isEmpty)
+                      _NoMatches(filter: _filter)
+                    else ...[
                       _EntrySection(
-                        title: 'Earlier',
-                        entries: entries.skip(3).toList(),
+                        title: 'Recent entries',
+                        entries: entries.take(3).toList(),
                         controller: _entranceController,
-                        start: .65,
-                        onTap: _openEntryDetail,
+                        start: .45,
+                        onTap: _selectEntry,
+                        selectedId: openEntry?.id,
                         onMore: _showEntryMenu,
                         onDelete: _deleteEntry,
                       ),
+                      if (entries.length > 3) ...[
+                        SizedBox(height: 32),
+                        _EntrySection(
+                          title: 'Earlier',
+                          entries: entries.skip(3).toList(),
+                          controller: _entranceController,
+                          start: .65,
+                          onTap: _selectEntry,
+                          selectedId: openEntry?.id,
+                          onMore: _showEntryMenu,
+                          onDelete: _deleteEntry,
+                        ),
+                      ],
                     ],
                   ],
-                ],
-              ),
-            );
-          },
+                ),
+              );
+              return LayoutBuilder(
+                builder: (context, box) {
+                  final split =
+                      CozyDuoLayout.panes(context, box.biggest, top: top) !=
+                      null;
+                  return PopScope(
+                    canPop: split || openEntry == null,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (!didPop && openEntry != null) _closeEntry();
+                    },
+                    child: CozyDuoListDetail(
+                      top: top,
+                      listFraction: .38,
+                      showDetail: openEntry != null,
+                      list: list,
+                      detail: openEntry == null
+                          ? const Center(child: Text('Choose a journal entry'))
+                          : SecurityGate(
+                              journal: true,
+                              child: JournalEntryDetailScreen(
+                                key: ValueKey(openEntry.id),
+                                entry: openEntry,
+                                onBack: _closeEntry,
+                                onEntryAction: (action) =>
+                                    _applyEntryAction(openEntry, action),
+                              ),
+                            ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -429,16 +506,17 @@ class _JournalScreenState extends State<JournalScreen>
       ),
     );
 
-    if (result == null) return;
-    if (result.action == 'edit') {
+    if (result != null && mounted) {
+      await _applyEntryAction(entry, result.action);
+    }
+  }
+
+  Future<void> _applyEntryAction(JournalEntry entry, String action) async {
+    if (action == 'edit') {
       await _openEditor(type: entry.type, existing: entry);
     }
-    if (result.action == 'tag') {
-      _showAddTagSheet(entry);
-    }
-    if (result.action == 'delete') {
-      _deleteEntry(entry);
-    }
+    if (action == 'tag') _showAddTagSheet(entry);
+    if (action == 'delete') _deleteEntry(entry);
   }
 
   void _showEntryTypePicker() {
@@ -718,6 +796,16 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                 text: widget.existing!.promptText!,
               ));
 
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final compactFooter =
+        keyboardOpen && MediaQuery.textScalerOf(context).scale(14) > 21;
+    final footer = _EditorFooter(
+      keyboardOpen: keyboardOpen,
+      tags: _tags,
+      wordCount: _wordCount,
+      status: _saveStatus,
+      onAddTag: _addTag,
+    );
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -764,6 +852,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
               ),
             ),
             Expanded(
+              flex: compactFooter ? 3 : 1,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
                 children: [
@@ -822,13 +911,10 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                 ],
               ),
             ),
-            _EditorFooter(
-              keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
-              tags: _tags,
-              wordCount: _wordCount,
-              status: _saveStatus,
-              onAddTag: _addTag,
-            ),
+            if (compactFooter)
+              Flexible(child: SingleChildScrollView(child: footer))
+            else
+              footer,
           ],
         ),
       ),
@@ -1185,9 +1271,24 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
 }
 
 class JournalEntryDetailScreen extends StatelessWidget {
-  const JournalEntryDetailScreen({super.key, required this.entry});
+  const JournalEntryDetailScreen({
+    super.key,
+    required this.entry,
+    this.onBack,
+    this.onEntryAction,
+  });
 
   final JournalEntry entry;
+  final VoidCallback? onBack;
+  final ValueChanged<String>? onEntryAction;
+
+  void _action(BuildContext context, String action) {
+    if (onEntryAction != null) {
+      onEntryAction!(action);
+    } else {
+      Navigator.pop(context, _EntryAction(action));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => StreamBuilder<JournalEntry?>(
@@ -1203,6 +1304,7 @@ class JournalEntryDetailScreen extends StatelessWidget {
     );
     final mood = linked.isEmpty ? null : linked.first;
     return _JournalSubScaffold(
+      onBack: onBack,
       action: IconButton(
         tooltip: 'More',
         onPressed: () => _showMenu(context),
@@ -1298,14 +1400,12 @@ class JournalEntryDetailScreen extends StatelessWidget {
               TextButton.icon(
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('Edit'),
-                onPressed: () =>
-                    Navigator.pop(context, const _EntryAction('edit')),
+                onPressed: () => _action(context, 'edit'),
               ),
               TextButton.icon(
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Delete'),
-                onPressed: () =>
-                    Navigator.pop(context, const _EntryAction('delete')),
+                onPressed: () => _action(context, 'delete'),
               ),
             ],
           ),
@@ -1322,7 +1422,7 @@ class JournalEntryDetailScreen extends StatelessWidget {
       builder: (sheetContext) => _EntryMoreSheet(
         onEdit: () {
           Navigator.pop(sheetContext);
-          Navigator.pop(context, const _EntryAction('edit'));
+          _action(context, 'edit');
         },
         onShare: () {
           Navigator.pop(sheetContext);
@@ -1330,11 +1430,11 @@ class JournalEntryDetailScreen extends StatelessWidget {
         },
         onAddTag: () {
           Navigator.pop(sheetContext);
-          Navigator.pop(context, const _EntryAction('tag'));
+          _action(context, 'tag');
         },
         onDelete: () {
           Navigator.pop(sheetContext);
-          Navigator.pop(context, const _EntryAction('delete'));
+          _action(context, 'delete');
         },
       ),
     );
@@ -1382,8 +1482,10 @@ class _EntrySection extends StatelessWidget {
     required this.onTap,
     required this.onMore,
     required this.onDelete,
+    this.selectedId,
   });
   final String title;
+  final String? selectedId;
   final List<JournalEntry> entries;
   final AnimationController controller;
   final double start;
@@ -1393,6 +1495,10 @@ class _EntrySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
+    final radius = BorderRadius.circular(
+      context.cozyColors.wellness.tileRadius,
+    );
+    final border = AppSurface.border(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1400,11 +1506,13 @@ class _EntrySection extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           clipBehavior: Clip.antiAlias,
+          padding: border.dimensions,
+          foregroundDecoration: BoxDecoration(
+            border: border,
+            borderRadius: radius,
+          ),
           decoration: BoxDecoration(
-            border: AppSurface.border(context),
-            borderRadius: BorderRadius.circular(
-              context.cozyColors.wellness.tileRadius,
-            ),
+            borderRadius: radius,
             color: Theme.of(context).brightness == Brightness.dark
                 ? AppColors.surfaceSubtleDark
                 : AppColors.surfaceSubtle,
@@ -1436,6 +1544,7 @@ class _EntrySection extends StatelessWidget {
                     child: _JournalEntryCard(
                       entry: entries[i],
                       grouped: true,
+                      selected: entries[i].id == selectedId,
                       onTap: () => onTap(entries[i]),
                       onMore: () => onMore(entries[i]),
                     ),
@@ -1458,17 +1567,24 @@ class _JournalEntryCard extends StatelessWidget {
     required this.onTap,
     required this.onMore,
     this.grouped = false,
+    this.selected = false,
   });
   final JournalEntry entry;
   final VoidCallback onTap;
   final VoidCallback onMore;
-  final bool grouped;
+  final bool grouped, selected;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    selected: selected,
     label: '${_shortDate(entry.createdAt)}. ${entry.cardTitle}.',
     child: Material(
-      color: Theme.of(context).brightness == Brightness.dark
+      color: selected
+          ? Color.alphaBlend(
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+              Theme.of(context).colorScheme.surface,
+            )
+          : Theme.of(context).brightness == Brightness.dark
           ? AppColors.surfaceSubtleDark
           : AppColors.surfaceSubtle,
       shape: grouped
@@ -1579,7 +1695,11 @@ class _DraftRestoreCard extends StatelessWidget {
               ),
               SizedBox(width: 10),
               Expanded(
-                child: _SecondaryButton(label: 'Discard', onPressed: onDiscard),
+                child: AppButton(
+                  text: 'Discard',
+                  role: AppButtonRole.destructive,
+                  onPressed: onDiscard,
+                ),
               ),
             ],
           ),
@@ -2199,10 +2319,11 @@ class _EditorFooter extends StatelessWidget {
 }
 
 class _JournalSubScaffold extends StatelessWidget {
-  const _JournalSubScaffold({required this.child, this.action});
+  const _JournalSubScaffold({required this.child, this.action, this.onBack});
 
   final Widget child;
   final Widget? action;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -2216,7 +2337,7 @@ class _JournalSubScaffold extends StatelessWidget {
                 children: [
                   IconButton(
                     tooltip: 'Back',
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: onBack ?? () => Navigator.pop(context),
                     icon: Icon(
                       Icons.arrow_back,
                       color: Theme.of(context).colorScheme.onSurface,

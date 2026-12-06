@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/constants/api_constants.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_pressable.dart';
@@ -12,9 +11,7 @@ import '../../../../core/widgets/wellness_panel.dart';
 class ReferralScreen extends StatefulWidget {
   const ReferralScreen({super.key, this.share});
   final Future<void> Function(ShareParams)? share;
-  static const invitationUrl = ApiConstants.environment == 'production'
-      ? 'https://cozyhealth.org'
-      : 'https://dev.cozyhealth.org';
+  static const invitationUrl = 'https://cozyhealth.org';
   @override
   State<ReferralScreen> createState() => _ReferralScreenState();
 }

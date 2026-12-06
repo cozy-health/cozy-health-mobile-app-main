@@ -13,7 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/local_fonts.dart';
 
 void main() {
-  setUpAll(installLocalTestFonts);
+  setUpAll(
+    () => installLocalTestFonts(
+      visualFontPath: 'test/golden_assets/Outfit.ttf',
+      useRealFonts: true,
+    ),
+  );
   tearDownAll(resetLocalTestFonts);
   setUp(() => DemoMode.instance.enabled = true);
   tearDown(() => DemoMode.instance.enabled = false);

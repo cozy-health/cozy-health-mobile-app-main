@@ -66,9 +66,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
         await _signOutLocally();
         return false;
       }
-      if (mounted) {
-        setState(() => _sessions.removeWhere((s) => s['id'] == row['id']));
-      }
+      if (mounted) await _load();
       return false;
     } catch (_) {
       if (mounted) {
@@ -114,7 +112,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Active Sessions')),
+    appBar: AppBar(title: const Text('Your devices')),
     body: _loading
         ? const ScreenSkeleton()
         : _error != null
@@ -128,7 +126,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 for (final row in _sessions)
                   Dismissible(
                     key: ValueKey(row['id']),
-                    direction: _busy
+                    direction: _busy || row['signed_in'] == false
                         ? DismissDirection.none
                         : DismissDirection.endToStart,
                     confirmDismiss: (_) => _revoke(row),
@@ -142,13 +140,15 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     child: ListTile(
                       title: Text(row['device']?.toString() ?? 'Device'),
                       subtitle: Text(
-                        'Last used: ${row['last_used'] ?? 'Unknown'}',
+                        '${row['signed_in'] == false ? 'Signed out' : 'Signed in'} · Last used: ${row['last_used'] ?? 'Unknown'}',
                       ),
                       leading: const Icon(Icons.devices),
                       trailing: row['is_current'] == true
                           ? const Text('This device')
+                          : row['signed_in'] == false
+                          ? null
                           : IconButton(
-                              tooltip: 'Revoke session',
+                              tooltip: 'Sign out device',
                               onPressed: _busy ? null : () => _revoke(row),
                               icon: const Icon(Icons.logout),
                             ),

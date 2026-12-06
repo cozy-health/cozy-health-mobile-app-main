@@ -1,3 +1,4 @@
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../widgets/protected_signin.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/google_auth_button.dart';
-import '../widgets/apple_auth_button.dart';
+import '../../../../core/widgets/apple_sign_in_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,13 +29,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _stayLoggedIn = true;
+  bool _opening = false;
   bool _isLoading = false;
   bool _googleLoading = false;
-  bool _appleLoading = false;
   bool _biometricAvailable = false;
   bool _biometricLoading = false;
-  bool get _busy =>
-      _isLoading || _googleLoading || _appleLoading || _biometricLoading;
+  bool get _busy => _isLoading || _googleLoading || _biometricLoading;
   String? _emailError;
   String? _passwordError;
 
@@ -119,6 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
         type: AuthToastType.success,
         title: 'Welcome back.',
       );
+      setState(() => _opening = true);
       await GuestSessionService().exitGuestSession();
       if (!mounted) return;
       context.go(AppRouter.home);
@@ -151,7 +152,12 @@ class _LoginScreenState extends State<LoginScreen> {
         title: "Can't reach the server. Check your connection.",
       );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _opening = false;
+        });
+      }
     }
   }
 
@@ -241,7 +247,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_opening) {
+      return const AuthScaffold(
+        title: 'A moment for yourself.',
+        subtitle: 'Getting your space ready…',
+        showBack: false,
+        children: [
+          SkeletonLoader(height: 180),
+          SizedBox(height: 16),
+          LinearProgressIndicator(semanticsLabel: 'Opening Cozy'),
+        ],
+      );
+    }
     return AuthScaffold(
+      eyebrow: 'GOOD TO SEE YOU',
       title: 'Welcome back.',
       subtitle: "It's good to see you again.",
       footer: AuthFooterLink(
@@ -252,6 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         AuthTextField(
           label: 'Email',
+          hint: 'you@example.com',
           error: _emailError,
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
@@ -261,6 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 24),
         AuthTextField(
           label: 'Password',
+          hint: 'Enter your password',
           error: _passwordError,
           controller: _passwordController,
           obscure: true,
@@ -300,6 +321,7 @@ class _LoginScreenState extends State<LoginScreen> {
           text: 'Log In',
           onPressed: _busy ? null : _login,
           isLoading: _isLoading,
+          loadingText: 'Signing in…',
         ),
         const SizedBox(height: 24),
         Row(
@@ -321,13 +343,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppleAuthButton(
-              iconOnly: true,
-              enabled: !_busy,
-              stayLoggedIn: _stayLoggedIn,
-              onLoadingChanged: (value) =>
-                  setState(() => _appleLoading = value),
-            ),
+            const AppleSignInButton.unavailable(),
+            const SizedBox(width: 16),
             GoogleAuthButton(
               iconOnly: true,
               enabled: !_busy,

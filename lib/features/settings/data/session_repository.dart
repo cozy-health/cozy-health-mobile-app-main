@@ -5,7 +5,9 @@ class SessionRepository {
   final ApiClient _api;
   SessionRepository({ApiClient? api}) : _api = api ?? ApiClient();
   Future<List<Map<String, dynamic>>> list() async {
-    final response = responseMap(await _api.get('/me/sessions'));
+    final response = responseMap(
+      await _api.get('/me/sessions', queryParameters: {'group_by': 'device'}),
+    );
     return (response['data'] as List)
         .map((row) => Map<String, dynamic>.from(row))
         .toList();

@@ -7,24 +7,42 @@ Future<void> showQuickActionsSheet(
   required VoidCallback onJournal,
   required VoidCallback onProvider,
   required VoidCallback onBreathe,
+  VoidCallback? onGround,
+  VoidCallback? onContact,
 }) async {
   final action = await showWellnessSheet<int>(
     context: context,
-    builder: (context) =>
-        QuickActionsSheet(onSelected: (i) => Navigator.pop(context, i)),
+    builder: (context) => QuickActionsSheet(
+      onSelected: (i) => Navigator.pop(context, i),
+      showGrounding: onGround != null,
+      showContact: onContact != null,
+    ),
   );
   if (!context.mounted || action == null) return;
-  [onMood, onJournal, onProvider, onBreathe][action]();
+  [
+    onMood,
+    onJournal,
+    onProvider,
+    onBreathe,
+    onGround,
+    onContact,
+  ][action]?.call();
 }
 
 class QuickActionsSheet extends StatelessWidget {
-  const QuickActionsSheet({super.key, required this.onSelected});
+  const QuickActionsSheet({
+    super.key,
+    required this.onSelected,
+    this.showGrounding = false,
+    this.showContact = false,
+  });
   final ValueChanged<int> onSelected;
+  final bool showGrounding;
+  final bool showContact;
   @override
   Widget build(BuildContext context) => WellnessSheet(
     title: 'What would you like to do?',
     children: [
-      const Text('Choose an action to open its screen.'),
       WellnessSheetOption(
         key: const ValueKey('quick-mood'),
         label: 'Check in with your mood',
@@ -53,6 +71,20 @@ class QuickActionsSheet extends StatelessWidget {
         icon: Icons.air_outlined,
         onPressed: () => onSelected(3),
       ),
+      if (showGrounding)
+        WellnessSheetOption(
+          label: 'Try grounding',
+          subtitle: 'Work through a guided grounding exercise.',
+          icon: Icons.spa_outlined,
+          onPressed: () => onSelected(4),
+        ),
+      if (showContact)
+        WellnessSheetOption(
+          label: 'Contact next of kin',
+          subtitle: 'Open your saved support contact.',
+          icon: Icons.phone_outlined,
+          onPressed: () => onSelected(5),
+        ),
     ],
   );
 }

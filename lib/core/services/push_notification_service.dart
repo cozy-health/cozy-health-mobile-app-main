@@ -30,7 +30,7 @@ class PushNotificationService extends ChangeNotifier
     phonePermission.addListener(notifyListeners);
   }
   static final instance = PushNotificationService._();
-  static const internalBuild = bool.fromEnvironment('INTERNAL_TEST_BUILD');
+  static const internalBuild = ApiConstants.internalTesting;
   static const iosPushEnabled = bool.fromEnvironment('IOS_PUSH_ENABLED');
   static const _secure = FlutterSecureStorage();
   final _local = LocalDbService();
@@ -167,7 +167,9 @@ class PushNotificationService extends ChangeNotifier
       await _cleanupPending();
       if (!_ready) {
         _setStatus(
-          'Remote push is not configured. Phone alerts and internal simulations can still be tested.',
+          internalBuild
+              ? 'Remote push is not configured. Phone alerts and internal simulations can still be tested.'
+              : 'Push notifications are unavailable on this device.',
         );
         return;
       }
@@ -199,7 +201,9 @@ class PushNotificationService extends ChangeNotifier
       }
       if (Platform.isIOS && !iosPushEnabled) {
         _setStatus(
-          'iPhone push awaits Apple Developer signing. Internal simulations are available.',
+          internalBuild
+              ? 'iPhone push awaits Apple Developer signing. Internal simulations are available.'
+              : 'Push notifications are unavailable on this device.',
         );
         return;
       }

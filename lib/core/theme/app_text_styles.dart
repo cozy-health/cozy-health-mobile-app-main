@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
@@ -15,10 +16,9 @@ class AppTextStyles {
   static TextStyle get bodyLarge => body1;
   static TextStyle get body => body2;
 
-  // Dates, metadata, chart labels and weekdays share the next Outfit step.
+  // Dates, metadata, chart labels and weekdays share the compact text role.
   // Colors are supplied by the consuming widget's active theme.
-  static TextStyle get bodySmall =>
-      GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.normal);
+  static TextStyle get bodySmall => const TextStyle(fontSize: 12);
   static TextStyle get caption => bodySmall;
 
   // Author names, chips, counters and emphasized questions -> label.
@@ -36,10 +36,17 @@ class AppTextStyles {
         ? AppColors.textMutedDark
         : AppColors.textMutedLight;
 
-    return GoogleFonts.outfitTextTheme()
+    final typography = Typography.material2021(platform: defaultTargetPlatform);
+    final system = brightness == Brightness.dark
+        ? typography.white
+        : typography.black;
+    return system
         .apply(bodyColor: textColor, displayColor: textColor)
         .copyWith(
-          bodySmall: GoogleFonts.outfit(fontSize: 12, color: mutedColor),
+          bodySmall: system.bodySmall!.copyWith(
+            fontSize: 12,
+            color: mutedColor,
+          ),
           displayLarge: GoogleFonts.outfit(
             fontSize: 32,
             fontWeight: FontWeight.bold,
@@ -60,22 +67,23 @@ class AppTextStyles {
             fontWeight: FontWeight.w600,
             color: textColor,
           ),
-          bodyLarge: GoogleFonts.outfit(
+          bodyLarge: system.bodyLarge!.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.normal,
             color: textColor,
           ),
-          bodyMedium: GoogleFonts.outfit(
+          bodyMedium: system.bodyMedium!.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.normal,
             color: mutedColor,
           ),
-          labelLarge: GoogleFonts.outfit(
+          labelLarge: system.labelLarge!.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: textColor,
           ),
-        );
+        )
+        .apply(fontFamilyFallback: [GoogleFonts.outfit().fontFamily!]);
   }
 
   static TextStyle get heading1 =>
@@ -87,19 +95,17 @@ class AppTextStyles {
   static TextStyle get heading3 =>
       GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w600);
 
-  static TextStyle get body1 =>
-      GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.normal);
+  static TextStyle get body1 => const TextStyle(fontSize: 16);
 
-  static TextStyle get body2 =>
-      GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.normal);
+  static TextStyle get body2 => const TextStyle(fontSize: 14);
 
-  static TextStyle get buttonText => GoogleFonts.outfit(
+  static TextStyle get buttonText => const TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.white,
   );
 
-  static TextStyle get linkText => GoogleFonts.outfit(
+  static TextStyle get linkText => const TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: AppColors.primary,

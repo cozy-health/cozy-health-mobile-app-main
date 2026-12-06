@@ -19,6 +19,7 @@ class NativeBillingService extends ChangeNotifier {
   Map<String, dynamic> catalog = {};
   bool enabled = false, studentEligible = false, busy = false;
   bool loading = false;
+  bool catalogLoadFailed = false;
   int verificationRevision = 0;
   int _loadGeneration = 0;
   bool studentReverificationRequired = false;
@@ -27,13 +28,14 @@ class NativeBillingService extends ChangeNotifier {
     if (busy) return;
     final generation = ++_loadGeneration;
     loading = true;
+    catalogLoadFailed = false;
     message = null;
+    notifyListeners();
     try {
       await _load(generation);
     } catch (_) {
       if (generation == _loadGeneration) {
-        message =
-            'Store options could not be loaded. Refresh store options to try again.';
+        catalogLoadFailed = true;
       }
       rethrow;
     } finally {
@@ -48,6 +50,7 @@ class NativeBillingService extends ChangeNotifier {
     _accountChanges ??= LocalDbService().accountChanges.listen((_) {
       _loadGeneration++;
       loading = false;
+      catalogLoadFailed = false;
       _owner = null;
       _token = null;
       _accountToken = null;
@@ -117,8 +120,8 @@ class NativeBillingService extends ChangeNotifier {
       return;
     }
     if (!available) {
+      catalogLoadFailed = enabled;
       enabled = false;
-      message = 'Store purchases are not activated yet.';
       notifyListeners();
       return;
     }
@@ -148,9 +151,7 @@ class NativeBillingService extends ChangeNotifier {
       return;
     }
     products = result.productDetails;
-    message = result.error == null
-        ? null
-        : 'Some store products could not be loaded.';
+    catalogLoadFailed = result.error != null;
     notifyListeners();
   }
 
@@ -245,7 +246,12 @@ class NativeBillingService extends ChangeNotifier {
     if (busy) return;
     try {
       await load();
-      if (!enabled || _accountToken == null || busy) return;
+      if (busy) return;
+      if (!enabled || _accountToken == null) {
+        message ??= 'Could not check previous purchases with the store.';
+        notifyListeners();
+        return;
+      }
       final owner = _owner, token = _token;
       message =
           'Checking purchases with the store. Access is restored only after verification.';
@@ -259,7 +265,7 @@ class NativeBillingService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {
-      message = 'Store options could not be refreshed. Please try again.';
+      message = 'Purchases could not be restored. Try Restore purchases again.';
       notifyListeners();
     }
   }

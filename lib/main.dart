@@ -1,3 +1,4 @@
+import 'core/widgets/cozy_adaptive_layout.dart';
 import 'core/services/usage_analytics.dart';
 import 'core/widgets/network_observer.dart';
 import 'features/quiz/data/quiz_invitation_service.dart';
@@ -257,22 +258,36 @@ class _CozyHealthAppState extends State<CozyHealthApp> {
                                               listenable: AppRouter
                                                   .router
                                                   .routeInformationProvider,
-                                              builder: (context, _) =>
-                                                  StartupDestination(
-                                                    ready:
-                                                        !{
-                                                          AppRouter.splash,
+                                              builder: (context, _) {
+                                                final path = AppRouter
+                                                    .router
+                                                    .routeInformationProvider
+                                                    .value
+                                                    .uri
+                                                    .path;
+                                                return StartupDestination(
+                                                  ready: !{
+                                                    AppRouter.splash,
+                                                    AppRouter.home,
+                                                  }.contains(path),
+                                                  child: CozyDuoWindow(
+                                                    child: ColoredBox(
+                                                      color: currentTheme
+                                                          .scaffoldBackgroundColor,
+                                                      child: CozySafePane(
+                                                        enabled: !{
                                                           AppRouter.home,
-                                                        }.contains(
+                                                          AppRouter.journal,
+                                                          AppRouter.contentHome,
                                                           AppRouter
-                                                              .router
-                                                              .routeInformationProvider
-                                                              .value
-                                                              .uri
-                                                              .path,
-                                                        ),
-                                                    child: child!,
+                                                              .contentSearch,
+                                                        }.contains(path),
+                                                        child: child!,
+                                                      ),
+                                                    ),
                                                   ),
+                                                );
+                                              },
                                             ),
                                           ),
                                         ),
