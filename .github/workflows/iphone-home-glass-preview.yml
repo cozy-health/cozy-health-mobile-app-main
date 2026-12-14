@@ -15,7 +15,7 @@ concurrency:
 jobs:
   capture:
     if: github.ref == 'refs/heads/codex/iphone-home-glass-prototype'
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -23,18 +23,24 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
-          simulator=$(xcrun simctl list devices available -j | python3 -c '
+          find_iphone() {
+            xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
-          for runtime, sims in sorted(devices.items(), reverse=True):
-              if "iOS-26-" not in runtime:
-                  continue
-              phones = [sim for sim in sims if sim["name"].startswith("iPhone")]
-              if phones:
-                  print(next((sim for sim in phones if sim["name"] == "iPhone 17 Pro"), phones[0])["udid"])
-                  break
-          else:
-              sys.exit("No available iOS 26 iPhone simulator")')
+          runtime = "com.apple.CoreSimulator.SimRuntime.iOS-26-2"
+          phones = [sim for sim in devices.get(runtime, []) if sim["name"].startswith("iPhone")]
+          if phones:
+              print(next((sim for sim in phones if sim["name"] == "iPhone 17 Pro"), phones[0])["udid"])
+          '
+          }
+          simulator=$(find_iphone)
+          if [ -z "$simulator" ]; then
+            xcodebuild -downloadPlatform iOS -buildVersion 26.2 -architectureVariant universal
+            simulator=$(find_iphone)
+            if [ -z "$simulator" ]; then
+              simulator=$(xcrun simctl create "Cozy iPhone 17 Pro" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-2)
+            fi
+          fi
           echo "COZY_SIMULATOR=$simulator" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator"
       - uses: subosito/flutter-action@v2
