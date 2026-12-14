@@ -59,6 +59,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         MediaQuery.highContrastOf(context),
       ),
       body: SafeArea(
+        bottom: !WellnessFloatingNavigation.overlapsContent(context),
         child: StreamBuilder<List<MoodEntry>>(
           stream: _moods,
           builder: (context, moods) => StreamBuilder<List<JournalEntry>>(

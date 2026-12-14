@@ -114,15 +114,29 @@ private final class CozyNativeTabsFactory: NSObject, FlutterPlatformViewFactory 
   }
 }
 
+private final class CozyTabContainer: UIView {
+  var boundsDidChange: (() -> Void)?
+  private var previousSize: CGSize = .zero
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard bounds.size != previousSize else { return }
+    previousSize = bounds.size
+    boundsDidChange?()
+  }
+}
+
 /// Hosts the platform's tabs only. Flutter keeps a single view and owns the
 /// destination content, focus, and route stack throughout tab changes.
 private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDelegate {
-  private let container = UIView()
+  private let container = CozyTabContainer()
   private let material = UIVisualEffectView()
+  private let selection = UIView()
   private let bar = UITabBar()
   private let channel: FlutterMethodChannel
   private let destinations: [Int]
   private var transparencyObserver: NSObjectProtocol?
+  private var reducedTransparency: Bool?
   private static let labels = ["Home", "Activity", "Provider", "Community", "Settings"]
   private static let symbols = ["house", "chart.bar", "cross.case", "person.2", "gearshape"]
   private static let selectedSymbols = [
@@ -142,15 +156,22 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
     material.clipsToBounds = true
     material.isUserInteractionEnabled = false
     container.addSubview(material)
-    bar.frame = container.bounds
-    bar.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    selection.layer.cornerCurve = .continuous
+    selection.isUserInteractionEnabled = false
+    container.addSubview(selection)
+    bar.translatesAutoresizingMaskIntoConstraints = false
     container.addSubview(bar)
+    NSLayoutConstraint.activate([
+      bar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 4),
+      bar.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -4),
+      bar.topAnchor.constraint(equalTo: container.topAnchor),
+      bar.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+    ])
     bar.delegate = self
     bar.itemPositioning = .fill
     let appearance = UITabBarAppearance()
     appearance.configureWithTransparentBackground()
     bar.standardAppearance = appearance
-    bar.scrollEdgeAppearance = appearance
     bar.items = destinations.compactMap { destination in
       guard Self.labels.indices.contains(destination) else { return nil }
       let symbol = Self.symbols[destination]
@@ -161,8 +182,9 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
       item.tag = destination
       return item
     }
+    container.layoutIfNeeded()
     update(arguments)
-    updateMaterial()
+    container.boundsDidChange = { [weak self] in self?.placeSelection(animated: false) }
     transparencyObserver = NotificationCenter.default.addObserver(
       forName: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
       object: nil, queue: .main
@@ -182,13 +204,20 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
   func view() -> UIView { container }
 
   private func updateMaterial() {
-    if #available(iOS 26.0, *), !UIAccessibility.isReduceTransparencyEnabled {
-      material.backgroundColor = .clear
-      material.effect = UIGlassEffect(style: .regular)
-    } else {
-      material.effect = nil
-      material.backgroundColor = .secondarySystemBackground
+    let reduce = UIAccessibility.isReduceTransparencyEnabled
+    if reducedTransparency != reduce {
+      reducedTransparency = reduce
+      if #available(iOS 26.0, *), !reduce {
+        material.backgroundColor = .clear
+        material.effect = UIGlassEffect(style: .regular)
+      } else {
+        material.effect = nil
+        material.backgroundColor = .secondarySystemBackground
+      }
     }
+    let dark = container.overrideUserInterfaceStyle == .dark
+    selection.backgroundColor = (dark ? UIColor.white : UIColor.black)
+      .withAlphaComponent(reduce ? 0.18 : 0.10)
   }
 
   private func update(_ arguments: [String: Any]) {
@@ -200,11 +229,36 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
         blue: CGFloat(color & 255) / 255, alpha: 1)
     }
     let selected = arguments["selected"] as? Int ?? 0
+    let previous = bar.selectedItem?.tag
     bar.selectedItem = bar.items?.first(where: { $0.tag == selected }) ?? bar.items?.first
+    updateMaterial()
+    placeSelection(animated: previous != nil && previous != bar.selectedItem?.tag)
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+    placeSelection(animated: true)
     channel.invokeMethod("select", arguments: item.tag)
+  }
+
+  private func placeSelection(animated: Bool) {
+    guard let tag = bar.selectedItem?.tag, let index = destinations.firstIndex(of: tag) else {
+      selection.isHidden = true
+      return
+    }
+    selection.isHidden = false
+    let slot = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+      ? destinations.count - 1 - index : index
+    let width = max(0, container.bounds.width - 8) / CGFloat(destinations.count)
+    let height = max(0, container.bounds.height - 8)
+    let layout = {
+      self.selection.frame = CGRect(x: 4 + CGFloat(slot) * width, y: 4, width: width, height: height)
+      self.selection.layer.cornerRadius = min(width, height) / 2
+    }
+    if animated && !UIAccessibility.isReduceMotionEnabled && !selection.frame.isEmpty {
+      UIView.animate(withDuration: 0.24, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction], animations: layout)
+    } else {
+      layout()
+    }
   }
 
   deinit {

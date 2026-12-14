@@ -75,6 +75,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
         MediaQuery.highContrastOf(context),
       ),
       body: SafeArea(
+        bottom: !WellnessFloatingNavigation.overlapsContent(context),
         child: RefreshIndicator.adaptive(
           onRefresh: _repository.load,
           child: ListView.builder(

@@ -238,6 +238,7 @@ class _HomeScreenState extends State<HomeScreen>
           MediaQuery.highContrastOf(context),
         ),
         body: SafeArea(
+          bottom: !WellnessFloatingNavigation.overlapsContent(context),
           child: StreamBuilder<List<MoodEntry>>(
             key: ValueKey(LocalDbService().activeUserId),
             stream: _moodStream,

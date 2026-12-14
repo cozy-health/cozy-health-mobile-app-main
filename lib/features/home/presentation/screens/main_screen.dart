@@ -3,6 +3,7 @@ import '../../../../core/services/feature_flags_service.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import 'package:cozy_health/features/activity/presentation/screens/activity_screens.dart';
 import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
 import 'package:cozy_health/features/community/presentation/screens/community_hub_screen.dart';
@@ -73,6 +74,8 @@ class _MainScreenState extends State<MainScreen> {
           final showShortcuts =
               _currentIndex != 2 &&
               MediaQuery.viewInsetsOf(context).bottom == 0;
+          final dockActions =
+              floatingBottomTabs && showShortcuts && box.maxWidth >= 370;
           final navigation = CustomBottomNavigationBar(
             rail: rail,
             railHeader: rail && showShortcuts ? _railShortcuts(context) : null,
@@ -81,6 +84,21 @@ class _MainScreenState extends State<MainScreen> {
             onTap: _selectTab,
             native: nativeTabs,
             top: topTabs,
+            dockAction: dockActions
+                ? SizedBox.square(
+                    key: const ValueKey('quick-actions-control'),
+                    dimension: 54,
+                    child: GestureDetector(
+                      onLongPress: () => context.push(AppRouter.crisisContact),
+                      child: IconButton.filledTonal(
+                        key: _tourTargets.journal,
+                        tooltip: 'Actions',
+                        onPressed: () => _showQuickActionsSheet(context),
+                        icon: const Icon(Icons.grid_view_rounded),
+                      ),
+                    ),
+                  )
+                : null,
           );
           return Scaffold(
             extendBody: floatingBottomTabs,
@@ -109,127 +127,168 @@ class _MainScreenState extends State<MainScreen> {
                         children: [
                           SizedBox.expand(
                             key: const ValueKey('main-tab-content'),
-                            child: IndexedStack(
-                              index: _currentIndex,
-                              children: [
-                                for (
-                                  var index = 0;
-                                  index < _screens.length;
-                                  index++
-                                )
-                                  TickerMode(
-                                    enabled: index == _currentIndex,
-                                    child: _visitedTabs.contains(index)
-                                        ? _screens[index]
-                                        : const SizedBox.shrink(),
-                                  ),
-                              ],
+                            child: WellnessFloatingNavigation(
+                              enabled: floatingBottomTabs,
+                              child: IndexedStack(
+                                index: _currentIndex,
+                                children: [
+                                  for (
+                                    var index = 0;
+                                    index < _screens.length;
+                                    index++
+                                  )
+                                    TickerMode(
+                                      enabled: index == _currentIndex,
+                                      child: _visitedTabs.contains(index)
+                                          ? _screens[index]
+                                          : const SizedBox.shrink(),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
+                          if (floatingBottomTabs)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height:
+                                  76 + MediaQuery.viewPaddingOf(context).bottom,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Theme.of(context)
+                                            .scaffoldBackgroundColor
+                                            .withValues(alpha: 0),
+                                        Theme.of(context)
+                                            .scaffoldBackgroundColor
+                                            .withValues(alpha: .16),
+                                        Theme.of(context)
+                                            .scaffoldBackgroundColor
+                                            .withValues(alpha: .68),
+                                      ],
+                                      stops: const [0, .64, 1],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (!rail && showShortcuts) ...[
                             Positioned(
                               right: context.cozyColors.wellness.floatingInset,
                               bottom:
                                   context.cozyColors.wellness.floatingInset +
                                   (floatingBottomTabs
-                                      ? 68 +
-                                            MediaQuery.paddingOf(context).bottom
+                                      ? 66 +
+                                            MediaQuery.viewPaddingOf(
+                                              context,
+                                            ).bottom
                                       : 0),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   CrisisFab(key: _tourTargets.crisis),
-                                  SizedBox(
-                                    height:
-                                        context.cozyColors.wellness.floatingGap,
-                                  ),
-                                  Semantics(
-                                    button: true,
-                                    label: 'Open quick actions',
-                                    hint: 'Includes your next-of-kin shortcut',
-                                    onTap: () =>
-                                        _showQuickActionsSheet(context),
-                                    onLongPress: () =>
-                                        context.push(AppRouter.crisisContact),
-                                    excludeSemantics: true,
-                                    child: Tooltip(
-                                      message: 'Open quick actions',
-                                      triggerMode: TooltipTriggerMode.manual,
-                                      child: GestureDetector(
-                                        onLongPress: () => context.push(
-                                          AppRouter.crisisContact,
-                                        ),
-                                        child: AppPressable(
-                                          key: _tourTargets.journal,
-                                          label: 'Actions',
-                                          onPressed: () =>
-                                              _showQuickActionsSheet(context),
-                                          child: Container(
-                                            key: const ValueKey(
-                                              'quick-actions-control',
-                                            ),
-                                            constraints: BoxConstraints(
-                                              minHeight: context
-                                                  .cozyColors
-                                                  .wellness
-                                                  .touch,
-                                            ),
-                                            padding: EdgeInsets.all(
-                                              context
-                                                  .cozyColors
-                                                  .wellness
-                                                  .contentGap,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    context
+                                  if (!dockActions) ...[
+                                    SizedBox(
+                                      height: context
+                                          .cozyColors
+                                          .wellness
+                                          .floatingGap,
+                                    ),
+                                    Semantics(
+                                      button: true,
+                                      label: 'Open quick actions',
+                                      hint:
+                                          'Includes your next-of-kin shortcut',
+                                      onTap: () =>
+                                          _showQuickActionsSheet(context),
+                                      onLongPress: () =>
+                                          context.push(AppRouter.crisisContact),
+                                      excludeSemantics: true,
+                                      child: Tooltip(
+                                        message: 'Open quick actions',
+                                        triggerMode: TooltipTriggerMode.manual,
+                                        child: GestureDetector(
+                                          onLongPress: () => context.push(
+                                            AppRouter.crisisContact,
+                                          ),
+                                          child: AppPressable(
+                                            key: _tourTargets.journal,
+                                            label: 'Actions',
+                                            onPressed: () =>
+                                                _showQuickActionsSheet(context),
+                                            child: Container(
+                                              key: const ValueKey(
+                                                'quick-actions-control',
+                                              ),
+                                              constraints: BoxConstraints(
+                                                minHeight: context
+                                                    .cozyColors
+                                                    .wellness
+                                                    .touch,
+                                              ),
+                                              padding: EdgeInsets.all(
+                                                context
+                                                    .cozyColors
+                                                    .wellness
+                                                    .contentGap,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      context
+                                                          .cozyColors
+                                                          .wellness
+                                                          .tileRadius,
+                                                    ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.grid_view_rounded,
+                                                    size: context
                                                         .cozyColors
                                                         .wellness
-                                                        .tileRadius,
+                                                        .actionIcon,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onPrimary,
                                                   ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.grid_view_rounded,
-                                                  size: context
-                                                      .cozyColors
-                                                      .wellness
-                                                      .actionIcon,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.onPrimary,
-                                                ),
-                                                SizedBox(
-                                                  width: context
-                                                      .cozyColors
-                                                      .wellness
-                                                      .small,
-                                                ),
-                                                Text(
-                                                  'Actions',
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .labelLarge
-                                                      ?.copyWith(
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).colorScheme.onPrimary,
-                                                      ),
-                                                ),
-                                              ],
+                                                  SizedBox(
+                                                    width: context
+                                                        .cozyColors
+                                                        .wellness
+                                                        .small,
+                                                  ),
+                                                  Text(
+                                                    'Actions',
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .labelLarge
+                                                        ?.copyWith(
+                                                          color:
+                                                              Theme.of(context)
+                                                                  .colorScheme
+                                                                  .onPrimary,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
                               ),
                             ),

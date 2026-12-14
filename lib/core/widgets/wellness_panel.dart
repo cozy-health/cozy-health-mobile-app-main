@@ -3,6 +3,28 @@ import 'package:flutter/material.dart';
 import '../theme/cozy_colors.dart';
 import 'app_pressable.dart';
 
+/// Allows scrollable wellness pages to paint behind the floating iPhone tabs.
+/// These pages reserve the bottom inset in their scroll content instead.
+class WellnessFloatingNavigation extends InheritedWidget {
+  const WellnessFloatingNavigation({
+    super.key,
+    required this.enabled,
+    required super.child,
+  });
+
+  final bool enabled;
+
+  static bool overlapsContent(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<WellnessFloatingNavigation>()
+          ?.enabled ??
+      false;
+
+  @override
+  bool updateShouldNotify(WellnessFloatingNavigation oldWidget) =>
+      enabled != oldWidget.enabled;
+}
+
 /// Keep brand fills while using readable ink for small text and state glyphs.
 Color wellnessAccentInk(BuildContext context, {Color? background}) {
   final c = Theme.of(context).colorScheme;

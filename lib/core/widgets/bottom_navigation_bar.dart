@@ -18,6 +18,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
   final Widget? railHeader;
   final bool native;
   final bool top;
+  final Widget? dockAction;
 
   const CustomBottomNavigationBar({
     super.key,
@@ -29,6 +30,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
     this.railHeader,
     this.native = false,
     this.top = false,
+    this.dockAction,
   });
 
   static Future<String?> nativeTabDevice() async {
@@ -97,6 +99,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         onSelect: widget.onTap,
         providerTourKey: widget.providerTourKey,
         top: widget.top,
+        dockAction: widget.dockAction,
       );
     }
     final assets = [
@@ -311,6 +314,7 @@ class _NativeTabBar extends StatefulWidget {
     required this.onSelect,
     required this.providerTourKey,
     required this.top,
+    required this.dockAction,
   });
 
   final List<int> destinations;
@@ -318,6 +322,7 @@ class _NativeTabBar extends StatefulWidget {
   final void Function(int) onSelect;
   final GlobalKey? providerTourKey;
   final bool top;
+  final Widget? dockAction;
 
   @override
   State<_NativeTabBar> createState() => _NativeTabBarState();
@@ -381,47 +386,57 @@ class _NativeTabBarState extends State<_NativeTabBar> {
   Widget build(BuildContext context) => SafeArea(
     top: widget.top,
     bottom: !widget.top,
-    minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    minimum: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
     child: Center(
       heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: SizedBox(
-          height: 60,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              UiKitView(
-                viewType: 'cozy_health/native_tabs',
-                onPlatformViewCreated: _connect,
-                layoutDirection: Directionality.of(context),
-                creationParams: _configuration,
-                creationParamsCodec: const StandardMessageCodec(),
-              ),
-              if (widget.providerTourKey != null &&
-                  widget.destinations.contains(2))
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width =
-                        constraints.maxWidth / widget.destinations.length;
-                    final index = widget.destinations.indexOf(2);
-                    return Stack(
-                      children: [
-                        PositionedDirectional(
-                          start: width * index,
-                          width: width,
-                          top: 0,
-                          bottom: 0,
-                          child: IgnorePointer(
-                            child: SizedBox(key: widget.providerTourKey),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 60,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    UiKitView(
+                      viewType: 'cozy_health/native_tabs',
+                      onPlatformViewCreated: _connect,
+                      layoutDirection: Directionality.of(context),
+                      creationParams: _configuration,
+                      creationParamsCodec: const StandardMessageCodec(),
+                    ),
+                    if (widget.providerTourKey != null &&
+                        widget.destinations.contains(2))
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width =
+                              constraints.maxWidth / widget.destinations.length;
+                          final index = widget.destinations.indexOf(2);
+                          return Stack(
+                            children: [
+                              PositionedDirectional(
+                                start: width * index,
+                                width: width,
+                                top: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  child: SizedBox(key: widget.providerTourKey),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                  ],
                 ),
+              ),
+            ),
+            if (widget.dockAction case final action?) ...[
+              const SizedBox(width: 8),
+              action,
             ],
-          ),
+          ],
         ),
       ),
     ),
