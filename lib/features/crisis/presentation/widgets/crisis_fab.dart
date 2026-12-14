@@ -6,63 +6,59 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 
-class CrisisFab extends StatefulWidget {
+void showQuickCalm(BuildContext context) {
+  AppHaptics.medium();
+  final router = GoRouter.of(context);
+  showWellnessSheet<void>(
+    context: context,
+    builder: (sheetContext) {
+      void open(String route) {
+        Navigator.of(sheetContext).pop();
+        router.push(route);
+      }
+
+      return WellnessSheet(
+        title: 'I need a moment.',
+        children: [
+          WellnessSheetOption(
+            icon: Icons.air_rounded,
+            label: 'Breathe',
+            onPressed: () => open(AppRouter.breathing),
+          ),
+          WellnessSheetOption(
+            icon: Icons.spa_outlined,
+            label: 'Ground',
+            onPressed: () => open(AppRouter.grounding),
+          ),
+          WellnessSheetOption(
+            icon: Icons.phone_outlined,
+            label: 'Contact next of kin',
+            onPressed: () => open(AppRouter.crisisContact),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class CrisisFab extends StatelessWidget {
   const CrisisFab({super.key});
 
   @override
-  State<CrisisFab> createState() => _CrisisFabState();
-}
-
-class _CrisisFabState extends State<CrisisFab> {
-  void _showQuickCalm() {
-    AppHaptics.medium();
-    final router = GoRouter.of(context);
-    showWellnessSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        void open(String route) {
-          Navigator.of(sheetContext).pop();
-          router.push(route);
-        }
-
-        return WellnessSheet(
-          title: 'I need a moment.',
-          children: [
-            WellnessSheetOption(
-              icon: Icons.air_rounded,
-              label: 'Breathe',
-              onPressed: () => open(AppRouter.breathing),
-            ),
-            WellnessSheetOption(
-              icon: Icons.spa_outlined,
-              label: 'Ground',
-              onPressed: () => open(AppRouter.grounding),
-            ),
-            WellnessSheetOption(
-              icon: Icons.phone_outlined,
-              label: 'Contact next of kin',
-              onPressed: () => open(AppRouter.crisisContact),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
+    void openQuickCalm() => showQuickCalm(context);
     return Semantics(
       button: true,
       label: 'Contact next of kin',
       hint: 'Tap to contact your next of kin',
       onTap: () => context.push(AppRouter.crisisContact),
-      onLongPress: _showQuickCalm,
+      onLongPress: openQuickCalm,
       child: ExcludeSemantics(
         child: Tooltip(
           message: 'Contact next of kin',
           triggerMode: TooltipTriggerMode.manual,
           child: GestureDetector(
-            onLongPress: _showQuickCalm,
+            onLongPress: openQuickCalm,
             child: FloatingActionButton(
               heroTag: 'crisis-support',
               elevation: 2,

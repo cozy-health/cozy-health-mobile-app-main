@@ -52,13 +52,115 @@ import UserNotifications
       }
       */
     }
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let didLaunch = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    #if DEBUG && targetEnvironment(simulator)
+    if #available(iOS 26.0, *),
+       UIDevice.current.userInterfaceIdiom == .phone,
+       ProcessInfo.processInfo.arguments.contains("--cozy-home-glass-preview"),
+       let flutter = window?.rootViewController as? FlutterViewController {
+      window?.rootViewController = CozyHomeGlassPreviewController(home: flutter)
+    }
+    #endif
+    return didLaunch
   }
 
   deinit {
     if let observer = captureObserver { NotificationCenter.default.removeObserver(observer) }
   }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+@available(iOS 26.0, *)
+private final class CozyHomeGlassPreviewController: UITabBarController, UITabBarControllerDelegate {
+  private let home: FlutterViewController
+  private let previewChannel: FlutterMethodChannel
+
+  init(home: FlutterViewController) {
+    self.home = home
+    previewChannel = FlutterMethodChannel(
+      name: "cozy_health/home_glass_preview", binaryMessenger: home.binaryMessenger)
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("The Home glass preview is created programmatically.")
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    delegate = self
+    tabBarMinimizeBehavior = .never
+    tabBar.tintColor = .systemBlue
+    home.tabBarItem = UITabBarItem(
+      title: "Home", image: UIImage(systemName: "house"),
+      selectedImage: UIImage(systemName: "house.fill"))
+    let tabs = [
+      ("Activity", "chart.bar"), ("Provider", "cross.case"),
+      ("Community", "person.2"), ("Settings", "gearshape"),
+    ].map { title, symbol in
+      let controller = UIViewController()
+      controller.tabBarItem = UITabBarItem(
+        title: title, image: UIImage(systemName: symbol), selectedImage: nil)
+      return controller
+    }
+    viewControllers = [home] + tabs
+
+    let actions = shortcut("Actions", symbol: "square.grid.2x2", command: "actions")
+    let support = shortcut("Contact next of kin", symbol: "heart", command: "contact")
+    support.addGestureRecognizer(
+      UILongPressGestureRecognizer(target: self, action: #selector(openQuickCalm(_:))))
+    support.accessibilityCustomActions = [
+      UIAccessibilityCustomAction(name: "Quick calm") { [weak self] _ in
+        self?.previewChannel.invokeMethod("quickCalm", arguments: nil)
+        return self != nil
+      }
+    ]
+    let shortcuts = UIStackView(arrangedSubviews: [support, actions])
+    shortcuts.spacing = 8
+    shortcuts.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(shortcuts)
+    NSLayoutConstraint.activate([
+      shortcuts.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      shortcuts.bottomAnchor.constraint(equalTo: contentLayoutGuide.bottomAnchor, constant: -8),
+    ])
+
+    previewChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "active" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(self?.selectedViewController === self?.home && self?.home.view.window != nil)
+    }
+  }
+
+  func tabBarController(
+    _ tabBarController: UITabBarController, shouldSelect viewController: UIViewController
+  ) -> Bool {
+    viewController === home
+  }
+
+  private func shortcut(_ label: String, symbol: String, command: String) -> UIButton {
+    var configuration = UIButton.Configuration.glass()
+    configuration.image = UIImage(systemName: symbol)
+    configuration.cornerStyle = .capsule
+    let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
+      self?.previewChannel.invokeMethod(command, arguments: nil)
+    })
+    button.accessibilityLabel = label
+    NSLayoutConstraint.activate([
+      button.widthAnchor.constraint(equalToConstant: 48),
+      button.heightAnchor.constraint(equalToConstant: 48),
+    ])
+    return button
+  }
+
+  @objc private func openQuickCalm(_ gesture: UILongPressGestureRecognizer) {
+    if gesture.state == .began {
+      previewChannel.invokeMethod("quickCalm", arguments: nil)
+    }
+  }
+}
+#endif
 
 private final class CozySymbolFactory: NSObject, FlutterPlatformViewFactory {
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
