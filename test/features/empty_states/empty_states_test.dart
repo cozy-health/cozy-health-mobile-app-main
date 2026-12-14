@@ -376,7 +376,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('free notes'), findsNothing);
       expect(find.text('🎤 Voice note'), findsOneWidget);
-      await tester.tap(find.byTooltip('New journal entry'));
+      await tester.tap(find.text('New entry'));
       await tester.pumpAndSettle();
       expect(find.text('Write freely'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
