@@ -31,9 +31,14 @@ double wellnessFloatingClearance(BuildContext context) {
   );
   text.dispose();
   return math.max(
-    w.floatingClearance,
-    w.floatingInset + w.floatingSize + w.floatingGap + actionHeight + w.small,
-  );
+        w.floatingClearance,
+        w.floatingInset +
+            w.floatingSize +
+            w.floatingGap +
+            actionHeight +
+            w.small,
+      ) +
+      MediaQuery.paddingOf(context).bottom;
 }
 
 /// Shared surfaces for the approved Home, Activity and care layouts.
@@ -48,7 +53,8 @@ class WellnessPanel extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(w.gap),
       decoration: BoxDecoration(
-        color: tinted ? w.accentPanel(c)
+        color: tinted
+            ? w.accentPanel(c)
             : Color.alphaBlend(c.onSurface.withValues(alpha: .03), c.surface),
         borderRadius: BorderRadius.circular(w.radius),
         border: MediaQuery.highContrastOf(context)

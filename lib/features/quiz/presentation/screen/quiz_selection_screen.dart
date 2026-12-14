@@ -6,6 +6,7 @@ import '../../../../core/models/quiz_attempt.dart';
 import '../../data/quiz_repository.dart';
 import '../../domain/clinical_assessment.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 
 class QuizSelectionScreen extends StatefulWidget {
   const QuizSelectionScreen({
@@ -45,12 +46,15 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
         IconButton(
           tooltip: 'Shared with me',
           onPressed: () => context.push('/quiz-shared'),
-          icon: const Icon(Icons.inbox_outlined),
+          icon: const CozyToolbarSymbol(
+            name: 'tray',
+            fallback: Icons.inbox_outlined,
+          ),
         ),
         IconButton(
           tooltip: 'Results history',
           onPressed: () => context.push(AppRouter.quizHistory),
-          icon: const Icon(Icons.history),
+          icon: const CozyToolbarSymbol(name: 'clock', fallback: Icons.history),
         ),
       ],
     ),

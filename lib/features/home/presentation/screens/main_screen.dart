@@ -28,6 +28,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
+  String? _nativeTabDevice;
 
   final _tourTargets = FeatureTourTargets();
   late final List<Widget> _screens = [
@@ -42,12 +43,33 @@ class _MainScreenState extends State<MainScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadNativeTabs();
+  }
+
+  Future<void> _loadNativeTabs() async {
+    final device = await CustomBottomNavigationBar.nativeTabDevice();
+    if (mounted && device != null) setState(() => _nativeTabDevice = device);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: FeatureFlagsService.instance,
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
-          final rail = CozyDuoLayout.sideControls(context, box.biggest);
+          final rail =
+              _nativeTabDevice != 'pad' &&
+              CozyDuoLayout.sideControls(context, box.biggest);
+          final nativeTabs =
+              _nativeTabDevice != null &&
+              !rail &&
+              !MediaQuery.highContrastOf(context) &&
+              MediaQuery.textScalerOf(context).scale(12) <= 17;
+          final topTabs =
+              nativeTabs && _nativeTabDevice == 'pad' && box.maxWidth >= 760;
+          final floatingBottomTabs = nativeTabs && !topTabs;
           final showShortcuts =
               _currentIndex != 2 &&
               MediaQuery.viewInsetsOf(context).bottom == 0;
@@ -57,8 +79,17 @@ class _MainScreenState extends State<MainScreen> {
             providerTourKey: _tourTargets.provider,
             currentIndex: _currentIndex,
             onTap: _selectTab,
+            native: nativeTabs,
+            top: topTabs,
           );
           return Scaffold(
+            extendBody: floatingBottomTabs,
+            appBar: topTabs
+                ? PreferredSize(
+                    preferredSize: const Size.fromHeight(68),
+                    child: navigation,
+                  )
+                : null,
             body: Row(
               textDirection: TextDirection.ltr,
               children: [
@@ -98,7 +129,12 @@ class _MainScreenState extends State<MainScreen> {
                           if (!rail && showShortcuts) ...[
                             Positioned(
                               right: context.cozyColors.wellness.floatingInset,
-                              bottom: context.cozyColors.wellness.floatingInset,
+                              bottom:
+                                  context.cozyColors.wellness.floatingInset +
+                                  (floatingBottomTabs
+                                      ? 68 +
+                                            MediaQuery.paddingOf(context).bottom
+                                      : 0),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -111,8 +147,7 @@ class _MainScreenState extends State<MainScreen> {
                                   Semantics(
                                     button: true,
                                     label: 'Open quick actions',
-                                    hint:
-                                        'Long press to contact your next of kin',
+                                    hint: 'Includes your next-of-kin shortcut',
                                     onTap: () =>
                                         _showQuickActionsSheet(context),
                                     onLongPress: () =>
@@ -207,7 +242,7 @@ class _MainScreenState extends State<MainScreen> {
                 if (rail) navigation,
               ],
             ),
-            bottomNavigationBar: rail ? null : navigation,
+            bottomNavigationBar: rail || topTabs ? null : navigation,
           );
         },
       ),
@@ -215,7 +250,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _selectTab(int index) {
-    if (index != _currentIndex) AppHaptics.selection();
+    if (index == _currentIndex) return;
+    AppHaptics.selection();
     setState(() {
       _currentIndex = index;
       _visitedTabs.add(index);
@@ -277,15 +313,10 @@ class _MainScreenState extends State<MainScreen> {
       context,
       onMood: () => context.push(AppRouter.moodFeeling),
       onJournal: () => context.push(AppRouter.journal),
-      onProvider: () => setState(() {
-        _currentIndex = 2;
-        _visitedTabs.add(2);
-      }),
+      onProvider: () => _selectTab(2),
       onBreathe: () => context.push(AppRouter.breathing),
       onGround: includeSupport ? () => context.push(AppRouter.grounding) : null,
-      onContact: includeSupport
-          ? () => context.push(AppRouter.crisisContact)
-          : null,
+      onContact: () => context.push(AppRouter.crisisContact),
     );
   }
 }

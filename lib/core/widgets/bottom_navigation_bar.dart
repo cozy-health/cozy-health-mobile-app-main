@@ -16,6 +16,8 @@ class CustomBottomNavigationBar extends StatefulWidget {
   final bool showProvider;
   final bool rail;
   final Widget? railHeader;
+  final bool native;
+  final bool top;
 
   const CustomBottomNavigationBar({
     super.key,
@@ -25,7 +27,22 @@ class CustomBottomNavigationBar extends StatefulWidget {
     this.showProvider = true,
     this.rail = false,
     this.railHeader,
+    this.native = false,
+    this.top = false,
   });
+
+  static Future<String?> nativeTabDevice() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return null;
+    try {
+      return await const MethodChannel(
+        'cozy_health/navigation',
+      ).invokeMethod<String>('supportsNativeTabs');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
 
   @override
   State<CustomBottomNavigationBar> createState() =>
@@ -72,6 +89,16 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       'Settings',
     ];
     final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
+    if (widget.native && !widget.rail) {
+      return _NativeTabBar(
+        key: ValueKey(widget.showProvider),
+        destinations: indices,
+        selected: widget.currentIndex,
+        onSelect: widget.onTap,
+        providerTourKey: widget.providerTourKey,
+        top: widget.top,
+      );
+    }
     final assets = [
       Assets.svg.home,
       Assets.svg.activity,
@@ -117,10 +144,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
 
     final theme = Theme.of(context);
     final surface = navTheme.backgroundColor ?? theme.colorScheme.surface;
-    final useNativeSurface =
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        !MediaQuery.highContrastOf(context);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 6, 12, 8),
@@ -136,22 +159,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
           borderRadius: BorderRadius.circular(28),
           child: Stack(
             children: [
-              if (useNativeSurface)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ExcludeSemantics(
-                      child: UiKitView(
-                        key: ValueKey(theme.brightness),
-                        viewType: 'cozy_health/tab_bar_surface',
-                        layoutDirection: Directionality.of(context),
-                        creationParams: {
-                          'dark': theme.brightness == Brightness.dark,
-                        },
-                        creationParamsCodec: const StandardMessageCodec(),
-                      ),
-                    ),
-                  ),
-                ),
               SizedBox(
                 height:
                     (compactLabels ? 84 : 72) +
@@ -294,4 +301,129 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       ),
     );
   }
+}
+
+class _NativeTabBar extends StatefulWidget {
+  const _NativeTabBar({
+    super.key,
+    required this.destinations,
+    required this.selected,
+    required this.onSelect,
+    required this.providerTourKey,
+    required this.top,
+  });
+
+  final List<int> destinations;
+  final int selected;
+  final void Function(int) onSelect;
+  final GlobalKey? providerTourKey;
+  final bool top;
+
+  @override
+  State<_NativeTabBar> createState() => _NativeTabBarState();
+}
+
+class _NativeTabBarState extends State<_NativeTabBar> {
+  MethodChannel? _channel;
+
+  Map<String, Object> get _configuration => {
+    'destinations': widget.destinations,
+    'selected': widget.selected,
+    'dark': Theme.of(context).brightness == Brightness.dark,
+    'accent': Theme.of(context).colorScheme.primary.toARGB32(),
+  };
+
+  @override
+  void didUpdateWidget(covariant _NativeTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) _updateNativeTabBar();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateNativeTabBar();
+  }
+
+  Future<void> _updateNativeTabBar() async {
+    final channel = _channel;
+    if (channel == null) return;
+    try {
+      await channel.invokeMethod<void>('update', _configuration);
+    } on MissingPluginException {
+      // The embedded view can be disposed before the update is delivered.
+    }
+  }
+
+  void _connect(int id) {
+    if (!mounted) return;
+    _channel?.setMethodCallHandler(null);
+    _channel = MethodChannel('cozy_health/native_tabs/$id');
+    _channel!.setMethodCallHandler((call) async {
+      final destination = call.arguments;
+      if (mounted &&
+          call.method == 'select' &&
+          destination is int &&
+          widget.destinations.contains(destination)) {
+        widget.onSelect(destination);
+      }
+    });
+    _updateNativeTabBar();
+  }
+
+  @override
+  void dispose() {
+    _channel?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: widget.top,
+    bottom: !widget.top,
+    minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: SizedBox(
+          height: 60,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              UiKitView(
+                viewType: 'cozy_health/native_tabs',
+                onPlatformViewCreated: _connect,
+                layoutDirection: Directionality.of(context),
+                creationParams: _configuration,
+                creationParamsCodec: const StandardMessageCodec(),
+              ),
+              if (widget.providerTourKey != null &&
+                  widget.destinations.contains(2))
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width =
+                        constraints.maxWidth / widget.destinations.length;
+                    final index = widget.destinations.indexOf(2);
+                    return Stack(
+                      children: [
+                        PositionedDirectional(
+                          start: width * index,
+                          width: width,
+                          top: 0,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: SizedBox(key: widget.providerTourKey),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -379,6 +379,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
       await tester.pumpAndSettle();
+      expect(find.text('Start a journal entry'), findsNothing);
       await mount(tester, const JournalScreen(), dark: dark, textScale: 2);
       await tester.ensureVisible(compose);
       await tester.tap(compose);

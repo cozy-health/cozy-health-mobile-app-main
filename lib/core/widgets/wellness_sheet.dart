@@ -146,19 +146,21 @@ class WellnessSheet extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: SingleChildScrollView(
-                      controller: controller,
-                      padding: EdgeInsets.all(w.page),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Stack(
+                      children: [
+                        SingleChildScrollView(
+                          controller: controller,
+                          padding: EdgeInsets.all(w.page),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
+                              ConstrainedBox(
+                                constraints: BoxConstraints(minHeight: w.touch),
                                 child: Padding(
-                                  padding: EdgeInsets.only(top: w.small),
+                                  padding: EdgeInsetsDirectional.only(
+                                    top: w.small,
+                                    end: w.touch + w.small,
+                                  ),
                                   child: Text(
                                     title,
                                     style: Theme.of(
@@ -167,28 +169,35 @@ class WellnessSheet extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              Tooltip(
-                                message: 'Close',
-                                excludeFromSemantics: true,
-                                child: AppPressable(
-                                  key: const ValueKey('wellness-sheet-close'),
-                                  label: 'Close $title',
-                                  onPressed: busy
-                                      ? null
-                                      : onClose ?? () => Navigator.pop(context),
-                                  child: SizedBox(
-                                    width: w.touch,
-                                    height: w.touch,
-                                    child: Icon(closeIcon, color: c.onSurface),
-                                  ),
-                                ),
-                              ),
+                              SizedBox(height: w.contentGap),
+                              ...children,
                             ],
                           ),
-                          SizedBox(height: w.contentGap),
-                          ...children,
-                        ],
-                      ),
+                        ),
+                        PositionedDirectional(
+                          top: w.page,
+                          end: w.page,
+                          child: Tooltip(
+                            message: 'Close',
+                            excludeFromSemantics: true,
+                            child: AppPressable(
+                              key: const ValueKey('wellness-sheet-close'),
+                              label: 'Close $title',
+                              onPressed: busy
+                                  ? null
+                                  : onClose ?? () => Navigator.pop(context),
+                              child: Material(
+                                color: c.surface,
+                                shape: const CircleBorder(),
+                                child: SizedBox.square(
+                                  dimension: w.touch,
+                                  child: Icon(closeIcon, color: c.onSurface),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (footer != null)

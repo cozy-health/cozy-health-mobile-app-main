@@ -6,6 +6,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_pressable.dart';
+import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 import '../../data/notification_repository.dart';
 
 /// Home and Community share the same account-scoped inbox and unread state.
@@ -38,12 +39,20 @@ class NotificationBell extends StatelessWidget {
                 height: 30,
                 child: Stack(
                   children: [
-                    SvgPicture.asset(
-                      'assets/svg/home_notification_bell.svg',
-                      width: 30,
-                      height: 30,
-                      excludeFromSemantics: true,
-                    ),
+                    if (Theme.of(context).platform == TargetPlatform.iOS)
+                      const Center(
+                        child: CozyToolbarSymbol(
+                          name: 'bell',
+                          fallback: Icons.notifications_none_rounded,
+                        ),
+                      )
+                    else
+                      SvgPicture.asset(
+                        'assets/svg/home_notification_bell.svg',
+                        width: 30,
+                        height: 30,
+                        excludeFromSemantics: true,
+                      ),
                     if (unread > 0)
                       const Positioned(
                         left: 16,

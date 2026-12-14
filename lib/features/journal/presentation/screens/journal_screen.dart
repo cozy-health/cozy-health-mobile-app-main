@@ -1,4 +1,5 @@
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
+import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -127,7 +128,10 @@ class _JournalScreenState extends State<JournalScreen>
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Filter journal entries',
-            icon: const Icon(Icons.tune),
+            icon: const CozyToolbarSymbol(
+              name: 'slider.horizontal.3',
+              fallback: Icons.tune,
+            ),
             initialValue: _filter,
             itemBuilder: (_) => [
               for (final type in ['All', 'Free', 'Guided', 'Voice'])
@@ -149,12 +153,6 @@ class _JournalScreenState extends State<JournalScreen>
               }
             },
           ),
-          if (side)
-            IconButton(
-              tooltip: 'New journal entry',
-              onPressed: _showEntryTypePicker,
-              icon: const Icon(Icons.edit_square),
-            ),
         ],
       ),
       body: CozyContentWidth(
@@ -248,13 +246,12 @@ class _JournalScreenState extends State<JournalScreen>
                             .toList(),
                       ),
                     ],
-                    if (!side)
-                      WellnessAction(
-                        label: 'New entry',
-                        icon: Icons.add_rounded,
-                        filled: true,
-                        onPressed: _showEntryTypePicker,
-                      ),
+                    WellnessAction(
+                      label: 'New entry',
+                      icon: Icons.edit_outlined,
+                      filled: true,
+                      onPressed: _showEntryTypePicker,
+                    ),
                     SizedBox(height: 32),
                     if (entries.isEmpty)
                       _NoMatches(filter: _filter)

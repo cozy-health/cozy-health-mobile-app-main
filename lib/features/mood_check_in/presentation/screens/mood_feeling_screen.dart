@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
@@ -149,26 +150,47 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
       return;
     }
     _closing = true;
-    final discard = await showDialog<bool>(
+    final discard = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard this entry?'),
-        content: const Text('This check-in will not be saved.'),
-        actions: [
-          TextButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
+      builder: (context) {
+        final platform = Theme.of(context).platform;
+        if (platform == TargetPlatform.iOS) {
+          return CupertinoAlertDialog(
+            title: const Text('Discard this entry?'),
+            content: const Text('This check-in will not be saved.'),
+            actions: [
+              CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep editing'),
+              ),
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Discard'),
+              ),
+            ],
+          );
+        }
+        return AlertDialog(
+          title: const Text('Discard this entry?'),
+          content: const Text('This check-in will not be saved.'),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
             ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Discard'),
+            ),
+          ],
+        );
+      },
     );
     _closing = false;
     if (discard != true || !mounted) return;
