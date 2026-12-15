@@ -272,6 +272,13 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
 
   private func updateMaterial() {
     let reduce = UIAccessibility.isReduceTransparencyEnabled
+    // The native effect already draws a capsule. Let its edge render without
+    // a second clipping mask over the Home dock.
+    let usesSystemCapsule = !reduce
+      && UIDevice.current.userInterfaceIdiom == .phone
+      && bar.selectedItem?.tag == 0
+    material.layer.cornerRadius = usesSystemCapsule ? 0 : 30
+    material.clipsToBounds = !usesSystemCapsule
     if reducedTransparency != reduce {
       reducedTransparency = reduce
       if #available(iOS 26.0, *), !reduce {
