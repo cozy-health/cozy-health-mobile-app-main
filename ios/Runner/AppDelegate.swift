@@ -15,6 +15,11 @@ import UserNotifications
       registrar.register(
         CozyNativeTabsFactory(messenger: registrar.messenger()), withId: "cozy_health/native_tabs")
       registrar.register(CozySymbolFactory(), withId: "cozy_health/system_symbol")
+      if #available(iOS 26.0, *) {
+        registrar.register(
+          CozyGlassShortcutFactory(messenger: registrar.messenger()),
+          withId: "cozy_health/glass_shortcut")
+      }
       let capabilities = FlutterMethodChannel(
         name: "cozy_health/navigation", binaryMessenger: registrar.messenger())
       capabilities.setMethodCallHandler { call, result in
@@ -57,6 +62,68 @@ import UserNotifications
 
   deinit {
     if let observer = captureObserver { NotificationCenter.default.removeObserver(observer) }
+  }
+}
+
+@available(iOS 26.0, *)
+private final class CozyGlassShortcutFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(
+    withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?
+  ) -> FlutterPlatformView {
+    CozyGlassShortcutView(
+      frame: frame, id: viewId, arguments: args as? [String: Any] ?? [:], messenger: messenger)
+  }
+}
+
+@available(iOS 26.0, *)
+private final class CozyGlassShortcutView: NSObject, FlutterPlatformView {
+  private let button: UIButton
+  private let channel: FlutterMethodChannel
+
+  init(frame: CGRect, id: Int64, arguments: [String: Any], messenger: FlutterBinaryMessenger) {
+    let events = FlutterMethodChannel(
+      name: "cozy_health/glass_shortcut/\(id)", binaryMessenger: messenger)
+    channel = events
+    let label = arguments["label"] as? String ?? "Actions"
+    let secondaryLabel = arguments["secondaryLabel"] as? String
+    var configuration = UIButton.Configuration.glass()
+    configuration.image = UIImage(systemName: arguments["symbol"] as? String ?? "square.grid.2x2")
+    configuration.cornerStyle = .capsule
+    button = UIButton(configuration: configuration, primaryAction: UIAction { _ in
+      events.invokeMethod("activate", arguments: nil)
+    })
+    super.init()
+    button.frame = frame
+    button.accessibilityLabel = label
+    button.overrideUserInterfaceStyle = (arguments["dark"] as? Bool ?? false) ? .dark : .light
+    if let secondaryLabel {
+      button.addGestureRecognizer(
+        UILongPressGestureRecognizer(target: self, action: #selector(secondaryAction(_:))))
+      button.accessibilityCustomActions = [
+        UIAccessibilityCustomAction(name: secondaryLabel) { _ in
+          events.invokeMethod("secondary", arguments: nil)
+          return true
+        }
+      ]
+    }
+  }
+
+  func view() -> UIView { button }
+
+  @objc private func secondaryAction(_ gesture: UILongPressGestureRecognizer) {
+    if gesture.state == .began {
+      channel.invokeMethod("secondary", arguments: nil)
+    }
   }
 }
 
