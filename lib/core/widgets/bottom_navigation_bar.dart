@@ -220,7 +220,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
   ) {
     const glass = GlassTokens();
     final theme = Theme.of(context);
-    final ink = theme.colorScheme.onSurface;
+    final brightness = theme.brightness;
     final radius = BorderRadius.circular(glass.radius);
     return SafeArea(
       top: false,
@@ -246,7 +246,13 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                   borderRadius: radius,
                   border: Border.all(color: glass.rim(theme.brightness)),
                 ),
-                color: glass.tint(theme.brightness),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [glass.tintTop(brightness), glass.tint(brightness)],
+                  ),
+                ),
                 child: LayoutBuilder(
                   builder: (context, box) {
                     final itemWidth = box.maxWidth / labels.length;
@@ -269,9 +275,11 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                             child: IgnorePointer(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: glass.lens(ink),
+                                  color: glass.lens(
+                                    glass.labelInk(brightness, selected: true),
+                                  ),
                                   borderRadius: BorderRadius.circular(
-                                    glass.lensHeight / 2,
+                                    glass.lensRadius,
                                   ),
                                 ),
                               ),
@@ -287,13 +295,27 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                                   indices[i],
                                   labels[i],
                                   assets[i],
-                                  glassInk: ink,
+                                  glassInk: glass.labelInk(
+                                    brightness,
+                                    selected: selected == i,
+                                  ),
                                   icon: indices[i] == 2
                                       ? Icons.medical_services_outlined
                                       : null,
                                 ),
                               ),
                           ],
+                        ),
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: glass.highlightHeight,
+                          child: IgnorePointer(
+                            child: ColoredBox(
+                              color: glass.highlight(brightness),
+                            ),
+                          ),
                         ),
                       ],
                     );

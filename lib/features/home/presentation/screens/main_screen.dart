@@ -80,6 +80,14 @@ class _MainScreenState extends State<MainScreen> {
           final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
           final extendBody = floatingBottomTabs || flutterGlass;
           const glass = GlassTokens();
+          final canvas = context.cozyColors.wellness.canvas(
+            Theme.of(context).brightness,
+            MediaQuery.highContrastOf(context),
+          );
+          final glassFadeHeight =
+              glass.height +
+              glass.margins.bottom +
+              MediaQuery.viewPaddingOf(context).bottom;
           final flutterBarClearance = flutterGlass
               ? glass.height +
                     glass.margins.vertical +
@@ -120,6 +128,7 @@ class _MainScreenState extends State<MainScreen> {
                 : null,
           );
           return Scaffold(
+            backgroundColor: canvas,
             extendBody: extendBody,
             appBar: topTabs
                 ? PreferredSize(
@@ -166,6 +175,36 @@ class _MainScreenState extends State<MainScreen> {
                               ),
                             ),
                           ),
+                          if (flutterGlass && !keyboardOpen)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: glassFadeHeight,
+                              child: IgnorePointer(
+                                key: const ValueKey(
+                                  'flutter-glass-bottom-fade',
+                                ),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        canvas.withValues(alpha: 0),
+                                        canvas,
+                                        canvas,
+                                      ],
+                                      stops: [
+                                        0,
+                                        glass.height / glassFadeHeight,
+                                        1,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (floatingBottomTabs && !glassHome)
                             Positioned(
                               left: 0,

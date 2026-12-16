@@ -27,6 +27,40 @@ void main() {
   );
   tearDownAll(resetLocalTestFonts);
 
+  test('Glass label contrast clears both backdrop extremes', () {
+    double ratio(Color first, Color second) {
+      final a = first.computeLuminance();
+      final b = second.computeLuminance();
+      return a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+    }
+
+    expect(glass.lensInset, greaterThanOrEqualTo(4));
+    expect(glass.lensRadius, glass.radius - glass.lensInset);
+    expect((glass.height - glass.lensHeight) / 2, greaterThanOrEqualTo(4));
+    for (final brightness in Brightness.values) {
+      for (final backdrop in [Colors.black, Colors.white]) {
+        for (final selected in [false, true]) {
+          final ink = glass.labelInk(brightness, selected: selected);
+          final ratios = [glass.tintTop(brightness), glass.tint(brightness)]
+              .map((tint) {
+                final surface = Color.alphaBlend(tint, backdrop);
+                return ratio(
+                  ink,
+                  selected
+                      ? Color.alphaBlend(glass.lens(ink), surface)
+                      : surface,
+                );
+              });
+          final minimum = ratios.reduce((a, b) => a < b ? a : b);
+          debugPrint(
+            '$brightness backdrop ${backdrop.toARGB32()} selected=$selected: ${minimum.toStringAsFixed(2)}',
+          );
+          expect(minimum, greaterThanOrEqualTo(4.5));
+        }
+      }
+    }
+  });
+
   ThemeData withLabelFont(String family) {
     final theme = AppTheme.light;
     return theme.copyWith(

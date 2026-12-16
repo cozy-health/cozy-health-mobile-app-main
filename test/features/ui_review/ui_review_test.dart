@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:cozy_health/utils/screen_util.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -520,6 +522,40 @@ void main() {
     }
   }
 
+  for (final dark in [false, true]) {
+    testWidgets('Main shell paints the top safe inset on dark=$dark', (
+      tester,
+    ) async {
+      final settings = await LocalDbService().settingsBox();
+      await tester.runAsync(() => settings.put('has_seen_tour', true));
+      tester.view.padding = const FakeViewPadding(top: 32);
+      tester.view.viewPadding = const FakeViewPadding(top: 32);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await mount(tester, const MainScreen(), dark: dark);
+      final canvas = tester
+          .element(find.byType(MainScreen))
+          .cozyColors
+          .wellness
+          .canvas(dark ? Brightness.dark : Brightness.light, false);
+      final pixel = await tester.runAsync(() async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(surfaceCaptureKey),
+        );
+        final image = await boundary.toImage();
+        try {
+          final data = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          return data.getUint32((image.width * 8 + 8) * 4);
+        } finally {
+          image.dispose();
+        }
+      });
+      expect(pixel, ((canvas.toARGB32() & 0xFFFFFF) << 8) | 0xFF);
+    });
+  }
+
   testWidgets(
     'Flutter glass clears each tab and keeps the Provider composer steady',
     (tester) async {
@@ -553,6 +589,12 @@ void main() {
       final input = find.byKey(const ValueKey('provider-message-input'));
       final lens = find.byKey(const ValueKey('cozy-glass-selection-lens'));
       expect(glassBar, findsOneWidget);
+      final fade = find.byKey(const ValueKey('flutter-glass-bottom-fade'));
+      expect(tester.widget<IgnorePointer>(fade).ignoring, isTrue);
+      expect(
+        tester.getSize(fade).height,
+        GlassTokens().height + GlassTokens().margins.bottom + 24,
+      );
       expect(
         find.descendant(of: navigation, matching: find.byType(BackdropFilter)),
         findsOneWidget,
