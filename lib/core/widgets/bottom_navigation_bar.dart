@@ -1,9 +1,12 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_colors.dart';
 import '../theme/cozy_colors.dart';
+import '../theme/glass_tokens.dart';
 import '../utils/motion.dart';
 import 'app_pressable.dart';
 import '../theme/app_text_styles.dart';
@@ -46,6 +49,62 @@ class CustomBottomNavigationBar extends StatefulWidget {
     }
   }
 
+  static List<String> _labels(bool showProvider) => [
+    'Home',
+    'Activity',
+    if (showProvider) 'Provider',
+    'Community',
+    'Settings',
+  ];
+
+  static TextStyle _glassLabelStyle(BuildContext context) {
+    const glass = GlassTokens();
+    final base = Theme.of(context).textTheme.bodyMedium ?? AppTextStyles.body2;
+    return base.copyWith(
+      fontSize: glass.labelSize,
+      fontWeight: MediaQuery.boldTextOf(context)
+          ? FontWeight.bold
+          : FontWeight.w600,
+    );
+  }
+
+  static bool canUseGlass(
+    BuildContext context,
+    double width, {
+    bool showProvider = true,
+  }) {
+    const glass = GlassTokens();
+    final scaler = MediaQuery.textScalerOf(context);
+    if (!GlassTokens.enabled ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS) ||
+        kIsWeb ||
+        MediaQuery.highContrastOf(context) ||
+        scaler.scale(glass.labelSize) > glass.maximumScaledLabelSize) {
+      return false;
+    }
+    final labels = _labels(showProvider);
+    final safePadding = MediaQuery.viewPaddingOf(context);
+    final itemWidth =
+        (width - safePadding.horizontal - glass.margins.horizontal) /
+        labels.length;
+    if (itemWidth < glass.minimumTabWidth) return false;
+
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    );
+    final style = _glassLabelStyle(context);
+    final fits = labels.every((label) {
+      painter.text = TextSpan(text: label, style: style);
+      painter.layout(maxWidth: itemWidth - 2 * glass.labelInset);
+      return !painter.didExceedMaxLines;
+    });
+    painter.dispose();
+    return fits;
+  }
+
   @override
   State<CustomBottomNavigationBar> createState() =>
       _CustomBottomNavigationBarState();
@@ -83,13 +142,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     final dividerColor = Theme.of(context).dividerTheme.color;
     final compactLabels = MediaQuery.textScalerOf(context).scale(11) <= 13.2;
 
-    final labels = [
-      'Home',
-      'Activity',
-      if (widget.showProvider) 'Provider',
-      'Community',
-      'Settings',
-    ];
+    final labels = CustomBottomNavigationBar._labels(widget.showProvider);
     final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
     if (widget.native && !widget.rail) {
       return _NativeTabBar(
@@ -145,7 +198,125 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       );
     }
 
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (CustomBottomNavigationBar.canUseGlass(
+          context,
+          box.maxWidth,
+          showProvider: widget.showProvider,
+        )) {
+          return _buildGlassBar(context, labels, indices, assets);
+        }
+        return _buildOpaqueBar(context, labels, indices, assets, compactLabels);
+      },
+    );
+  }
+
+  Widget _buildGlassBar(
+    BuildContext context,
+    List<String> labels,
+    List<int> indices,
+    List<String> assets,
+  ) {
+    const glass = GlassTokens();
     final theme = Theme.of(context);
+    final ink = theme.colorScheme.onSurface;
+    final radius = BorderRadius.circular(glass.radius);
+    return SafeArea(
+      top: false,
+      maintainBottomViewPadding: true,
+      child: Padding(
+        padding: glass.margins,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [glass.shadow(theme.brightness)],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: glass.blurSigma,
+                sigmaY: glass.blurSigma,
+              ),
+              child: Container(
+                key: const ValueKey('cozy-glass-navigation'),
+                height: glass.height,
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: glass.rim(theme.brightness)),
+                ),
+                color: glass.tint(theme.brightness),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final itemWidth = box.maxWidth / labels.length;
+                    final selected = indices.indexOf(widget.currentIndex);
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (selected >= 0)
+                          AnimatedPositionedDirectional(
+                            key: const ValueKey('cozy-glass-selection-lens'),
+                            duration: motionDuration(
+                              context,
+                              glass.lensDuration,
+                            ),
+                            curve: Curves.easeOutCubic,
+                            start: selected * itemWidth + glass.lensInset,
+                            top: (glass.height - glass.lensHeight) / 2,
+                            width: itemWidth - 2 * glass.lensInset,
+                            height: glass.lensHeight,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: glass.lens(ink),
+                                  borderRadius: BorderRadius.circular(
+                                    glass.lensHeight / 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < labels.length; i++)
+                              Expanded(
+                                child: _buildNavItem(
+                                  context,
+                                  indices[i],
+                                  labels[i],
+                                  assets[i],
+                                  glassInk: ink,
+                                  icon: indices[i] == 2
+                                      ? Icons.medical_services_outlined
+                                      : null,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOpaqueBar(
+    BuildContext context,
+    List<String> labels,
+    List<int> indices,
+    List<String> assets,
+    bool compactLabels,
+  ) {
+    final theme = Theme.of(context);
+    final navTheme = theme.bottomNavigationBarTheme;
+    final dividerColor = theme.dividerTheme.color;
     final surface = navTheme.backgroundColor ?? theme.colorScheme.surface;
     return SafeArea(
       top: false,
@@ -235,6 +406,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     String label,
     String assetPath, {
     IconData? icon,
+    Color? glassInk,
   }) {
     final isSelected = widget.currentIndex == index;
     final navTheme = Theme.of(context).bottomNavigationBarTheme;
@@ -246,6 +418,13 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     );
     final unselectedColor =
         navTheme.unselectedItemColor ?? Theme.of(context).colorScheme.onSurface;
+    final ink = glassInk ?? (isSelected ? selectedColor : unselectedColor);
+    final labelStyle = glassInk == null
+        ? AppTextStyles.body2.copyWith(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+          )
+        : CustomBottomNavigationBar._glassLabelStyle(context);
 
     return AppPressable(
       key: index == 2 ? widget.providerTourKey : null,
@@ -253,6 +432,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       label: label,
       onPressed: () => widget.onTap(index),
       child: Container(
+        alignment: glassInk == null ? null : Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -265,35 +445,26 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
               width: 42,
               height: 30,
               decoration: BoxDecoration(
-                color: isSelected ? selectedColor.withValues(alpha: .12) : null,
+                color: isSelected && glassInk == null
+                    ? selectedColor.withValues(alpha: .12)
+                    : null,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Center(
                 child: icon != null
-                    ? Icon(
-                        icon,
-                        size: 24,
-                        color: isSelected ? selectedColor : unselectedColor,
-                      )
+                    ? Icon(icon, size: 24, color: ink)
                     : SvgPicture.asset(
                         assetPath,
                         width: 24,
                         height: 24,
-                        colorFilter: ColorFilter.mode(
-                          isSelected ? selectedColor : unselectedColor,
-                          BlendMode.srcIn,
-                        ),
+                        colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
                       ),
               ),
             ),
             const SizedBox(height: 3),
             Text(
               label,
-              style: AppTextStyles.body2.copyWith(
-                color: isSelected ? selectedColor : unselectedColor,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
+              style: labelStyle.copyWith(color: ink),
               textAlign: TextAlign.center,
               maxLines: MediaQuery.textScalerOf(context).scale(11) <= 13.2
                   ? 2

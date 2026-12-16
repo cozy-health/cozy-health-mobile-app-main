@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cozy_health/utils/screen_util.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,6 +24,9 @@ import 'package:cozy_health/core/services/local_db_service.dart';
 import 'package:cozy_health/core/storage/encrypted_hive.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
+import 'package:cozy_health/core/theme/glass_tokens.dart';
+import 'package:cozy_health/core/widgets/app_pressable.dart';
+import 'package:cozy_health/features/content/presentation/widgets/recommended_article_grid.dart';
 import 'package:cozy_health/core/widgets/mood_category_grid.dart';
 import 'package:cozy_health/core/theme/cozy_colors.dart';
 import 'package:cozy_health/features/home/presentation/widgets/home_design_widgets.dart';
@@ -515,6 +519,283 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'Flutter glass clears each tab and keeps the Provider composer steady',
+    (tester) async {
+      final settings = await LocalDbService().settingsBox();
+      await tester.runAsync(() async {
+        await settings.put('has_seen_tour', true);
+        await settings.put('provider_conversations_v1', {
+          'threads': [
+            {'id': 1, 'name': 'Dr. Avery'},
+          ],
+          'messages': {'1': <Map<String, dynamic>>[]},
+        });
+      });
+      addTearDown(() => settings.delete('provider_conversations_v1'));
+      tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+      tester.view.padding = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.resetViewPadding);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+      await mount(
+        tester,
+        const MainScreen(),
+        dark: false,
+        // Leave room for the test engine's wider fallback font.
+        size: const Size(580, 780),
+        textScale: 1,
+      );
+
+      final navigation = find.byType(CustomBottomNavigationBar);
+      final glassBar = find.byKey(const ValueKey('cozy-glass-navigation'));
+      final input = find.byKey(const ValueKey('provider-message-input'));
+      final lens = find.byKey(const ValueKey('cozy-glass-selection-lens'));
+      expect(glassBar, findsOneWidget);
+      expect(
+        find.descendant(of: navigation, matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(navigation).height,
+        GlassTokens().height + GlassTokens().margins.vertical + 24,
+      );
+      expect(
+        tester.widget<AnimatedPositionedDirectional>(lens).duration,
+        Duration.zero,
+      );
+      final initialLensStart = tester
+          .widget<AnimatedPositionedDirectional>(lens)
+          .start!;
+      final nav = tester.widget<CustomBottomNavigationBar>(navigation);
+      expect(
+        tester.widget<AppPressable>(find.byKey(nav.providerTourKey!)).label,
+        'Provider',
+      );
+
+      Future<void> select(String label) async {
+        await tester.tap(
+          find.descendant(of: navigation, matching: find.text(label)),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: label);
+      }
+
+      final tabScroll = find
+          .descendant(
+            of: find.byKey(const ValueKey('main-tab-content')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      const openingInsets = [
+        1.0,
+        8.0,
+        16.0,
+        24.0,
+        64.0,
+        109.0,
+        110.0,
+        111.0,
+        160.0,
+        240.0,
+        320.0,
+      ];
+      final barRect = tester.getRect(navigation);
+
+      Future<void> setKeyboardInset(double inset) async {
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        tester.view.padding = FakeViewPadding(
+          bottom: inset < 24 ? 24 - inset : 0,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(navigation), barRect, reason: 'inset $inset');
+        expect(
+          glassBar.hitTestable(),
+          inset == 0 ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull, reason: 'inset $inset');
+      }
+
+      Future<void> checkTabKeyboardGeometry(String label) async {
+        final position = tester.state<ScrollableState>(tabScroll).position;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        final origin = tester.getTopLeft(tabScroll);
+        for (final inset in [
+          ...openingInsets,
+          ...openingInsets.reversed.skip(1),
+          0.0,
+        ]) {
+          await setKeyboardInset(inset);
+          expect(
+            tester.getTopLeft(tabScroll),
+            origin,
+            reason: '$label at $inset',
+          );
+          expect(position.pixels, 0, reason: '$label at $inset');
+        }
+      }
+
+      Future<void> checkEnd(Finder target) async {
+        final position = tester.state<ScrollableState>(tabScroll).position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final end = tester.getRect(target);
+        expect(end.top, greaterThanOrEqualTo(0));
+        expect(end.bottom, lessThanOrEqualTo(tester.getTopLeft(navigation).dy));
+        expect(target.hitTestable(), findsOneWidget);
+      }
+
+      await checkEnd(find.text('Small steps. Your pace. Your cozy space.'));
+      await checkTabKeyboardGeometry('Home');
+      await select('Activity');
+      expect(
+        tester.widget<AnimatedPositionedDirectional>(lens).start,
+        greaterThan(initialLensStart),
+      );
+      expect(
+        tester
+            .widget<AppPressable>(find.widgetWithText(AppPressable, 'Activity'))
+            .selected,
+        isTrue,
+      );
+      await checkEnd(
+        find
+            .descendant(
+              of: find.byType(RecommendedArticles),
+              matching: find.byType(Text),
+            )
+            .last,
+      );
+      await checkTabKeyboardGeometry('Activity');
+
+      await select('Provider');
+      final send = find.byKey(const ValueKey('provider-send'));
+      final closedComposerBottom = tester.getBottomLeft(send).dy;
+      expect(
+        closedComposerBottom,
+        lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
+      );
+      await tester.enterText(input, 'A draft to keep');
+      var previousBottom = closedComposerBottom;
+      final openingPositions = <double>[closedComposerBottom];
+      for (final inset in openingInsets) {
+        await setKeyboardInset(inset);
+        final currentBottom = tester.getBottomLeft(send).dy;
+        expect(
+          currentBottom,
+          lessThanOrEqualTo(previousBottom + 0.01),
+          reason: 'Provider at inset $inset',
+        );
+        expect(currentBottom, lessThanOrEqualTo(780 - inset));
+        expect(send.hitTestable(), findsOneWidget);
+        expect(
+          tester.widget<TextField>(input).controller?.text,
+          'A draft to keep',
+        );
+        openingPositions.add(currentBottom);
+        previousBottom = currentBottom;
+      }
+      expect(previousBottom, lessThan(closedComposerBottom));
+      tester.testTextInput.hide();
+      for (final inset in [...openingInsets.reversed.skip(1), 0.0]) {
+        await setKeyboardInset(inset);
+        final currentBottom = tester.getBottomLeft(send).dy;
+        expect(
+          currentBottom,
+          greaterThanOrEqualTo(previousBottom - 0.01),
+          reason: 'Provider while closing at inset $inset',
+        );
+        expect(send.hitTestable(), findsOneWidget);
+        previousBottom = currentBottom;
+      }
+      final restoredComposerBottom = tester.getBottomLeft(send).dy;
+      expect(
+        restoredComposerBottom,
+        lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
+      );
+      expect(restoredComposerBottom, closeTo(closedComposerBottom, 0.01));
+      debugPrint(
+        'Provider Send bottom for insets [0, ${openingInsets.join(', ')}]: '
+        '$openingPositions; restored: $restoredComposerBottom',
+      );
+
+      await select('Community');
+      await checkEnd(
+        find.text(
+          'Share only what feels comfortable. Respect each other’s privacy. Use a post’s options to report a concern.',
+        ),
+      );
+      await checkTabKeyboardGeometry('Community');
+      await select('Settings');
+      await checkEnd(find.text('Log out'));
+      await checkTabKeyboardGeometry('Settings');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      if (bool.fromEnvironment('FLUTTER_GLASS_NAV')) TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'Flutter navigation respects the build switch and opaque fallbacks',
+    (tester) async {
+      Future<void> expectMaterial({
+        double scale = 1,
+        bool contrast = false,
+        double width = 580,
+        required bool glass,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: MediaQuery(
+              data: MediaQueryData(
+                highContrast: contrast,
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: width,
+                  child: CustomBottomNavigationBar(
+                    currentIndex: 0,
+                    onTap: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(BackdropFilter),
+          glass ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('cozy-glass-selection-lens')),
+          glass ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Home').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      await expectMaterial(
+        glass: const bool.hasEnvironment('FLUTTER_GLASS_NAV')
+            ? const bool.fromEnvironment('FLUTTER_GLASS_NAV')
+            : defaultTargetPlatform == TargetPlatform.iOS,
+      );
+      await expectMaterial(glass: false, contrast: true);
+      await expectMaterial(glass: false, scale: 1.5);
+      await expectMaterial(glass: false, width: 280);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   for (final size in [
     const Size(320, 568),

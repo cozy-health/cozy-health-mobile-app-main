@@ -11,6 +11,7 @@ import 'package:cozy_health/features/community/presentation/screens/community_hu
 import 'package:cozy_health/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/theme/glass_tokens.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/quick_actions_sheet.dart';
 import '../../../../core/routing/app_router.dart';
@@ -72,13 +73,23 @@ class _MainScreenState extends State<MainScreen> {
           final topTabs =
               nativeTabs && _nativeTabDevice == 'pad' && box.maxWidth >= 760;
           final floatingBottomTabs = nativeTabs && !topTabs;
+          final flutterGlass =
+              !nativeTabs &&
+              !rail &&
+              CustomBottomNavigationBar.canUseGlass(context, box.maxWidth);
+          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+          final extendBody = floatingBottomTabs || flutterGlass;
+          const glass = GlassTokens();
+          final flutterBarClearance = flutterGlass
+              ? glass.height +
+                    glass.margins.vertical +
+                    MediaQuery.paddingOf(context).bottom
+              : 0.0;
           final glassHome =
               floatingBottomTabs &&
               _nativeTabDevice == 'phone' &&
               _currentIndex == 0;
-          final showShortcuts =
-              _currentIndex != 2 &&
-              MediaQuery.viewInsetsOf(context).bottom == 0;
+          final showShortcuts = _currentIndex != 2 && !keyboardOpen;
           final dockActions =
               floatingBottomTabs && showShortcuts && box.maxWidth >= 370;
           final navigation = CustomBottomNavigationBar(
@@ -109,7 +120,7 @@ class _MainScreenState extends State<MainScreen> {
                 : null,
           );
           return Scaffold(
-            extendBody: floatingBottomTabs,
+            extendBody: extendBody,
             appBar: topTabs
                 ? PreferredSize(
                     preferredSize: const Size.fromHeight(68),
@@ -136,7 +147,7 @@ class _MainScreenState extends State<MainScreen> {
                           SizedBox.expand(
                             key: const ValueKey('main-tab-content'),
                             child: WellnessFloatingNavigation(
-                              enabled: floatingBottomTabs,
+                              enabled: extendBody,
                               child: IndexedStack(
                                 index: _currentIndex,
                                 children: [
@@ -195,7 +206,7 @@ class _MainScreenState extends State<MainScreen> {
                                             MediaQuery.viewPaddingOf(
                                               context,
                                             ).bottom
-                                      : 0),
+                                      : flutterBarClearance),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -335,7 +346,17 @@ class _MainScreenState extends State<MainScreen> {
                 if (rail) navigation,
               ],
             ),
-            bottomNavigationBar: rail || topTabs ? null : navigation,
+            bottomNavigationBar: rail || topTabs
+                ? null
+                : flutterGlass
+                ? Visibility(
+                    visible: !keyboardOpen,
+                    maintainState: true,
+                    maintainAnimation: true,
+                    maintainSize: true,
+                    child: navigation,
+                  )
+                : navigation,
           );
         },
       ),

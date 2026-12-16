@@ -1,0 +1,52 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+
+@immutable
+class GlassTokens {
+  const GlassTokens();
+
+  static const _hasOverride = bool.hasEnvironment('FLUTTER_GLASS_NAV');
+  static const _override = bool.fromEnvironment('FLUTTER_GLASS_NAV');
+  static const _androidDefault = false;
+
+  static bool get enabled {
+    if (_hasOverride) return _override;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => true,
+      TargetPlatform.android => _androidDefault,
+      _ => false,
+    };
+  }
+
+  double get blurSigma => 18;
+  double get height => 72;
+  double get radius => 30;
+  EdgeInsets get margins => const EdgeInsets.fromLTRB(12, 6, 12, 8);
+  double get lensHeight => 54;
+  double get lensInset => 4;
+  double get labelInset => 2;
+  double get minimumTabWidth => 48;
+  double get labelSize => 11;
+  double get maximumScaledLabelSize => 13.2;
+  Duration get lensDuration => const Duration(milliseconds: 200);
+
+  Color tint(Brightness brightness) => brightness == Brightness.dark
+      ? AppColors.navBarDark.withValues(alpha: .86)
+      : AppColors.navBarLight.withValues(alpha: .84);
+
+  Color rim(Brightness brightness) => brightness == Brightness.dark
+      ? AppColors.white.withValues(alpha: .26)
+      : AppColors.black.withValues(alpha: .16);
+
+  Color lens(Color ink) => ink.withValues(alpha: .12);
+
+  BoxShadow shadow(Brightness brightness) => BoxShadow(
+    color: AppColors.black.withValues(
+      alpha: brightness == Brightness.dark ? .28 : .12,
+    ),
+    blurRadius: 18,
+    offset: const Offset(0, 4),
+  );
+}

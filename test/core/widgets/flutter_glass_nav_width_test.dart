@@ -1,0 +1,173 @@
+import 'package:cozy_health/core/theme/app_theme.dart';
+import 'package:cozy_health/core/theme/glass_tokens.dart';
+import 'package:cozy_health/core/widgets/bottom_navigation_bar.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/local_fonts.dart';
+
+void main() {
+  const labels = ['Home', 'Activity', 'Provider', 'Community', 'Settings'];
+  const glass = GlassTokens();
+  const platforms = TargetPlatformVariant({
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  });
+
+  bool getExpectedGlass() => const bool.hasEnvironment('FLUTTER_GLASS_NAV')
+      ? const bool.fromEnvironment('FLUTTER_GLASS_NAV')
+      : defaultTargetPlatform == TargetPlatform.iOS;
+
+  setUpAll(
+    () => installLocalTestFonts(
+      visualFontPath: 'test/golden_assets/Outfit.ttf',
+      useRealFonts: true,
+    ),
+  );
+  tearDownAll(resetLocalTestFonts);
+
+  ThemeData withLabelFont(String family) {
+    final theme = AppTheme.light;
+    return theme.copyWith(
+      textTheme: theme.textTheme.copyWith(
+        bodyMedium: theme.textTheme.bodyMedium!.copyWith(fontFamily: family),
+      ),
+    );
+  }
+
+  Map<String, double> measure(
+    ThemeData theme, {
+    double maxWidth = double.infinity,
+  }) {
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    );
+    final style = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: glass.labelSize,
+      fontWeight: FontWeight.w600,
+    );
+    final widths = <String, double>{};
+    for (final label in labels) {
+      painter.text = TextSpan(text: label, style: style);
+      painter.layout(maxWidth: maxWidth);
+      widths[label] = painter.didExceedMaxLines
+          ? double.infinity
+          : painter.width;
+    }
+    painter.dispose();
+    return widths;
+  }
+
+  double labelBudget(double width) =>
+      (width - glass.margins.horizontal) / labels.length - 2 * glass.labelInset;
+
+  Future<void> mount(
+    WidgetTester tester,
+    ThemeData theme,
+    double width, {
+    double textScale = 1,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: width,
+              child: CustomBottomNavigationBar(currentIndex: 0, onTap: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  for (final width in [360.0, 390.0, 412.0, 430.0]) {
+    testWidgets(
+      'Outfit renders the expected bar at ${width.toInt()} logical pixels',
+      (tester) async {
+        final theme = withLabelFont('Outfit');
+        await mount(tester, theme, width);
+        expect(
+          find.byType(BackdropFilter),
+          getExpectedGlass() ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+      variant: platforms,
+    );
+  }
+
+  testWidgets('Outfit at 360 and 1.3x text uses the opaque bar', (
+    tester,
+  ) async {
+    await mount(tester, withLabelFont('Outfit'), 360, textScale: 1.3);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.text('Home').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: platforms);
+
+  testWidgets('Outfit fit boundary and 430-pixel Ahem comparison', (
+    tester,
+  ) async {
+    final outfit = withLabelFont('Outfit');
+    final ahem = withLabelFont('Ahem');
+    final stock = AppTheme.light;
+    final nav = find.byType(CustomBottomNavigationBar);
+    await mount(tester, ahem, 430);
+    final ahemWidths = measure(Theme.of(tester.element(nav)));
+    expect(find.byType(BackdropFilter), findsNothing);
+    await mount(tester, stock, 430);
+    final stockWidths = measure(Theme.of(tester.element(nav)));
+    expect(find.byType(BackdropFilter), findsNothing);
+
+    await mount(tester, outfit, 430);
+    final context = tester.element(nav);
+    final mountedOutfit = Theme.of(context);
+    debugPrint('Unconstrained Outfit widths: ${measure(mountedOutfit)}');
+    debugPrint(
+      'Outfit at 360 (Infinity means line overflow): '
+      '${measure(mountedOutfit, maxWidth: labelBudget(360))}',
+    );
+    debugPrint(
+      '430 label budget: ${labelBudget(430)}; Ahem: $ahemWidths; stock test theme: $stockWidths',
+    );
+    expect(ahemWidths['Community'], greaterThan(labelBudget(430)));
+    expect(
+      stockWidths,
+      ahemWidths,
+      reason: 'Identify the fallback font in the original fixture.',
+    );
+
+    if (getExpectedGlass()) {
+      bool fits(double width) =>
+          CustomBottomNavigationBar.canUseGlass(context, width);
+      var low = 330.0;
+      var high = 360.0;
+      expect(fits(low), isFalse);
+      expect(fits(high), isTrue);
+      while (high - low > .00001) {
+        final midpoint = (low + high) / 2;
+        if (fits(midpoint)) {
+          high = midpoint;
+        } else {
+          low = midpoint;
+        }
+      }
+      debugPrint(
+        'Outfit constrained threshold: ($low, $high]; label budget ${labelBudget(high)}',
+      );
+      expect(labelBudget(360) - labelBudget(high), greaterThanOrEqualTo(2));
+      await mount(tester, outfit, high.ceilToDouble() - 1);
+      expect(find.byType(BackdropFilter), findsNothing);
+      await mount(tester, outfit, high.ceilToDouble());
+      expect(find.byType(BackdropFilter), findsOneWidget);
+    }
+  }, variant: platforms);
+}
