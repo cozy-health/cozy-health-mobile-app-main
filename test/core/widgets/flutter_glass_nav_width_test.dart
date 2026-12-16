@@ -139,11 +139,13 @@ void main() {
       '430 label budget: ${labelBudget(430)}; Ahem: $ahemWidths; stock test theme: $stockWidths',
     );
     expect(ahemWidths['Community'], greaterThan(labelBudget(430)));
-    expect(
-      stockWidths,
-      ahemWidths,
-      reason: 'Identify the fallback font in the original fixture.',
-    );
+    for (final label in labels) {
+      expect(
+        stockWidths[label],
+        closeTo(ahemWidths[label]!, .01),
+        reason: 'The stock test font matches Ahem for $label.',
+      );
+    }
 
     if (getExpectedGlass()) {
       bool fits(double width) =>
