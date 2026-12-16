@@ -242,10 +242,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
               child: Container(
                 key: const ValueKey('cozy-glass-navigation'),
                 height: glass.height,
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: Border.all(color: glass.rim(theme.brightness)),
-                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -269,18 +265,16 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                             ),
                             curve: Curves.easeOutCubic,
                             start: selected * itemWidth + glass.lensInset,
-                            top: (glass.height - glass.lensHeight) / 2,
+                            top: glass.lensInset,
                             width: itemWidth - 2 * glass.lensInset,
                             height: glass.lensHeight,
                             child: IgnorePointer(
                               child: DecoratedBox(
-                                decoration: BoxDecoration(
+                                decoration: ShapeDecoration(
                                   color: glass.lens(
                                     glass.labelInk(brightness, selected: true),
                                   ),
-                                  borderRadius: BorderRadius.circular(
-                                    glass.lensRadius,
-                                  ),
+                                  shape: const StadiumBorder(),
                                 ),
                               ),
                             ),
@@ -306,14 +300,27 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                               ),
                           ],
                         ),
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: glass.highlightHeight,
+                        Positioned.fill(
                           child: IgnorePointer(
-                            child: ColoredBox(
-                              color: glass.highlight(brightness),
+                            child: ShaderMask(
+                              blendMode: BlendMode.srcIn,
+                              shaderCallback: (bounds) => LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  glass.highlight(brightness),
+                                  glass.rim(brightness),
+                                ],
+                              ).createShader(bounds),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: radius,
+                                  border: Border.all(
+                                    color: AppColors.white,
+                                    width: glass.rimWidth,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),

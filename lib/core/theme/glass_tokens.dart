@@ -22,12 +22,11 @@ class GlassTokens {
 
   double get blurSigma => 18;
   double get height => 72;
-  double get radius => 30;
+  double get radius => height / 2;
   EdgeInsets get margins => const EdgeInsets.fromLTRB(12, 6, 12, 8);
-  double get lensHeight => 54;
-  double get lensInset => 4;
-  double get lensRadius => radius - lensInset;
-  double get highlightHeight => 1;
+  double get lensInset => 8;
+  double get lensHeight => height - 2 * lensInset;
+  double get rimWidth => 1;
   double get labelInset => 2;
   double get minimumTabWidth => 48;
   double get labelSize => 11;
@@ -35,11 +34,11 @@ class GlassTokens {
   Duration get lensDuration => const Duration(milliseconds: 200);
 
   Color tint(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF232929).withValues(alpha: .78)
+      ? const Color(0xFF080909).withValues(alpha: .86)
       : AppColors.navBarLight.withValues(alpha: .80);
 
   Color tintTop(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF2C3333).withValues(alpha: .78)
+      ? const Color(0xFF111313).withValues(alpha: .86)
       : const Color(0xFFFFFDF8).withValues(alpha: .82);
 
   Color unselectedInk(Brightness brightness) => brightness == Brightness.dark
@@ -53,7 +52,7 @@ class GlassTokens {
       : AppColors.textLight;
 
   Color highlight(Brightness brightness) => AppColors.white.withValues(
-    alpha: brightness == Brightness.dark ? .52 : .94,
+    alpha: brightness == Brightness.dark ? .38 : .80,
   );
 
   Color rim(Brightness brightness) => brightness == Brightness.dark
