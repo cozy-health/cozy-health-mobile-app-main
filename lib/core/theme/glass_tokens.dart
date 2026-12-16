@@ -35,17 +35,22 @@ class GlassTokens {
   Duration get lensDuration => const Duration(milliseconds: 200);
 
   Color tint(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF232929).withValues(alpha: .92)
-      : AppColors.navBarLight.withValues(alpha: .94);
+      ? const Color(0xFF232929).withValues(alpha: .78)
+      : AppColors.navBarLight.withValues(alpha: .80);
 
   Color tintTop(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF2C3333).withValues(alpha: .92)
-      : const Color(0xFFFFFDF8).withValues(alpha: .96);
+      ? const Color(0xFF2C3333).withValues(alpha: .78)
+      : const Color(0xFFFFFDF8).withValues(alpha: .82);
 
-  Color labelInk(Brightness brightness, {required bool selected}) =>
-      brightness == Brightness.dark
-      ? (selected ? AppColors.textDark : AppColors.textMutedDark)
-      : (selected ? AppColors.textLight : const Color(0xFF626262));
+  Color unselectedInk(Brightness brightness) => brightness == Brightness.dark
+      ? const Color(0xFFE1E3E3)
+      : const Color(0xFF515151);
+
+  Color labelInk(Brightness brightness, {required bool selected}) => !selected
+      ? unselectedInk(brightness)
+      : brightness == Brightness.dark
+      ? AppColors.textDark
+      : AppColors.textLight;
 
   Color highlight(Brightness brightness) => AppColors.white.withValues(
     alpha: brightness == Brightness.dark ? .52 : .94,

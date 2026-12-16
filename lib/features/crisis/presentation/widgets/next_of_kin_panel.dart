@@ -11,6 +11,8 @@ import 'package:flutter/services.dart';
 import '../../../../core/models/next_of_kin_contact.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/theme/app_surface.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/wellness_sheet.dart';
 import '../../data/next_of_kin_repository.dart';
 import '../../services/crisis_launcher.dart';
 
@@ -272,6 +274,21 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       );
     }
     final contact = _contact;
+    final theme = Theme.of(context);
+    final wellness = context.cozyColors.wellness;
+    final outfit = AppTextStyles.heading2.fontFamily;
+    final contactCard = wellness.accentPanel(theme.colorScheme);
+    final phoneInk = context.cozyColors.recording.controlColor(
+      theme.colorScheme.onSurface,
+      contactCard,
+      theme.colorScheme.onSurface,
+    );
+    final emailOptions = AppButton(
+      key: const ValueKey('emergency-email-options'),
+      text: 'Email contact options',
+      isOutlined: true,
+      onPressed: () => setState(() => _showEmail = !_showEmail),
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Next of kin')),
       body: SafeArea(
@@ -377,9 +394,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           context,
                           BorderRadius.circular(16),
                         ),
-                        color: context.cozyColors.wellness.accentPanel(
-                          Theme.of(context).colorScheme,
-                        ),
+                        color: contactCard,
                         child: Padding(
                           padding: const EdgeInsets.all(20),
                           child: Column(
@@ -387,11 +402,19 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                             children: [
                               Text(
                                 contact.name,
-                                style: Theme.of(context).textTheme.titleLarge,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontFamily: outfit,
+                                ),
                               ),
                               if (contact.relationship.isNotEmpty)
                                 Text(contact.relationship),
-                              SelectableText(contact.phone),
+                              SelectableText(
+                                contact.phone,
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  fontFamily: outfit,
+                                  color: phoneInk,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -444,13 +467,25 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           onPressed: _busy ? null : () => _launch(false),
                           text: 'Call next of kin',
                         ),
-                        TextButton(
-                          onPressed: _busy ? null : _edit,
-                          child: const Text('Edit next of kin'),
+                        SizedBox(height: wellness.small),
+                        emailOptions,
+                        if (_showEmail) const EmergencyEmailPanel(),
+                        SizedBox(height: wellness.section),
+                        const Divider(),
+                        Text(
+                          'Manage contact',
+                          style: theme.textTheme.titleMedium,
                         ),
-                        TextButton(
+                        SizedBox(height: wellness.small),
+                        AppButton(
+                          role: AppButtonRole.secondary,
+                          onPressed: _busy ? null : _edit,
+                          text: 'Edit next of kin',
+                        ),
+                        SizedBox(height: wellness.small),
+                        WellnessDestructiveAction(
                           onPressed: _busy ? null : _remove,
-                          child: const Text('Remove next of kin'),
+                          label: 'Remove next of kin',
                         ),
                       ],
                     ],
@@ -477,14 +512,11 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           ),
                       ],
                     ],
-                    const SizedBox(height: 24),
-                    AppButton(
-                      key: const ValueKey('emergency-email-options'),
-                      text: 'Email contact options',
-                      isOutlined: true,
-                      onPressed: () => setState(() => _showEmail = !_showEmail),
-                    ),
-                    if (_showEmail) const EmergencyEmailPanel(),
+                    if (_editing || contact == null || _review) ...[
+                      SizedBox(height: wellness.section),
+                      emailOptions,
+                      if (_showEmail) const EmergencyEmailPanel(),
+                    ],
                   ],
                 ),
               ),

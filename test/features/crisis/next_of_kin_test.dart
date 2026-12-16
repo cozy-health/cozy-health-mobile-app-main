@@ -1,5 +1,9 @@
 import 'package:cozy_health/core/models/next_of_kin_contact.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
+import 'package:cozy_health/core/theme/app_text_styles.dart';
+import 'package:cozy_health/core/theme/cozy_colors.dart';
+import 'package:cozy_health/core/widgets/app_pressable.dart';
+import 'package:cozy_health/core/widgets/wellness_sheet.dart';
 import 'package:cozy_health/features/crisis/data/next_of_kin_repository.dart';
 import 'package:cozy_health/features/crisis/presentation/widgets/next_of_kin_panel.dart';
 import 'package:cozy_health/features/crisis/services/crisis_launcher.dart';
@@ -194,6 +198,7 @@ void main() {
   ) async {
     final repo = FakeRepository(contact), launcher = FakeLauncher();
     await mount(tester, repo, launcher);
+    expect(find.byType(WellnessDestructiveAction), findsOneWidget);
     await tap(tester, 'Remove next of kin');
     await tap(tester, 'Cancel');
     expect(repo.saves, 0);
@@ -203,6 +208,49 @@ void main() {
     expect(find.text('Add your next of kin'), findsOneWidget);
     expect(launcher.sms + launcher.calls, 0);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('Contact action order, touch targets and Outfit dark=$dark', (
+      tester,
+    ) async {
+      await mount(tester, FakeRepository(contact), FakeLauncher(), dark: dark);
+      var previousBottom = 0.0;
+      for (final label in [
+        'Prepare help message',
+        'Call next of kin',
+        'Email contact options',
+        'Edit next of kin',
+        'Remove next of kin',
+      ]) {
+        final action = find.byWidgetPredicate(
+          (widget) => widget is AppPressable && widget.label == label,
+        );
+        final rect = tester.getRect(action);
+        expect(rect.top, greaterThan(previousBottom));
+        expect(rect.height, greaterThanOrEqualTo(48));
+        previousBottom = rect.bottom;
+      }
+      final font = AppTextStyles.heading2.fontFamily;
+      expect(font, contains('Outfit'));
+      expect(
+        tester.widget<Text>(find.text(contact.name)).style?.fontFamily,
+        font,
+      );
+      final phone = find.byType(SelectableText);
+      final style = tester.widget<SelectableText>(phone).style!;
+      expect(style.fontFamily, font);
+      final context = tester.element(phone);
+      final card = context.cozyColors.wellness.accentPanel(
+        Theme.of(context).colorScheme,
+      );
+      final ratio = context.cozyColors.recording.contrastRatio(
+        style.color!,
+        card,
+      );
+      debugPrint('Next of kin phone dark=$dark: ${ratio.toStringAsFixed(2)}');
+      expect(ratio, greaterThanOrEqualTo(4.5));
+    });
+  }
 
   testWidgets('failed saves keep entered contact details and show an error', (
     tester,

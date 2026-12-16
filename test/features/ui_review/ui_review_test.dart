@@ -591,10 +591,7 @@ void main() {
       expect(glassBar, findsOneWidget);
       final fade = find.byKey(const ValueKey('flutter-glass-bottom-fade'));
       expect(tester.widget<IgnorePointer>(fade).ignoring, isTrue);
-      expect(
-        tester.getSize(fade).height,
-        GlassTokens().height + GlassTokens().margins.bottom + 24,
-      );
+      expect(tester.getSize(fade).height, GlassTokens().margins.bottom + 24);
       expect(
         find.descendant(of: navigation, matching: find.byType(BackdropFilter)),
         findsOneWidget,

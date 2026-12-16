@@ -85,9 +85,7 @@ class _MainScreenState extends State<MainScreen> {
             MediaQuery.highContrastOf(context),
           );
           final glassFadeHeight =
-              glass.height +
-              glass.margins.bottom +
-              MediaQuery.viewPaddingOf(context).bottom;
+              glass.margins.bottom + MediaQuery.viewPaddingOf(context).bottom;
           final flutterBarClearance = flutterGlass
               ? glass.height +
                     glass.margins.vertical +
@@ -197,7 +195,7 @@ class _MainScreenState extends State<MainScreen> {
                                       ],
                                       stops: [
                                         0,
-                                        glass.height / glassFadeHeight,
+                                        glass.margins.bottom / glassFadeHeight,
                                         1,
                                       ],
                                     ),

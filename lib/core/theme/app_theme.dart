@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 import 'cozy_colors.dart';
+import 'wellness_tokens.dart';
 
 class AppTheme {
   static const PageTransitionsTheme _nativePageTransitions =
@@ -241,7 +242,10 @@ class AppTheme {
       base.copyWith(
         colorScheme: scheme,
         primaryColor: primary,
-        scaffoldBackgroundColor: surface,
+        scaffoldBackgroundColor: const WellnessTokens().canvas(
+          base.brightness,
+          true,
+        ),
         canvasColor: surface,
         disabledColor: foreground.withValues(alpha: .6),
         dividerColor: foreground,
@@ -374,7 +378,10 @@ class AppTheme {
         brightness: Brightness.light,
         primaryColor: AppColors.primary,
       ),
-      scaffoldBackgroundColor: AppColors.backgroundLight,
+      scaffoldBackgroundColor: const WellnessTokens().canvas(
+        Brightness.light,
+        false,
+      ),
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         secondary: AppColors.warmGreen,
@@ -482,7 +489,10 @@ class AppTheme {
         brightness: Brightness.dark,
         primaryColor: AppColors.primaryDark,
       ),
-      scaffoldBackgroundColor: AppColors.backgroundDark,
+      scaffoldBackgroundColor: const WellnessTokens().canvas(
+        Brightness.dark,
+        false,
+      ),
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primaryDark,
         secondary: AppColors.warmGreen,
