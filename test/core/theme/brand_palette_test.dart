@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
+import 'package:cozy_health/core/theme/wellness_tokens.dart';
 
 import '../../support/local_fonts.dart';
 
@@ -42,9 +43,8 @@ void main() {
     'page backgrounds and separated surfaces retain identical brand accents',
     () {
       for (final theme in [AppTheme.light, AppTheme.dark]) {
-        final background = theme.brightness == Brightness.dark
-            ? Colors.black
-            : Colors.white;
+        const wellness = WellnessTokens();
+        final background = wellness.canvas(theme.brightness, false);
         expect(theme.scaffoldBackgroundColor, background);
         final surface = theme.brightness == Brightness.dark
             ? AppColors.surfaceDark
@@ -60,9 +60,11 @@ void main() {
         expect(theme.colorScheme.secondary, AppColors.success);
         expect(theme.colorScheme.tertiary, AppColors.warmYellow);
         expect(theme.colorScheme.onPrimary, Colors.white);
+        final highContrast = AppTheme.highContrast(theme);
+        expect(highContrast.colorScheme.primary, AppColors.primary);
         expect(
-          AppTheme.highContrast(theme).colorScheme.primary,
-          AppColors.primary,
+          highContrast.scaffoldBackgroundColor,
+          wellness.canvas(theme.brightness, true),
         );
       }
     },
