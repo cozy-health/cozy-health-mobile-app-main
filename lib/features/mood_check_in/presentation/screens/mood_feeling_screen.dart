@@ -1,3 +1,4 @@
+import '../../../crisis/data/next_of_kin_repository.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -1070,7 +1071,19 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
                       ],
                       RecordingAction(
                         label: 'Back to Home',
-                        onPressed: () => context.go(AppRouter.home),
+                        onPressed: () async {
+                          final showReminder =
+                              saved != null &&
+                              await NextOfKinRepository().needsSetup(
+                                afterMood: true,
+                              );
+                          if (!context.mounted) return;
+                          context.go(
+                            showReminder
+                                ? '${AppRouter.nextOfKinSetup}?afterMood=true'
+                                : AppRouter.home,
+                          );
+                        },
                       ),
                       SizedBox(height: t.medium),
                       RecordingAction(

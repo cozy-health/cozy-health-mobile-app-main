@@ -9,6 +9,7 @@ import 'package:cozy_health/features/crisis/presentation/widgets/next_of_kin_pan
 import 'package:cozy_health/features/crisis/services/crisis_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../support/surface_capture.dart';
 import '../../support/local_fonts.dart';
 
@@ -19,7 +20,9 @@ const contact = NextOfKinContact(
 );
 
 class FakeRepository extends NextOfKinRepository {
-  FakeRepository(this.contact);
+  FakeRepository(this.contact, {this.isGuestSession = false});
+  @override
+  final bool isGuestSession;
   NextOfKinContact? contact;
   int saves = 0;
   bool fail = false;
@@ -85,6 +88,7 @@ void main() {
     bool contrast = false,
     double scale = 1,
     Size size = const Size(430, 932),
+    Future<void> Function(ShareParams)? share,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -103,7 +107,11 @@ void main() {
           ).copyWith(textScaler: TextScaler.linear(scale)),
           child: RepaintBoundary(key: surfaceCaptureKey, child: child!),
         ),
-        home: NextOfKinPanel(repository: repo, launcher: launcher),
+        home: NextOfKinPanel(
+          repository: repo,
+          launcher: launcher,
+          share: share,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -120,6 +128,7 @@ void main() {
   ) async {
     final repo = FakeRepository(null), launcher = FakeLauncher();
     await mount(tester, repo, launcher);
+    await tap(tester, 'Add someone you trust');
     await tap(tester, 'Save next of kin');
     expect(find.text('Enter their name'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).at(0), 'Trusted Person');
@@ -133,6 +142,46 @@ void main() {
     expect(find.text('Prepare help message'), findsOneWidget);
     expect(launcher.sms + launcher.calls, 0);
   });
+
+  testWidgets('no saved contact shares the prepared message without saving', (
+    tester,
+  ) async {
+    final repo = FakeRepository(null);
+    final launcher = FakeLauncher();
+    final shares = <ShareParams>[];
+    await mount(
+      tester,
+      repo,
+      launcher,
+      share: (params) async {
+        shares.add(params);
+      },
+    );
+    expect(find.byType(TextFormField), findsNothing);
+    await tap(tester, 'Reach someone you trust');
+    expect(shares.single.text, NextOfKinPanel.helpMessage);
+    expect(shares.single.sharePositionOrigin, isNotNull);
+    expect(repo.saves, 0);
+    expect(launcher.sms + launcher.calls, 0);
+  });
+
+  testWidgets(
+    'guest can open safety screen and is offered sign-in only on save',
+    (tester) async {
+      final repo = FakeRepository(null, isGuestSession: true);
+      await mount(tester, repo, FakeLauncher());
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.text('Sign in to save a contact'), findsNothing);
+      expect(await repo.needsSetup(), isFalse);
+      expect(await repo.needsSetup(afterMood: true), isFalse);
+      await tap(tester, 'Add someone you trust');
+      expect(find.text('Sign in to save a contact'), findsNothing);
+      await tap(tester, 'Save next of kin');
+      expect(find.text('Sign in to save a contact'), findsOneWidget);
+      await tap(tester, 'Cancel');
+      expect(repo.saves, 0);
+    },
+  );
 
   testWidgets('review and cancellation perform no external action', (
     tester,
@@ -205,7 +254,7 @@ void main() {
     await tap(tester, 'Remove next of kin');
     await tap(tester, 'Remove');
     expect(repo.contact, isNull);
-    expect(find.text('Add your next of kin'), findsOneWidget);
+    expect(find.text('Add someone you trust'), findsOneWidget);
     expect(launcher.sms + launcher.calls, 0);
   });
 

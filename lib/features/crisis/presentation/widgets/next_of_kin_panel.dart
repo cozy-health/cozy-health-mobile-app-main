@@ -25,11 +25,15 @@ class NextOfKinPanel extends StatefulWidget {
     this.repository,
     this.launcher = const CrisisLauncher(),
     this.share,
+    this.setup = false,
+    this.afterMood = false,
     this.startAdding = false,
   });
   final NextOfKinRepository? repository;
   final CrisisLauncher launcher;
   final Future<void> Function(ShareParams)? share;
+  final bool setup;
+  final bool afterMood;
   final bool startAdding;
 
   static const helpMessage =
@@ -97,7 +101,7 @@ class _AddTrustedContactState extends State<AddTrustedContact> {
   late final _missingContact = _checkContact();
 
   Future<bool> _checkContact() async {
-    if (_owner == null || _owner!.startsWith('guest_')) return true;
+    if (_owner == null || _owner.startsWith('guest_')) return true;
     try {
       return await NextOfKinRepository().load() == null;
     } catch (_) {
@@ -124,8 +128,7 @@ class _AddTrustedContactState extends State<AddTrustedContact> {
 }
 
 class _NextOfKinPanelState extends State<NextOfKinPanel> {
-  static const helpMessage =
-      'I need support right now. Please call me or check on me as soon as you can.';
+  static const helpMessage = NextOfKinPanel.helpMessage;
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -143,6 +146,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
   bool _showEmail = false;
   StreamSubscription<void>? _clearing, _accounts;
   bool _sessionEnded = false;
+  bool get _guest => _repository.isGuestSession;
   bool get _active =>
       mounted &&
       !_sessionEnded &&
@@ -158,7 +162,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       }
     });
     _load();
-    _editing = widget.startAdding;
+    _editing = widget.setup || widget.startAdding;
   }
 
   void _endSession() {
@@ -176,6 +180,10 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
   }
 
   Future<void> _load() async {
+    if (_guest) {
+      setState(() => _loading = false);
+      return;
+    }
     bool loaded = false;
     try {
       final contact = await _repository.load();
@@ -223,7 +231,18 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
   }
 
   Future<void> _save() async {
-    if (_busy || !_active || !(_form.currentState?.validate() ?? false)) return;
+    if (_busy || !_active) return;
+    if (_guest) {
+      final signIn = await confirmWellnessAction(
+        context,
+        title: 'Sign in to save a contact',
+        message: 'You can still share a help message as a guest.',
+        action: 'Sign in',
+      );
+      if (signIn && mounted && _active) context.push(AppRouter.login);
+      return;
+    }
+    if (!(_form.currentState?.validate() ?? false)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -235,6 +254,10 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
     );
     try {
       await _repository.save(contact);
+      if (mounted && widget.setup && _active) {
+        context.go(AppRouter.home);
+        return;
+      }
       if (_active) {
         setState(() {
           _contact = contact;
@@ -297,6 +320,13 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       }
     } finally {
       if (_active) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _replace() async {
+    if (_busy || !_active) return;
+    if (await _confirm('Replace next of kin?', 'Replace') && _active) {
+      _edit();
     }
   }
 
@@ -385,7 +415,10 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       onPressed: () => setState(() => _showEmail = !_showEmail),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Next of kin')),
+      appBar: AppBar(
+        title: Text(widget.setup ? 'Add someone you trust' : 'Next of kin'),
+        automaticallyImplyLeading: !widget.setup,
+      ),
       body: SafeArea(
         child: _loading
             ? const ScreenSkeleton()
@@ -418,11 +451,30 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'This feature contacts your next of kin. It does not dispatch emergency assistance.',
+                      'You choose who to contact. This does not dispatch emergency assistance.',
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                     const SizedBox(height: 24),
-                    if (_editing || contact == null) ...[
+                    if (_editing)
+                      const Text(
+                        'Only add someone who is okay being contacted.',
+                      ),
+                    if (contact == null && !_editing) ...[
+                      AppButton(
+                        text: 'Add someone you trust',
+                        onPressed: _edit,
+                      ),
+                      SizedBox(height: wellness.contentGap),
+                      AppButton(
+                        text: 'Reach someone you trust',
+                        isOutlined: true,
+                        onPressed: () => NextOfKinPanel.shareHelpMessage(
+                          context,
+                          share: widget.share,
+                        ),
+                      ),
+                    ],
+                    if (_editing) ...[
                       Text(
                         contact == null
                             ? 'Add your next of kin'
@@ -483,7 +535,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                               : () => setState(() => _editing = false),
                           child: const Text('Cancel'),
                         ),
-                    ] else ...[
+                    ] else if (contact != null) ...[
                       Material(
                         shape: AppSurface.shape(
                           context,
@@ -579,8 +631,14 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                         ),
                         SizedBox(height: wellness.small),
                         WellnessDestructiveAction(
-                          onPressed: _busy ? null : _remove,
-                          label: 'Remove next of kin',
+                          onPressed: _busy
+                              ? null
+                              : NextOfKinRepository.hardRequired
+                              ? _replace
+                              : _remove,
+                          label: NextOfKinRepository.hardRequired
+                              ? 'Replace next of kin'
+                              : 'Remove next of kin',
                         ),
                       ],
                     ],
@@ -607,11 +665,26 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           ),
                       ],
                     ],
-                    if (_editing || contact == null || _review) ...[
+                    if (!_guest &&
+                        !widget.setup &&
+                        (_editing || contact == null || _review)) ...[
                       SizedBox(height: wellness.section),
                       emailOptions,
                       if (_showEmail) const EmergencyEmailPanel(),
                     ],
+                    if (widget.setup && !NextOfKinRepository.hardRequired)
+                      AppButton(
+                        text: "I don't have someone I can add right now",
+                        role: AppButtonRole.tertiary,
+                        onPressed: () async {
+                          await _repository.skipSetup(
+                            afterMood: widget.afterMood,
+                          );
+                          if (context.mounted && _active) {
+                            context.go(AppRouter.home);
+                          }
+                        },
+                      ),
                   ],
                 ),
               ),

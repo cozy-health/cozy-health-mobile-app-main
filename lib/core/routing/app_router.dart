@@ -1,4 +1,6 @@
+import '../../features/crisis/data/next_of_kin_repository.dart';
 import '../../features/crisis/presentation/widgets/next_of_kin_panel.dart';
+import '../services/local_db_service.dart';
 import '../../features/settings/presentation/screens/digital_wellbeing_screen.dart';
 import '../../features/wellness/presentation/wellness_screen.dart';
 import '../security_gate.dart';
@@ -204,6 +206,7 @@ class AppRouter {
   static const String crisisHub = '/crisis';
   static const String crisisOverlay = '/crisis-overlay';
   static const String crisisContact = '/crisis-contact';
+  static const String nextOfKinSetup = '/next-of-kin-setup';
   static const String safetyPlan = '/safety-plan';
   static const String safetyPlanView = '/safety-plan-view';
   static const String grounding = '/grounding';
@@ -271,6 +274,15 @@ class AppRouter {
       GoRoute(
         path: home,
         name: 'home',
+        redirect: (_, __) async {
+          try {
+            return await NextOfKinRepository().needsSetup()
+                ? nextOfKinSetup
+                : null;
+          } catch (_) {
+            return null;
+          }
+        },
         builder: (_, state) =>
             MainScreen(notificationFocus: state.uri.queryParameters['focus']),
       ),
@@ -420,6 +432,20 @@ class AppRouter {
         builder: (_, __) => const CrisisDetectionOverlayScreen(),
       ),
       GoRoute(
+        path: nextOfKinSetup,
+        redirect: (_, __) {
+          final owner = LocalDbService().activeUserId;
+          return owner == null || owner.startsWith('guest_') ? home : null;
+        },
+        builder: (_, state) => PopScope(
+          canPop: false,
+          child: NextOfKinPanel(
+            setup: true,
+            afterMood: state.uri.queryParameters['afterMood'] == 'true',
+          ),
+        ),
+      ),
+      GoRoute(
         path: crisisContact,
         name: 'crisisContact',
         builder: (_, state) => state.uri.queryParameters['add'] == 'true'
@@ -518,7 +544,10 @@ class AppRouter {
         name: 'communityHub',
         builder: (_, __) => const CommunityHubScreen(),
       ),
-      GoRoute(path: '/community/moderation', builder: (_, __) => const CommunityModerationScreen()),
+      GoRoute(
+        path: '/community/moderation',
+        builder: (_, __) => const CommunityModerationScreen(),
+      ),
       GoRoute(
         path: wellnessChallenges,
         builder: (_, __) => const WellnessScreen(),
