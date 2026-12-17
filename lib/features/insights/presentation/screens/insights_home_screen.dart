@@ -267,9 +267,8 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                               child: StatCard(
                                 value: _week == null
                                     ? '\u2014'
-                                    : (_week!['avg_intensity'] as num)
-                                          .toStringAsFixed(1),
-                                label: 'Avg mood',
+                                    : '${(_week!['avg_intensity'] as num).toStringAsFixed(1)} / 10',
+                                label: 'Average intensity',
                                 backgroundColor: Theme.of(
                                   context,
                                 ).colorScheme.primary.withValues(alpha: 0.05),

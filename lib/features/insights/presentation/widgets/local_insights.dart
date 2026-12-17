@@ -142,7 +142,7 @@ class LocalInsights {
     final withAvg = withJournal.reduce((a, b) => a + b) / withJournal.length;
     final withoutAvg =
         withoutJournal.reduce((a, b) => a + b) / withoutJournal.length;
-    return 'Average mood intensity was ${withAvg.toStringAsFixed(1)} on days you journaled and ${withoutAvg.toStringAsFixed(1)} on other logged days.';
+    return 'Average intensity was ${withAvg.toStringAsFixed(1)} / 10 on days you journaled and ${withoutAvg.toStringAsFixed(1)} / 10 on other logged days.';
   }
 
   static String topTriggers({DateTime? period}) {

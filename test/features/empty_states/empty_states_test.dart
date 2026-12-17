@@ -313,6 +313,8 @@ void main() {
     expect(find.text('This week'), findsOneWidget);
     await tester.tap(find.text('Monthly'));
     await tester.pumpAndSettle();
+    expect(find.text('Average intensity'), findsOneWidget);
+    expect(find.text('5.0 / 10'), findsOneWidget);
   });
 
   testWidgets('Journal invitation disappears when entry arrives', (
