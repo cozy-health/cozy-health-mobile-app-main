@@ -25,6 +25,9 @@ import '../../services/crisis_launcher.dart';
 import '../../services/safety_plan_storage.dart';
 
 const CrisisLauncher _crisisLauncher = CrisisLauncher();
+const showGenericEmergencyLine = bool.fromEnvironment(
+  'showGenericEmergencyLine',
+);
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -224,7 +227,7 @@ class CrisisButton extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 elevation: 0,
                 backgroundColor: color,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                foregroundColor: AppColors.black,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -266,7 +269,7 @@ class CrisisActionCard extends StatelessWidget {
           )
         : Theme.of(context).colorScheme.surface;
     final fg = primary
-        ? Theme.of(context).colorScheme.onPrimary
+        ? AppColors.black
         : Theme.of(context).colorScheme.onSurface;
     final border = primary
         ? Colors.transparent
@@ -297,9 +300,7 @@ class CrisisActionCard extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: primary
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : AppColors.crisisPrimary,
+                color: primary ? AppColors.black : AppColors.crisisPrimary,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -308,28 +309,19 @@ class CrisisActionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: CrisisText.body
-                          .copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                          )
-                          .copyWith(color: fg, fontWeight: FontWeight.w700),
+                      style: CrisisText.body.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: CrisisText.caption
-                          .copyWith(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          )
-                          .copyWith(
-                            color: primary
-                                ? Theme.of(context).colorScheme.onPrimary
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                          ),
+                      style: CrisisText.caption.copyWith(
+                        color: primary
+                            ? fg
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -337,9 +329,7 @@ class CrisisActionCard extends StatelessWidget {
               const SizedBox(width: 12),
               Icon(
                 Icons.chevron_right,
-                color: primary
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : AppColors.crisisPrimary,
+                color: primary ? AppColors.black : AppColors.crisisPrimary,
               ),
             ],
           ),
@@ -360,23 +350,25 @@ class CrisisResourcesHubScreen extends StatelessWidget {
     return CrisisShell(
       title: "You're not\nalone.",
       subtitle: 'Here are people who can help right now.',
-      trailing: TextButton(
+      showBack: false,
+      trailing: IconButton(
+        tooltip: 'Close',
         onPressed: () => context.go(AppRouter.home),
-        child: Text(
-          'Close',
-          style: CrisisText.caption.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+        icon: const Icon(Icons.close),
       ),
       children: [
+        if (showGenericEmergencyLine)
+          const Text(
+            'If you are in immediate danger, contact your local emergency services.',
+          ),
+        const AddTrustedContact(),
         CrisisActionCard(
           icon: Icons.person_outline,
-          title: 'Contact next of kin',
-          subtitle: 'Reach someone you trust',
+          title: 'Reach someone you trust',
+          subtitle: 'Contact someone for support',
           action: 'Open',
           primary: true,
-          onTap: () => context.push(AppRouter.crisisContact),
+          onTap: () => NextOfKinPanel.reachSomeone(context),
         ),
         const SizedBox(height: 32),
         _DividerLabel(label: 'More support'),
@@ -549,18 +541,6 @@ void showCrisisCallSheet(
   );
 }
 
-Future<void> _openCrisisUrl(BuildContext context, String url) async {
-  final result = await _crisisLauncher.openUrl(url);
-  if (result != LaunchResult.success && context.mounted) {
-    showLaunchFailureSheet(
-      context,
-      result: result,
-      value: url,
-      retry: () => _crisisLauncher.openUrl(url),
-    );
-  }
-}
-
 void showLaunchFailureSheet(
   BuildContext context, {
   required LaunchResult result,
@@ -705,7 +685,7 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.favorite,
-                          color: AppColors.crisisWarning,
+                          color: AppColors.crisisPrimary,
                           size: 48,
                         ),
                         const SizedBox(height: 24),
@@ -725,10 +705,10 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
+                        const AddTrustedContact(),
                         CrisisButton(
-                          label: 'Contact next of kin',
-                          onPressed: () =>
-                              context.push(AppRouter.crisisContact),
+                          label: 'Reach someone you trust',
+                          onPressed: () => NextOfKinPanel.reachSomeone(context),
                         ),
                         const SizedBox(height: 12),
                         CrisisButton(
@@ -799,7 +779,7 @@ Future<void> showCrisisSupportOverlay(
                     children: [
                       Icon(
                         Icons.favorite,
-                        color: AppColors.crisisWarning,
+                        color: AppColors.crisisPrimary,
                         size: 48,
                       ),
                       const SizedBox(height: 24),
@@ -821,11 +801,17 @@ Future<void> showCrisisSupportOverlay(
                         ),
                       ),
                       const SizedBox(height: 24),
-                      CrisisButton(
-                        label: 'Contact next of kin',
+                      AddTrustedContact(
                         onPressed: () {
                           Navigator.pop(dialogContext);
-                          context.push(AppRouter.crisisContact);
+                          context.push('${AppRouter.crisisContact}?add=true');
+                        },
+                      ),
+                      CrisisButton(
+                        label: 'Reach someone you trust',
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          NextOfKinPanel.reachSomeone(context);
                         },
                       ),
                       const SizedBox(height: 12),
@@ -1271,6 +1257,7 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
           ),
         ),
         const SizedBox(height: 28),
+        if (_step != 3) const AddTrustedContact(),
         if (_step == 3 && _nextOfKin == null)
           TextButton(
             onPressed: () async {
@@ -1306,6 +1293,10 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
                 ),
               );
             }),
+        CrisisButton(
+          label: 'Reach someone you trust',
+          onPressed: () => NextOfKinPanel.reachSomeone(context),
+        ),
         const SizedBox(height: 20),
         CrisisButton(
           label: _step == 5 ? 'Finish Plan' : 'Continue',
@@ -1502,9 +1493,10 @@ class PersistedSafetyPlanViewScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+            const AddTrustedContact(),
             CrisisButton(
-              label: 'Contact next of kin',
-              onPressed: () => context.push(AppRouter.crisisContact),
+              label: 'Reach someone you trust',
+              onPressed: () => NextOfKinPanel.reachSomeone(context),
             ),
           ],
         );
@@ -1569,10 +1561,11 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
             onPressed: () => context.go(AppRouter.home),
           ),
           const SizedBox(height: 12),
+          const AddTrustedContact(),
           CrisisButton(
-            label: 'Contact next of kin',
+            label: 'Reach someone you trust',
             outlined: true,
-            onPressed: () => context.push(AppRouter.crisisContact),
+            onPressed: () => NextOfKinPanel.reachSomeone(context),
           ),
         ],
       );
@@ -1580,7 +1573,7 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
 
     final count = _counts[_step];
     return CrisisShell(
-      title: _senses[_step],
+      title: _step == 0 ? 'Name 5 things you can see' : _senses[_step],
       subtitle: _copy[_step],
       trailing: Text(
         'Step ${_step + 1}/5',
@@ -1941,88 +1934,22 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
   }
 }
 
-class ProfessionalHelpScreen extends StatefulWidget {
+class ProfessionalHelpScreen extends StatelessWidget {
   const ProfessionalHelpScreen({super.key});
-  @override
-  State<ProfessionalHelpScreen> createState() => _ProfessionalHelpScreenState();
-}
-
-class _ProfessionalHelpScreenState extends State<ProfessionalHelpScreen> {
-  final _searchFocus = FocusNode();
-  @override
-  void dispose() {
-    _searchFocus.dispose();
-    super.dispose();
-  }
 
   @override
-  Widget build(BuildContext context) {
-    return CrisisShell(
-      title: 'Find professional\nhelp.',
-      subtitle: 'These services can connect you with licensed professionals.',
-      children: [
-        TextField(
-          focusNode: _searchFocus,
-          decoration: InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: 'Search by name or location',
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.outline,
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => CrisisShell(
+    title: 'Professional support',
+    children: [
+      WellnessPanel(
+        child: WellnessAction(
+          label: 'Open Provider',
+          icon: Icons.medical_services_outlined,
+          onPressed: () => context.push(AppRouter.provider),
         ),
-        const SizedBox(height: 24),
-        EmptyState(
-          icon: Icons.person_search_outlined,
-          title: 'Search for providers near you.',
-          primaryCtaLabel: 'Search providers',
-          onPrimaryCta: () => _searchFocus.requestFocus(),
-        ),
-        _SupportRow(
-          icon: Icons.place,
-          title: 'Therapists near me',
-          subtitle: 'In-person sessions',
-          onTap: () => _openCrisisUrl(
-            context,
-            'https://www.psychologytoday.com/us/therapists',
-          ),
-        ),
-        _SupportRow(
-          icon: Icons.video_call,
-          title: 'Online therapy',
-          subtitle: 'Video sessions',
-          onTap: () => _openCrisisUrl(context, 'https://findtreatment.gov/'),
-        ),
-        _SupportRow(
-          icon: Icons.local_hospital,
-          title: 'Psychiatry',
-          subtitle: 'Medication support',
-          onTap: () => _openCrisisUrl(context, 'https://findtreatment.gov/'),
-        ),
-        _SupportRow(
-          icon: Icons.emergency,
-          title: 'Contact next of kin',
-          subtitle: 'Immediate help',
-          onTap: () => context.push(AppRouter.crisisContact),
-        ),
-        const SizedBox(height: 28),
-        Center(
-          child: Text(
-            "Cozy Health doesn't endorse or profit from any of these services.",
-            textAlign: TextAlign.center,
-            style: CrisisText.caption.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 class CrisisFollowUpScreen extends StatefulWidget {
@@ -2043,9 +1970,14 @@ class _CrisisFollowUpScreenState extends State<CrisisFollowUpScreen> {
       showBack: false,
       children: [
         const Center(
-          child: Icon(Icons.favorite, color: AppColors.crisisWarning, size: 72),
+          child: Icon(Icons.favorite, color: AppColors.crisisPrimary, size: 72),
         ),
         const SizedBox(height: 32),
+        const AddTrustedContact(),
+        CrisisButton(
+          label: 'Reach someone you trust',
+          onPressed: () => NextOfKinPanel.reachSomeone(context),
+        ),
         ...['Better than yesterday', 'About the same', 'Still struggling'].map(
           (option) => Padding(
             padding: const EdgeInsets.only(bottom: 12),

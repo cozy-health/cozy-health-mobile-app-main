@@ -38,7 +38,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     'Mood trends and streaks',
     'Provider chat and journal sharing',
     'Assessments and challenges',
-    'Full community access and emergency resources',
+    'Full community access',
   ];
   static const _packages = [
     (
@@ -47,7 +47,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       benefits: [
         'Written journals',
         'Mood tracking and streaks',
-        'Emergency resources',
         'Read-only community access',
       ],
     ),

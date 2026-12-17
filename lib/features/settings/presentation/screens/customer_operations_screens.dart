@@ -86,7 +86,7 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
           const WellnessPanel(
             tinted: true,
             child: Text(
-              'Support is not an emergency service. For urgent help, use emergency resources.',
+              'Support messages are not read in real time. If you feel unsafe, reach someone you trust.',
             ),
           ),
           const SizedBox(height: 12),

@@ -58,12 +58,10 @@ const helpFaqs = <FaqItem>[
     'Where can I find help resources?',
     'Use the heart button to contact your saved next of kin. Review your help message, open Messages, and press Send there. Sending and delivery cannot be confirmed by Cozy Health.',
   ),
-  // Emergency guidance is grounded in NHS urgent mental health guidance:
-  // https://www.nhs.uk/nhs-services/mental-health-services/where-to-get-urgent-help-for-mental-health/
   FaqItem(
     'Next of kin',
     'What if someone is in immediate danger?',
-    'Contact your local emergency services or go to the nearest emergency department now. Cozy Health is not an emergency service; do not wait for an app response.',
+    'Cozy Health does not dispatch emergency assistance. Use the heart button to reach someone you trust.',
   ),
   FaqItem(
     'Next of kin',
@@ -113,7 +111,7 @@ const helpFaqs = <FaqItem>[
   FaqItem(
     'Community',
     'What can I do if something feels uncomfortable?',
-    'It is okay to step away. Use the available block or report controls, or send a problem report through Help & Support. For urgent help, use local emergency services.',
+    'It is okay to step away. Use the available block or report controls, or send a problem report through Help & Support. If you feel unsafe, reach someone you trust.',
   ),
 ];
 

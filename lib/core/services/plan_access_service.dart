@@ -66,7 +66,7 @@ class PlanAccessService {
             'mood_checkin',
             'community_read',
           }.contains(feature)
-          ? 'An active plan is needed for this action. Your existing records and emergency help remain available.'
+          ? 'An active plan is needed for this action. You can still view your records and reach someone you trust.'
           : 'This action needs an active Student or Premium plan. Your existing records remain available.',
     );
   }
@@ -80,7 +80,7 @@ class PlanAccessService {
     final data = Map<String, dynamic>.from(cached['data'] as Map);
     final expiry = DateTime.tryParse('${data['expires_at']}');
     // Offline creation needs a finite verified entitlement. Missing or expired
-    // permission never blocks reading existing records or emergency help.
+    // permission never blocks reading existing records or accessing trusted-contact tools.
     if (expiry == null || !expiry.isAfter(DateTime.now())) return null;
     return data;
   }

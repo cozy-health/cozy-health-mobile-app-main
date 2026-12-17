@@ -160,7 +160,7 @@ class _PlanFeatureGateState extends State<PlanFeatureGate>
                 ),
                 SizedBox(height: tokens.small),
                 const Text(
-                  'Purchases remain on hold. Your existing records and emergency help remain available.',
+                  'Purchases remain on hold. You can still view your records and reach someone you trust.',
                 ),
               ],
             ],

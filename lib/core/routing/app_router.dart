@@ -1,3 +1,4 @@
+import '../../features/crisis/presentation/widgets/next_of_kin_panel.dart';
 import '../../features/settings/presentation/screens/digital_wellbeing_screen.dart';
 import '../../features/wellness/presentation/wellness_screen.dart';
 import '../security_gate.dart';
@@ -421,7 +422,9 @@ class AppRouter {
       GoRoute(
         path: crisisContact,
         name: 'crisisContact',
-        builder: (_, __) => const EmergencyContactScreen(),
+        builder: (_, state) => state.uri.queryParameters['add'] == 'true'
+            ? const NextOfKinPanel(startAdding: true)
+            : const EmergencyContactScreen(),
       ),
       GoRoute(
         path: safetyPlan,

@@ -145,7 +145,7 @@ class _EmergencyEmailPanelState extends State<EmergencyEmailPanel> {
                 if (mounted && _owner == LocalDbService().activeUserId) {
                   setState(() {
                     _message =
-                        'Email request: ${response.data['alert']['status']}. Delivery is not confirmed. Use message/call if you need immediate help.';
+                        'Email request: ${response.data['alert']['status']}. Delivery is not confirmed. You can also call or message someone you trust.';
                     _requestId = null;
                   });
                 }

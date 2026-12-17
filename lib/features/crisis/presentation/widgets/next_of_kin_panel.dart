@@ -7,6 +7,9 @@ import '../../../../core/theme/cozy_colors.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../../core/routing/app_router.dart';
 
 import '../../../../core/models/next_of_kin_contact.dart';
 import '../../../../core/services/local_db_service.dart';
@@ -21,12 +24,103 @@ class NextOfKinPanel extends StatefulWidget {
     super.key,
     this.repository,
     this.launcher = const CrisisLauncher(),
+    this.share,
+    this.startAdding = false,
   });
   final NextOfKinRepository? repository;
   final CrisisLauncher launcher;
+  final Future<void> Function(ShareParams)? share;
+  final bool startAdding;
+
+  static const helpMessage =
+      'I need support right now. Please call me or check on me as soon as you can.';
+
+  static Future<void> reachSomeone(BuildContext context) async {
+    final owner = LocalDbService().activeUserId;
+    NextOfKinContact? contact;
+    if (owner?.startsWith('guest_') != true) {
+      try {
+        contact = await NextOfKinRepository().load();
+      } catch (_) {
+        // Sharing can still open when saved contact details are unavailable.
+      }
+    }
+    if (!context.mounted || owner != LocalDbService().activeUserId) return;
+    if (contact != null) {
+      await context.push(AppRouter.crisisContact);
+    } else {
+      await shareHelpMessage(context);
+    }
+  }
+
+  static Future<void> shareHelpMessage(
+    BuildContext context, {
+    Future<void> Function(ShareParams)? share,
+  }) async {
+    final anchor = context.findRenderObject();
+    final params = ShareParams(
+      text: helpMessage,
+      sharePositionOrigin: anchor is RenderBox && anchor.hasSize
+          ? anchor.localToGlobal(Offset.zero) & anchor.size
+          : null,
+    );
+    try {
+      if (share != null) {
+        await share(params);
+      } else {
+        await SharePlus.instance.share(params);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open sharing. Try again.')),
+        );
+      }
+    }
+  }
 
   @override
   State<NextOfKinPanel> createState() => _NextOfKinPanelState();
+}
+
+class AddTrustedContact extends StatefulWidget {
+  const AddTrustedContact({super.key, this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  State<AddTrustedContact> createState() => _AddTrustedContactState();
+}
+
+class _AddTrustedContactState extends State<AddTrustedContact> {
+  late final _owner = LocalDbService().activeUserId;
+  late final _missingContact = _checkContact();
+
+  Future<bool> _checkContact() async {
+    if (_owner == null || _owner!.startsWith('guest_')) return true;
+    try {
+      return await NextOfKinRepository().load() == null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _missingContact,
+    builder: (context, snapshot) {
+      if (snapshot.data != true || _owner != LocalDbService().activeUserId) {
+        return const SizedBox.shrink();
+      }
+      return AppButton(
+        text: 'Add someone you trust',
+        role: AppButtonRole.tertiary,
+        onPressed:
+            widget.onPressed ??
+            () => context.push('${AppRouter.crisisContact}?add=true'),
+      );
+    },
+  );
 }
 
 class _NextOfKinPanelState extends State<NextOfKinPanel> {
@@ -64,6 +158,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       }
     });
     _load();
+    _editing = widget.startAdding;
   }
 
   void _endSession() {

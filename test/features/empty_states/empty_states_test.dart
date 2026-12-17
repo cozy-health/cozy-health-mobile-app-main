@@ -118,6 +118,7 @@ void main() {
           AppRouter.createPost,
           AppRouter.moodHistory,
           AppRouter.insights,
+          AppRouter.provider,
         ])
           GoRoute(
             path: route,
@@ -308,6 +309,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Log a few moods to see patterns.'), findsNothing);
     expect(find.text('This week'), findsOneWidget);
+    await tester.tap(find.text('Monthly'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Journal invitation disappears when entry arrives', (
@@ -454,16 +457,10 @@ void main() {
     expect(result!.messages, isEmpty);
   });
 
-  testWidgets('Professional directory CTA focuses search', (tester) async {
+  testWidgets('Professional support opens Provider', (tester) async {
     await mount(tester, const ProfessionalHelpScreen());
-    expect(find.text('Search for providers near you.'), findsOneWidget);
-    await tester.ensureVisible(find.text('Search providers'));
-    await tester.tap(find.text('Search providers'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
-      isTrue,
-    );
+    expect(find.byType(TextField), findsNothing);
+    await tapCta(tester, 'Open Provider', AppRouter.provider);
   });
 
   testWidgets('Missing safety plan invites creation', (tester) async {
