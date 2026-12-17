@@ -1,3 +1,4 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -218,6 +219,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         ),
         leadingWidth: 80,
         actions: [
+          const SafetyHelpAction(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(

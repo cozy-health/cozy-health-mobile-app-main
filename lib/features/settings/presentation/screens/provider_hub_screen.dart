@@ -1,3 +1,4 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../journal/presentation/widgets/journal_share_flow.dart';
@@ -477,6 +478,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                                   )
                                 : Text(name, style: t.textTheme.titleLarge),
                           ),
+                          const SafetyHelpAction(),
                           if (_thread != null)
                             IconButton(
                               tooltip: 'Connection settings',
@@ -486,6 +488,11 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                         ],
                       ),
                     ),
+                    if (!compact)
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: w.page),
+                        child: const SafetyHelpAction(providerNote: true),
+                      ),
                     if (_thread != null && !compact)
                       Padding(
                         padding: EdgeInsets.fromLTRB(

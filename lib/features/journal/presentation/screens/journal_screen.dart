@@ -1,3 +1,4 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
@@ -822,10 +823,13 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                   Expanded(
                     child: Text(
                       'Your journal',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                       textAlign: TextAlign.center,
                     ),
                   ),
+                  const SafetyHelpAction(),
                   TextButton(
                     onPressed: _saving ? null : _finish,
                     child: _saving

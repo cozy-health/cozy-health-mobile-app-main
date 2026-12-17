@@ -1,3 +1,4 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 // TODO: wire to backend when endpoint exists
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
@@ -182,6 +183,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               : context.go(AppRouter.communityHub),
         ),
         actions: [
+          const SafetyHelpAction(),
           IconButton(
             icon: Icon(
               Icons.more_horiz,
@@ -461,37 +463,37 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       Icons.arrow_upward,
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                    onPressed: CommunityModerationState.instance.restricted ? null : () {
-                      if (!DemoMode.instance.enabled) {
-                        _sendComment();
-                        return;
-                      }
-                      if (_commentController.text.trim().isNotEmpty) {
-                        final thread = CommunityLocalState.instance.thread(
-                          widget.post,
-                          const [],
-                        );
-                        CommunityLocalState.instance.addComment(
-                          widget.post,
-                          thread,
-                          _commentController.text,
-                          parent: _replyTo,
-                        );
-                        setState(() {
-                          _comments.clear();
-                          _comments.addAll(thread);
-                          _replyTo = null;
-                        });
-                        _commentController.clear();
-                        FocusScope.of(context).unfocus();
-                        AppSnackbar.show(
-                          context,
-                          AppSnackbar.fromLegacy(
-                            content: Text('Comment added.'),
-                          ),
-                        );
-                      }
-                    },
+                    onPressed: CommunityModerationState.instance.restricted
+                        ? null
+                        : () {
+                            if (!DemoMode.instance.enabled) {
+                              _sendComment();
+                              return;
+                            }
+                            if (_commentController.text.trim().isNotEmpty) {
+                              final thread = CommunityLocalState.instance
+                                  .thread(widget.post, const []);
+                              CommunityLocalState.instance.addComment(
+                                widget.post,
+                                thread,
+                                _commentController.text,
+                                parent: _replyTo,
+                              );
+                              setState(() {
+                                _comments.clear();
+                                _comments.addAll(thread);
+                                _replyTo = null;
+                              });
+                              _commentController.clear();
+                              FocusScope.of(context).unfocus();
+                              AppSnackbar.show(
+                                context,
+                                AppSnackbar.fromLegacy(
+                                  content: Text('Comment added.'),
+                                ),
+                              );
+                            }
+                          },
                   ),
                 ],
               ),
