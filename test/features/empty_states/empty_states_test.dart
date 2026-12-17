@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/widgets/app_button.dart';
 import 'package:cozy_health/core/storage/encrypted_hive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -455,6 +456,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isNotNull);
     expect(result!.messages, isEmpty);
+  });
+
+  testWidgets('Follow-up explains why Continue is disabled', (tester) async {
+    await mount(tester, const CrisisFollowUpScreen());
+    final button = find.widgetWithText(AppButton, 'Continue');
+    expect(tester.widget<AppButton>(button).onPressed, isNull);
+    expect(find.text('Pick one to continue'), findsOneWidget);
+    await tester.ensureVisible(find.text('Better than yesterday'));
+    await tester.tap(find.text('Better than yesterday'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppButton>(button).onPressed, isNotNull);
+    expect(find.text('Pick one to continue'), findsNothing);
   });
 
   testWidgets('Professional support opens Provider', (tester) async {

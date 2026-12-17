@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/cozy_colors.dart';
 import 'app_pressable.dart';
+import 'app_button.dart';
 
 /// Allows scrollable wellness pages to paint behind the floating iPhone tabs.
 /// These pages reserve the bottom inset in their scroll content instead.
@@ -106,7 +107,7 @@ class WellnessAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness, c = Theme.of(context).colorScheme;
     final foreground = onPressed == null
-        ? c.onSurfaceVariant
+        ? disabledActionForeground(context)
         : filled
         ? c.onPrimary
         : c.onSurface;
@@ -121,7 +122,11 @@ class WellnessAction extends StatelessWidget {
           vertical: w.small,
         ),
         decoration: BoxDecoration(
-          color: filled && onPressed != null ? c.primary : Colors.transparent,
+          color: onPressed == null
+              ? disabledActionBackground(c)
+              : filled
+              ? c.primary
+              : Colors.transparent,
           border: MediaQuery.highContrastOf(context)
               ? Border.all(color: c.outline)
               : null,

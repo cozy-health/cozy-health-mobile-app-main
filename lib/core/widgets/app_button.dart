@@ -5,6 +5,19 @@ import 'app_pressable.dart';
 
 enum AppButtonRole { primary, secondary, tertiary, destructive }
 
+Color disabledActionBackground(ColorScheme scheme) =>
+    Color.alphaBlend(scheme.onSurface.withValues(alpha: .06), scheme.surface);
+
+Color disabledActionForeground(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return context.cozyColors.recording.controlColor(
+    scheme.onSurfaceVariant,
+    disabledActionBackground(scheme),
+    scheme.onSurface,
+    minimumContrast: 3,
+  );
+}
+
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -18,10 +31,12 @@ class AppButton extends StatelessWidget {
     this.padding,
     this.trailingIcon,
     this.labelStyle,
+    this.disabledHint,
   });
 
   final String text;
   final String? loadingText;
+  final String? disabledHint;
   final VoidCallback? onPressed;
   final bool isOutlined, isLoading;
   final AppButtonRole role;
@@ -50,8 +65,8 @@ class AppButton extends StatelessWidget {
         : outlined || tertiary
         ? tokens.recording.controlColor(c.primary, c.surface, c.onSurface)
         : c.onPrimary;
-    final foreground = active ? ink : c.onSurfaceVariant;
-    return SizedBox(
+    final foreground = active ? ink : disabledActionForeground(context);
+    final button = SizedBox(
       width: width ?? double.infinity,
       child: AppPressable(
         label: isLoading ? (loadingText ?? '$text. Loading') : text,
@@ -61,14 +76,11 @@ class AppButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: tertiary
                 ? Colors.transparent
+                : !active
+                ? disabledActionBackground(c)
                 : outlined
                 ? c.surface
-                : active
-                ? (destructive ? c.error : c.primary)
-                : Color.alphaBlend(
-                    c.onSurface.withValues(alpha: .06),
-                    c.surface,
-                  ),
+                : (destructive ? c.error : c.primary),
             borderRadius: BorderRadius.circular(w.tileRadius),
             border: outlined || MediaQuery.highContrastOf(context)
                 ? Border.all(color: active && outlined ? ink : c.outline)
@@ -109,6 +121,16 @@ class AppButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final hint = disabledHint;
+    if (enabled || isLoading || hint == null) return button;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        button,
+        SizedBox(height: w.small),
+        Text(hint, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }

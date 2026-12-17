@@ -2,6 +2,7 @@ import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../widgets/next_of_kin_panel.dart';
 import '../../data/next_of_kin_repository.dart';
 import 'package:cozy_health/core/widgets/app_scroll_body.dart';
@@ -1298,8 +1299,8 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
           onPressed: () => NextOfKinPanel.reachSomeone(context),
         ),
         const SizedBox(height: 20),
-        CrisisButton(
-          label: _step == 5 ? 'Finish Plan' : 'Continue',
+        AppButton(
+          text: _step == 5 ? 'Finish Plan' : 'Continue',
           onPressed: () async {
             await _saveCurrentStep(complete: _step == 5);
             if (!mounted) return;
@@ -1313,9 +1314,8 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
           },
         ),
         const SizedBox(height: 12),
-        CrisisButton(
+        WellnessAction(
           label: 'Save and finish later',
-          textOnly: true,
           onPressed: () async {
             await _saveCurrentStep();
             if (!context.mounted) return;
@@ -1341,43 +1341,11 @@ class _PlanChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: selected
-              ? _crisisSubtle(context)
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected
-                ? AppColors.crisisPrimary
-                : Theme.of(context).colorScheme.outline,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected ? Icons.check_box : Icons.check_box_outline_blank,
-              color: selected
-                  ? AppColors.crisisPrimary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: CrisisText.body.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return CheckboxListTile(
+      value: selected,
+      onChanged: (_) => onTap(),
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(label),
     );
   }
 }
@@ -1989,8 +1957,9 @@ class _CrisisFollowUpScreenState extends State<CrisisFollowUpScreen> {
           ),
         ),
         const SizedBox(height: 28),
-        CrisisButton(
-          label: 'Continue',
+        AppButton(
+          text: 'Continue',
+          disabledHint: 'Pick one to continue',
           onPressed: _selected == null
               ? null
               : () {
