@@ -437,7 +437,15 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
             child: LayoutBuilder(
               builder: (context, box) {
                 final compact = box.maxHeight < 400;
+                final scrollSafetyNote =
+                    MediaQuery.textScalerOf(context).scale(14) > 21;
                 final name = _thread?['name']?.toString() ?? 'Your provider';
+                final title = Text(
+                  name,
+                  style: t.textTheme.titleLarge,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                );
                 return Column(
                   children: [
                     Padding(
@@ -462,12 +470,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                                       ),
                                       child: Row(
                                         children: [
-                                          Flexible(
-                                            child: Text(
-                                              name,
-                                              style: t.textTheme.titleLarge,
-                                            ),
-                                          ),
+                                          Flexible(child: title),
                                           const Icon(
                                             Icons.expand_more,
                                             size: 20,
@@ -476,7 +479,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                                       ),
                                     ),
                                   )
-                                : Text(name, style: t.textTheme.titleLarge),
+                                : title,
                           ),
                           const SafetyHelpAction(),
                           if (_thread != null)
@@ -488,7 +491,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                         ],
                       ),
                     ),
-                    if (!compact)
+                    if (!compact && !scrollSafetyNote)
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: w.page),
                         child: const SafetyHelpAction(providerNote: true),
@@ -512,16 +515,16 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                       child: _loading && _threads.isEmpty
                           ? const ScreenSkeleton()
                           : _thread == null
-                          ? _connectionState()
+                          ? _connectionState(showSafetyNote: scrollSafetyNote)
                           : _tab == 1
-                          ? _history()
+                          ? _history(showSafetyNote: scrollSafetyNote)
                           : _tab == 2
                           ? ProviderResourcesScreen(
                               key: ValueKey('$_owner-${_thread!['id']}'),
                               embedded: true,
                               settingsService: _settings,
                             )
-                          : _conversation(),
+                          : _conversation(showSafetyNote: scrollSafetyNote),
                     ),
                     if (_thread != null && _tab == 0) _composer(compact),
                   ],
@@ -552,7 +555,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     ],
   );
 
-  Widget _connectionState() {
+  Widget _connectionState({required bool showSafetyNote}) {
     final w = context.cozyColors.wellness, t = Theme.of(context);
     final pending = (_connection?['provider'] as Map?)?['status'] == 'pending';
     final linked = _connection?['has_provider'] == true;
@@ -566,6 +569,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     return ListView(
       padding: EdgeInsets.all(w.page),
       children: [
+        if (showSafetyNote) const SafetyHelpAction(providerNote: true),
         WellnessPanel(
           tinted: true,
           child: Column(
@@ -686,7 +690,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     ),
   );
 
-  Widget _conversation() {
+  Widget _conversation({required bool showSafetyNote}) {
     final w = context.cozyColors.wellness, t = Theme.of(context);
     final children = <Widget>[
       if (_more)
@@ -759,6 +763,9 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       );
     }
     if (_selected.isNotEmpty) children.add(_selectedRecords());
+    if (showSafetyNote) {
+      children.add(const SafetyHelpAction(providerNote: true));
+    }
     return Align(
       alignment: Alignment.topCenter,
       child: ListView(
@@ -848,12 +855,13 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     );
   }
 
-  Widget _history() {
+  Widget _history({required bool showSafetyNote}) {
     final w = context.cozyColors.wellness,
         records = _messages.expand((m) => _maps(m['records'] ?? [])).toList();
     return ListView(
       padding: EdgeInsets.all(w.page),
       children: [
+        if (showSafetyNote) const SafetyHelpAction(providerNote: true),
         Text('Shared history', style: Theme.of(context).textTheme.titleLarge),
         SizedBox(height: w.tight),
         const Text(

@@ -465,7 +465,7 @@ void main() {
       },
     );
   }
-  testWidgets('public emergency resources stay available after logout', (
+  testWidgets('public next-of-kin support stays available after logout', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -475,7 +475,9 @@ void main() {
     await tester.runAsync(() => TokenStorage().clearToken());
     await tester.pump();
     expect(find.text("You're not\nalone."), findsOneWidget);
-    expect(find.text('Contact next of kin'), findsOneWidget);
+    expect(find.text('Reach someone you trust'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Add someone you trust'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

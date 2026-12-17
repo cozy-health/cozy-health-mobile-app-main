@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -9,7 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cozy_health/core/data/demo_mode.dart';
 import 'package:cozy_health/core/models/mood_entry.dart';
 import 'package:cozy_health/core/models/journal_entry.dart';
+import 'package:cozy_health/core/models/user_preferences.dart';
 import 'package:cozy_health/core/services/local_db_service.dart';
+import 'package:cozy_health/core/storage/encrypted_hive.dart';
 import 'package:cozy_health/core/services/network_status.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
@@ -64,8 +67,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     cache = await Directory.systemTemp.createTemp('cozy_implemented_review_');
     Hive.init(cache.path);
-    await LocalDbService().settingsBox();
-    await LocalDbService().preferencesBox();
+    // These render fixtures need a real Hive cache, but have no disk
+    // persistence contract. Keep their cache writes on the test clock.
+    await Hive.openBox<dynamic>(
+      EncryptedHive.physicalName(LocalDbService.userSettingsBoxName),
+      bytes: Uint8List(0),
+    );
+    await Hive.openBox<UserPreferences>(
+      EncryptedHive.physicalName(LocalDbService.userPreferencesBoxName),
+      bytes: Uint8List(0),
+    );
     DemoMode.instance.enabled = true;
     networkOffline.value = false;
     final now = DateTime.now();
@@ -228,7 +239,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(tester.takeException(), isNull);
+    final layoutError = tester.takeException();
+    expect(layoutError, isNull, reason: layoutError?.toString());
     if (screen == 'activity') {
       await tester.runAsync(
         () => Future.wait([
@@ -245,21 +257,8 @@ void main() {
 
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    final box = await LocalDbService().settingsBox();
-    var closed = false;
-    box.close().then((_) => closed = true);
-    for (var i = 0; i < 100 && !closed; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    expect(
-      closed,
-      isTrue,
-      reason: 'Finish account-cache writes before ending the render fixture.',
-    );
-    await tester.runAsync(() => LocalDbService().settingsBox());
+    final settings = await LocalDbService().settingsBox();
+    await settings.flush();
   }
 
   Future<void> save(WidgetTester tester, String file) async {

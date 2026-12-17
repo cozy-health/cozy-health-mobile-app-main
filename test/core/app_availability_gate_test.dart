@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/widgets/app_button.dart';
 import 'package:cozy_health/core/routing/app_router.dart';
 import 'package:cozy_health/core/services/app_version.dart';
 import 'package:cozy_health/core/services/feature_flags_service.dart';
@@ -113,8 +114,12 @@ void main() {
     await tester.tap(find.text('Contact next of kin'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reach someone you trust'), findsOneWidget);
-    expect(find.text('Add your next of kin'), findsOneWidget);
+    expect(find.text('Next of kin'), findsOneWidget);
+    expect(find.text('Add someone you trust'), findsOneWidget);
+    expect(
+      find.widgetWithText(AppButton, 'Reach someone you trust'),
+      findsOneWidget,
+    );
     expect(find.text("We're doing some quick maintenance."), findsNothing);
   });
 
