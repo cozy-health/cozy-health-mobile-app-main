@@ -61,6 +61,9 @@ import '../../support/surface_capture.dart';
 import '../../support/mood_review_capture.dart';
 import 'package:cozy_health/features/settings/presentation/screens/settings_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
+import 'package:cozy_health/features/crisis/presentation/widgets/next_of_kin_panel.dart';
+import 'package:cozy_health/features/quiz/presentation/screen/quiz_taking_screen.dart';
+import 'package:cozy_health/features/settings/presentation/screens/privacy_settings_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -523,6 +526,54 @@ void main() {
   }
 
   for (final dark in [false, true]) {
+    for (final (screen, hasAppBar) in <(Widget, bool)>[
+      (const JournalScreen(), true),
+      (const NextOfKinPanel(), true),
+      (const PrivacySettingsScreen(), true),
+      (const QuizTakingScreen(extra: {}), false),
+    ]) {
+      testWidgets('Canvas seam ${screen.runtimeType} dark=$dark', (
+        tester,
+      ) async {
+        tester.view.padding = const FakeViewPadding(top: 32);
+        tester.view.viewPadding = const FakeViewPadding(top: 32);
+        addTearDown(tester.view.resetPadding);
+        addTearDown(tester.view.resetViewPadding);
+        await mount(tester, screen, dark: dark, textScale: 1);
+        final boundaryFinder = find.byKey(surfaceCaptureKey);
+        final bar = find.byType(AppBar);
+        expect(bar, hasAppBar ? findsOneWidget : findsNothing);
+        final canvas = tester
+            .element(boundaryFinder)
+            .cozyColors
+            .wellness
+            .canvas(dark ? Brightness.dark : Brightness.light, false);
+        final origin = tester.getTopLeft(boundaryFinder);
+        final headerY = hasAppBar
+            ? (tester.getBottomLeft(bar).dy - origin.dy - 3).floor()
+            : 48;
+        final pixels = await tester.runAsync(() async {
+          final boundary = tester.renderObject<RenderRepaintBoundary>(
+            boundaryFinder,
+          );
+          final image = await boundary.toImage();
+          try {
+            final data = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            return [
+              for (final y in [8, headerY])
+                data.getUint32((image.width * y + 8) * 4),
+            ];
+          } finally {
+            image.dispose();
+          }
+        });
+        final expected = ((canvas.toARGB32() & 0xFFFFFF) << 8) | 0xFF;
+        expect(pixels, [expected, expected]);
+        expect(tester.takeException(), isNull);
+      });
+    }
     testWidgets('Main shell paints the top safe inset on dark=$dark', (
       tester,
     ) async {
@@ -591,6 +642,16 @@ void main() {
       expect(glassBar, findsOneWidget);
       final fade = find.byKey(const ValueKey('flutter-glass-bottom-fade'));
       expect(tester.widget<IgnorePointer>(fade).ignoring, isTrue);
+      final fadeBox = tester.widget<DecoratedBox>(
+        find.descendant(of: fade, matching: find.byType(DecoratedBox)),
+      );
+      final gradient =
+          (fadeBox.decoration as BoxDecoration).gradient! as LinearGradient;
+      expect(
+        gradient.colors.first.a,
+        closeTo(GlassTokens().bottomFadeStartAlpha, .001),
+      );
+      expect(gradient.colors.last.a, 1);
       expect(tester.getSize(fade).height, GlassTokens().margins.bottom + 24);
       expect(
         find.descendant(of: navigation, matching: find.byType(BackdropFilter)),

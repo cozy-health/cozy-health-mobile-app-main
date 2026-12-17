@@ -167,7 +167,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: _currentPage > 0
             ? IconButton(

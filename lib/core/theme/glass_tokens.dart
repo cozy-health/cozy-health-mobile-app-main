@@ -27,6 +27,7 @@ class GlassTokens {
   double get lensInset => 8;
   double get lensHeight => height - 2 * lensInset;
   double get rimWidth => 1;
+  double get bottomFadeStartAlpha => .88;
   double get labelInset => 2;
   double get minimumTabWidth => 48;
   double get labelSize => 11;

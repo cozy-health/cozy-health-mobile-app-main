@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/wellness_tokens.dart';
 
 /// The account tools use a quiet canvas with distinct form surfaces.
 class SettingsReferenceScaffold extends StatelessWidget {
@@ -13,7 +14,10 @@ class SettingsReferenceScaffold extends StatelessWidget {
     final colors = theme.colorScheme;
     final background = theme.brightness == Brightness.dark
         ? theme.scaffoldBackgroundColor
-        : const Color(0xFFF2F5FB);
+        : const WellnessTokens().canvas(
+            theme.brightness,
+            MediaQuery.highContrastOf(context),
+          );
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(

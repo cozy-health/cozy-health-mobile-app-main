@@ -183,6 +183,7 @@ class AppTheme {
   static ThemeData highContrast(ThemeData base) {
     final dark = base.brightness == Brightness.dark;
     final surface = dark ? Colors.black : Colors.white;
+    final canvas = const WellnessTokens().canvas(base.brightness, true);
     final foreground = dark ? Colors.white : Colors.black;
     final primary = base.colorScheme.primary;
     final secondary = base.colorScheme.secondary;
@@ -242,10 +243,7 @@ class AppTheme {
       base.copyWith(
         colorScheme: scheme,
         primaryColor: primary,
-        scaffoldBackgroundColor: const WellnessTokens().canvas(
-          base.brightness,
-          true,
-        ),
+        scaffoldBackgroundColor: canvas,
         canvasColor: surface,
         disabledColor: foreground.withValues(alpha: .6),
         dividerColor: foreground,
@@ -260,8 +258,11 @@ class AppTheme {
         ),
         iconTheme: base.iconTheme.copyWith(color: foreground),
         appBarTheme: base.appBarTheme.copyWith(
-          backgroundColor: surface,
+          backgroundColor: canvas,
           foregroundColor: foreground,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
         ),
         cardTheme: base.cardTheme.copyWith(
           color: surface,
@@ -424,10 +425,11 @@ class AppTheme {
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.backgroundLight,
+      appBarTheme: AppBarTheme(
+        backgroundColor: const WellnessTokens().canvas(Brightness.light, false),
         foregroundColor: AppColors.textLight,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
       ),
@@ -535,10 +537,11 @@ class AppTheme {
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.backgroundDark,
+      appBarTheme: AppBarTheme(
+        backgroundColor: const WellnessTokens().canvas(Brightness.dark, false),
         foregroundColor: AppColors.textDark,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
       ),

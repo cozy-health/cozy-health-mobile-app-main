@@ -189,7 +189,9 @@ class _MainScreenState extends State<MainScreen> {
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
                                       colors: [
-                                        canvas.withValues(alpha: 0),
+                                        canvas.withValues(
+                                          alpha: glass.bottomFadeStartAlpha,
+                                        ),
                                         canvas,
                                         canvas,
                                       ],

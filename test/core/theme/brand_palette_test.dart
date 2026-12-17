@@ -46,6 +46,8 @@ void main() {
         const wellness = WellnessTokens();
         final background = wellness.canvas(theme.brightness, false);
         expect(theme.scaffoldBackgroundColor, background);
+        expect(theme.appBarTheme.backgroundColor, background);
+        expect(theme.appBarTheme.scrolledUnderElevation, 0);
         final surface = theme.brightness == Brightness.dark
             ? AppColors.surfaceDark
             : AppColors.surfaceLight;
@@ -66,6 +68,11 @@ void main() {
           highContrast.scaffoldBackgroundColor,
           wellness.canvas(theme.brightness, true),
         );
+        expect(
+          highContrast.appBarTheme.backgroundColor,
+          highContrast.scaffoldBackgroundColor,
+        );
+        expect(highContrast.appBarTheme.scrolledUnderElevation, 0);
       }
     },
   );
