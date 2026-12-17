@@ -205,6 +205,9 @@ class CrisisButton extends StatelessWidget {
       );
     }
 
+    final filledInk = color == AppColors.crisisPrimary
+        ? AppColors.black
+        : AppColors.white;
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 64),
@@ -228,12 +231,15 @@ class CrisisButton extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 elevation: 0,
                 backgroundColor: color,
-                foregroundColor: AppColors.black,
+                foregroundColor: filledInk,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(label, style: CrisisText.button),
+              child: Text(
+                label,
+                style: CrisisText.button.copyWith(color: filledInk),
+              ),
             ),
     );
   }
