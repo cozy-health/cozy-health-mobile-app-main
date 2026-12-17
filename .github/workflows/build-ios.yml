@@ -12,7 +12,11 @@ permissions:
 
 jobs:
   build-ios:
-    if: github.ref == 'refs/heads/develop' || github.event_name == 'pull_request'
+    if: >-
+      github.ref == 'refs/heads/develop' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/codex/safety-next-of-kin')
     runs-on: macos-15-intel
     timeout-minutes: 60
 
