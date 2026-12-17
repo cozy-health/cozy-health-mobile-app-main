@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  bool _stayLoggedIn = true;
+  bool _stayLoggedIn = false;
   bool _opening = false;
   bool _isLoading = false;
   bool _googleLoading = false;

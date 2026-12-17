@@ -1177,7 +1177,7 @@ void main() {
             'Change Password',
             'Connected Apps',
             'Cozy Challenges',
-            'Delete Account',
+            'Privacy requests',
           ]) {
             final row = find.text(label);
             await tester.ensureVisible(row);

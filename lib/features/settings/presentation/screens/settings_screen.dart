@@ -169,10 +169,9 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.dataExport),
                   ),
                   _SettingsRow(
-                    icon: Icons.delete_outline,
-                    label: 'Delete Account',
-                    isDanger: true,
-                    onTap: () => context.push(AppRouter.accountDeletion),
+                    icon: Icons.privacy_tip_outlined,
+                    label: 'Privacy requests',
+                    onTap: () => context.push(AppRouter.privacyRequests),
                   ),
                 ],
               ),
@@ -320,7 +319,6 @@ class _SettingsRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? subtitle;
-  final bool isDanger;
   final Color? emphasisColor;
   final VoidCallback onTap;
 
@@ -328,22 +326,17 @@ class _SettingsRow extends StatelessWidget {
     required this.icon,
     required this.label,
     this.subtitle,
-    this.isDanger = false,
     this.emphasisColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        emphasisColor ??
-        (isDanger ? AppColors.danger : Theme.of(context).colorScheme.onSurface);
+    final color = emphasisColor ?? Theme.of(context).colorScheme.onSurface;
     final iconColor =
         emphasisColor ??
-        (isDanger
-            ? AppColors.danger
-            : Theme.of(context).textTheme.bodyMedium?.color ??
-                  AppColors.textMuted);
+        Theme.of(context).textTheme.bodyMedium?.color ??
+        AppColors.textMuted;
 
     return Material(
       color: Colors.transparent,
@@ -393,9 +386,7 @@ class _SettingsRow extends StatelessWidget {
               Icon(
                 Icons.chevron_right,
                 size: 20,
-                color: isDanger
-                    ? AppColors.danger
-                    : Theme.of(context).brightness == Brightness.dark
+                color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.textSubtleDark
                     : AppColors.textSubtleLight,
               ),

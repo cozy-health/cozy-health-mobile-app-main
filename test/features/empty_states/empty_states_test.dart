@@ -1,4 +1,5 @@
 import 'package:cozy_health/core/widgets/app_button.dart';
+import 'package:cozy_health/features/settings/presentation/screens/account_deletion_screen.dart';
 import 'package:cozy_health/core/storage/encrypted_hive.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -468,6 +469,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<AppButton>(button).onPressed, isNotNull);
     expect(find.text('Pick one to continue'), findsNothing);
+  });
+
+  testWidgets('Legacy deletion screen shows Privacy requests', (tester) async {
+    await mount(tester, const AccountDeletionScreen());
+    expect(find.text('Privacy requests'), findsOneWidget);
+    expect(find.text('Account deleted.'), findsNothing);
   });
 
   testWidgets('Professional support opens Provider', (tester) async {

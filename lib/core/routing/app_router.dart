@@ -79,7 +79,6 @@ import '../../features/settings/presentation/screens/subscription_screen.dart';
 import '../../features/settings/presentation/screens/profile_view_screen.dart';
 import '../../features/settings/presentation/screens/notification_preferences_screen.dart';
 import '../../features/settings/presentation/screens/data_export_screen.dart';
-import '../../features/settings/presentation/screens/account_deletion_screen.dart';
 import '../../features/settings/presentation/screens/change_password_screen.dart';
 import '../../features/settings/presentation/screens/active_sessions_screen.dart';
 import '../../features/settings/presentation/screens/appearance_settings_screen.dart';
@@ -757,7 +756,7 @@ class AppRouter {
       GoRoute(
         path: accountDeletion,
         name: 'accountDeletion',
-        builder: (_, __) => const AccountDeletionScreen(),
+        redirect: (_, __) => privacyRequests,
       ),
       GoRoute(
         path: changePassword,
