@@ -95,6 +95,7 @@ class AuthInterceptor extends Interceptor {
       );
     }
     options.extra['sessionGeneration'] = generation;
+    options.extra['authenticatedSession'] = token != null && token.isNotEmpty;
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -136,6 +137,7 @@ class AuthInterceptor extends Interceptor {
         payload['code'] == 'signin_verification_required';
     if ((err.response?.statusCode == 401 || verificationRequired) &&
         err.requestOptions.extra['skipAuth'] != true &&
+        err.requestOptions.extra['authenticatedSession'] == true &&
         !err.requestOptions.path.endsWith('/auth/google') &&
         !err.requestOptions.path.endsWith('/auth/apple')) {
       if (!verificationRequired &&

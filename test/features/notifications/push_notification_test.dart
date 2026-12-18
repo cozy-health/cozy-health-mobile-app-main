@@ -53,6 +53,11 @@ class LegacyProfileAdapter extends TypeAdapter<UserProfile> {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('reminders eligibility excludes guests and absent accounts', () {
+    expect(PushNotificationService.canOfferForOwner(null), isFalse);
+    expect(PushNotificationService.canOfferForOwner('guest_1'), isFalse);
+    expect(PushNotificationService.canOfferForOwner('signed-in'), isTrue);
+  });
   test('soft prompt interval includes the full fourteen days', () {
     final now = DateTime.utc(2026, 10, 12);
     expect(PushNotificationService.shouldOfferPrompt(null, now), true);
@@ -80,13 +85,16 @@ void main() {
   });
 
   test('only supported categories select destinations', () {
-    expect(PushNotificationService.destination('community_moderation'), '/community/moderation');
+    expect(
+      PushNotificationService.destination('community_moderation'),
+      '/community/moderation',
+    );
     expect(PushNotificationService.destination('mood'), '/mood-feeling');
     expect(PushNotificationService.destination('journal'), '/journal-compose');
     expect(PushNotificationService.destination('streak'), '/home?focus=streak');
     expect(
       PushNotificationService.destination('affirmation'),
-        '/daily-affirmation',
+      '/daily-affirmation',
     );
     expect(
       PushNotificationService.destination('https://example.com'),

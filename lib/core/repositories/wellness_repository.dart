@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import '../data/demo_mode.dart';
+import '../services/local_db_service.dart';
 
 class WellnessRepository {
   Future<Map<String, dynamic>?> catalog() async {
@@ -22,6 +23,9 @@ class WellnessRepository {
       /* Ignore obsolete cache. */
     }
     if (DemoMode.instance.enabled) return null;
+    if (LocalDbService().activeUserId?.startsWith('guest_') == true) {
+      return fallback;
+    }
     try {
       final response = await ApiClient.instance.get('/wellness/catalog');
       final payload = Map<String, dynamic>.from(response.data['data'] as Map);

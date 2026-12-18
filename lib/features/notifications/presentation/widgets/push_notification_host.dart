@@ -31,7 +31,12 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
       notification,
     ) {
       final context = AppRouter.navigatorKey.currentContext;
-      if (mounted && context != null && context.mounted) {
+      if (mounted &&
+          PushNotificationService.canOfferForOwner(
+            LocalDbService().activeUserId,
+          ) &&
+          context != null &&
+          context.mounted) {
         AppSnackbar.show(
           context,
           AppSnackbar.fromLegacy(
@@ -83,6 +88,7 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final owner = LocalDbService().activeUserId;
+        if (!PushNotificationService.canOfferForOwner(owner)) return;
         final settings = await LocalDbService().settingsBox();
         if (settings.get('new_account_tour_pending') == true &&
             settings.get('has_seen_tour') != true) {
@@ -92,6 +98,8 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
         final context = AppRouter.navigatorKey.currentContext;
         if (!mounted ||
             owner != LocalDbService().activeUserId ||
+            AppRouter.router.routeInformationProvider.value.uri.path !=
+                AppRouter.home ||
             context == null ||
             !context.mounted ||
             !eligible) {

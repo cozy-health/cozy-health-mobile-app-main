@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cozy_health/core/api/api_client.dart';
 import 'package:cozy_health/core/models/mood_entry.dart';
+import 'package:cozy_health/core/services/guest_session_service.dart';
+import 'package:cozy_health/core/services/push_notification_service.dart';
+import 'package:cozy_health/features/mood_check_in/presentation/mood_recording_controller.dart';
+import 'package:cozy_health/features/crisis/data/next_of_kin_repository.dart';
 import 'package:cozy_health/core/models/safety_plan.dart';
 import 'package:cozy_health/core/services/user_data_merge.dart';
 import 'package:cozy_health/features/crisis/data/safety_plan_repository.dart';
@@ -19,12 +23,14 @@ class LifecycleAdapter implements HttpClientAdapter {
   bool expire = false;
   Completer<void>? hold;
   final uploads = <Map>[];
+  final paths = <String>[];
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? stream,
     Future<void>? cancelFuture,
   ) async {
+    paths.add(options.path);
     dynamic body;
     var status = 200;
     if (options.path == '/sync/batch') {
@@ -123,6 +129,54 @@ void main() {
       payload: data,
     );
   }
+
+  test('reminder dismissal is scoped to a signed-in account', () async {
+    final signedIn = local.activeUserId;
+    await PushNotificationService.instance.decline(owner: signedIn);
+    final signedInBox = await local.settingsBox();
+    expect(signedInBox.get('push_declined_at'), isNotNull);
+    await TokenStorage().clearToken();
+    await GuestSessionService().enterGuestSession();
+    final guest = local.activeUserId;
+    final guestBox = await local.settingsBox();
+    await PushNotificationService.instance.decline(owner: guest);
+    await PushNotificationService.instance.decline(owner: signedIn);
+    expect(guestBox.get('push_declined_at'), isNull);
+    expect(signedInBox.get('push_declined_at'), isNotNull);
+  });
+
+  test('guest check-in stays local from entry through saved result', () async {
+    await TokenStorage().clearToken();
+    await GuestSessionService().enterGuestSession();
+    final owner = local.activeUserId;
+    final generation = TokenStorage.generation;
+    expect(owner, startsWith('guest_'));
+    expect(await GuestSessionService().isGuestSession(), isTrue);
+    expect(await NextOfKinRepository().needsSetup(), isFalse);
+    expect(await NextOfKinRepository().needsSetup(afterMood: true), isFalse);
+    expect(await PushNotificationService.instance.shouldPrompt(), isFalse);
+    final flow = MoodRecordingController();
+    try {
+      await flow.initialize();
+      expect(flow.active, isTrue);
+      flow.selectFeeling('angry', 'angry-resentful');
+      for (var i = 0; i < 4; i++) {
+        flow.next();
+      }
+      expect(flow.state.step, MoodRecordingStep.review);
+      final saved = await flow.save();
+      expect(saved, isNotNull);
+      expect(local.getAllMoodEntries().single.id, saved!.id);
+      expect(local.activeUserId, owner);
+      expect(TokenStorage.generation, generation);
+      expect(adapter.paths, isNot(contains('/wellness/catalog')));
+      expect(adapter.paths, isNot(contains('/me/plan-access')));
+      expect(adapter.uploads, isEmpty);
+      expect(await NextOfKinRepository().needsSetup(afterMood: true), isFalse);
+    } finally {
+      flow.dispose();
+    }
+  });
 
   test(
     'logout cancels a stalled upload and preserves both owner records',

@@ -267,7 +267,12 @@ void main() {
       testWidgets('reminder choices and dismissal $label', (tester) async {
         await mount(
           tester,
-          opener(NotificationPermissionSheet.show),
+          opener(
+            (context) => showWellnessSheet<bool>(
+              context: context,
+              builder: (_) => const NotificationPermissionSheet(),
+            ),
+          ),
           dark: dark,
           accent: accent,
         );
@@ -291,7 +296,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('reminder-decline')));
         await tester.pumpAndSettle();
         expect(find.byType(NotificationPermissionSheet), findsNothing);
-        expect((await local.settingsBox()).get('push_declined_at'), isNotNull);
+        expect((await local.settingsBox()).get('push_declined_at'), isNull);
         expect(local.getUserProfile()!.pushConsent, true);
       });
       testWidgets('plans and Student entry $label', (tester) async {

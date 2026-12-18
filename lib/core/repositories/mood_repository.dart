@@ -42,7 +42,10 @@ class MoodRepository {
     int page = 1,
     int perPage = 50,
   }) async {
-    if (usePlaceholderData) return currentEntries();
+    if (usePlaceholderData ||
+        _local.activeUserId?.startsWith('guest_') == true) {
+      return currentEntries();
+    }
     final scope = _local.boxName(LocalDbService.userSettingsBoxName);
     bool active() =>
         scope == _local.boxName(LocalDbService.userSettingsBoxName);
@@ -94,7 +97,9 @@ class MoodRepository {
       return entry;
     }
     final owner = _local.boxName(LocalDbService.userSettingsBoxName);
-    await PlanAccessService.instance.require('mood_checkin');
+    if (_local.activeUserId?.startsWith('guest_') != true) {
+      await PlanAccessService.instance.require('mood_checkin');
+    }
     if (owner != _local.boxName(LocalDbService.userSettingsBoxName)) {
       throw StateError('Account changed');
     }

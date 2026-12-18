@@ -24,6 +24,8 @@ import 'notification_permission_controller.dart';
 import 'phone_notification_test_service.dart';
 import '../repositories/affirmation_repository.dart';
 
+enum ReminderPermissionResult { enabled, denied, unavailable, sessionChanged }
+
 class PushNotificationService extends ChangeNotifier
     with WidgetsBindingObserver {
   PushNotificationService._() {
@@ -267,24 +269,42 @@ class PushNotificationService extends ChangeNotifier
     }
   }
 
-  Future<void> requestPermission({
+  Future<ReminderPermissionResult> requestPermission({
     bool journal = false,
     bool streak = false,
     bool affirmation = false,
   }) async {
     final owner = _local.activeUserId;
     final generation = _generation;
+    final session = TokenStorage.generation;
+    bool current() =>
+        owner == _local.activeUserId &&
+        generation == _generation &&
+        session == TokenStorage.generation;
+    if (!canOfferForOwner(owner) ||
+        _local.getUserProfile() == null ||
+        await TokenStorage().getToken() == null ||
+        !current()) {
+      return ReminderPermissionResult.sessionChanged;
+    }
     try {
-      if (!phonePermission.allowed) await phonePermission.request();
-      if (owner != _local.activeUserId || generation != _generation) return;
+      if (!phonePermission.allowed && !phonePermission.needsSettings) {
+        await phonePermission.request();
+      }
+      if (!current()) {
+        return ReminderPermissionResult.sessionChanged;
+      }
+      if (phonePermission.unavailable) {
+        return ReminderPermissionResult.unavailable;
+      }
       if (!phonePermission.allowed) {
         _setStatus(
           'Notification permission is $permission. You can change it in phone settings.',
         );
-        return;
+        return ReminderPermissionResult.denied;
       }
       final profile = _local.getUserProfile();
-      if (profile == null) return;
+      if (profile == null) return ReminderPermissionResult.sessionChanged;
       await ProfileRepository().saveProfile(
         profile.copyWith(
           pushConsent: true,
@@ -300,8 +320,12 @@ class PushNotificationService extends ChangeNotifier
         ),
       );
       await refresh();
+      return current()
+          ? ReminderPermissionResult.enabled
+          : ReminderPermissionResult.sessionChanged;
     } catch (_) {
       _setStatus('Notification permission could not be requested');
+      return ReminderPermissionResult.unavailable;
     }
   }
 
@@ -314,24 +338,32 @@ class PushNotificationService extends ChangeNotifier
     await refresh();
   }
 
+  static bool canOfferForOwner(String? owner) =>
+      owner != null && !owner.startsWith('guest_');
+
   Future<bool> shouldPrompt() async {
+    final owner = _local.activeUserId;
     if (!_ready ||
         DemoMode.instance.enabled ||
-        _local.getUserProfile()?.pushConsent == true) {
+        !canOfferForOwner(owner) ||
+        _local.getUserProfile() == null ||
+        _local.getUserProfile()?.pushConsent == true ||
+        await TokenStorage().getToken() == null) {
       return false;
     }
     final box = await _local.settingsBox();
+    if (owner != _local.activeUserId) return false;
     return shouldOfferPrompt(
       DateTime.tryParse(box.get('push_declined_at')?.toString() ?? ''),
       DateTime.now(),
     );
   }
 
-  Future<void> decline() async {
-    await (await _local.settingsBox()).put(
-      'push_declined_at',
-      DateTime.now().toUtc().toIso8601String(),
-    );
+  Future<void> decline({required String? owner}) async {
+    if (!canOfferForOwner(owner) || owner != _local.activeUserId) return;
+    final box = await _local.settingsBox();
+    if (owner != _local.activeUserId) return;
+    await box.put('push_declined_at', DateTime.now().toUtc().toIso8601String());
   }
 
   Future<void> unregisterBeforeLogout() async {

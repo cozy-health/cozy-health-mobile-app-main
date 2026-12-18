@@ -78,6 +78,42 @@ void main() {
     expect(await tokens.getRefreshToken(), 'refresh-b');
   });
 
+  for (final status in [401, 403]) {
+    test(
+      'unauthenticated request $status cannot expire a guest session',
+      () async {
+        final generation = TokenStorage.generation;
+        var expired = 0;
+        final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+        final paths = <String>[];
+        dio.httpClientAdapter = Adapter((request) async {
+          paths.add(request.path);
+          expect(request.headers['Authorization'], isNull);
+          return json(
+            status == 403 ? '{"code":"signin_verification_required"}' : '{}',
+            status,
+          );
+        });
+        dio.interceptors.add(
+          AuthInterceptor(
+            dio: dio,
+            onSessionExpired: () async {
+              expired++;
+            },
+          ),
+        );
+        await expectLater(
+          dio.get('/wellness/catalog'),
+          throwsA(isA<DioException>()),
+        );
+        expect(expired, 0);
+        expect(TokenStorage.generation, generation);
+        expect(paths, ['/wellness/catalog']);
+        dio.close();
+      },
+    );
+  }
+
   test('an old failed refresh cannot sign out the next account', () async {
     final tokens = TokenStorage();
     await tokens.saveSession('account-a', refreshToken: 'refresh-a');
