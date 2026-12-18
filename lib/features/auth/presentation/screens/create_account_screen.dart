@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_exceptions.dart';
+import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
@@ -183,6 +185,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final wellness = context.cozyColors.wellness;
+    final legalStyle = TextButton.styleFrom(
+      foregroundColor: wellnessAccentInk(
+        context,
+        background: wellness.canvas(
+          Theme.of(context).brightness,
+          MediaQuery.highContrastOf(context),
+        ),
+      ),
+      minimumSize: Size(wellness.touch, wellness.touch),
+    );
     return AuthScaffold(
       eyebrow: 'A LITTLE ABOUT YOU',
       title: 'Create your account.',
@@ -254,11 +267,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           spacing: 12,
           children: [
             TextButton(
+              style: legalStyle,
               onPressed: () =>
                   LegalDocuments.open(LegalDocuments.documentUrl('/terms')),
               child: const Text('Terms of Use'),
             ),
             TextButton(
+              style: legalStyle,
               onPressed: () =>
                   LegalDocuments.open(LegalDocuments.documentUrl('/privacy')),
               child: const Text('Privacy Policy'),

@@ -1,3 +1,5 @@
+import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/skeleton_loader.dart';
 import '../widgets/protected_signin.dart';
 import 'package:flutter/material.dart';
@@ -310,7 +312,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 : () => context.push(AppRouter.forgotPassword),
             child: Text(
               'Forgot password?',
-              style: AppTextStyles.linkText.copyWith(
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: wellnessAccentInk(
+                  context,
+                  background: context.cozyColors.wellness.canvas(
+                    Theme.of(context).brightness,
+                    MediaQuery.highContrastOf(context),
+                  ),
+                ),
                 decoration: TextDecoration.underline,
               ),
             ),

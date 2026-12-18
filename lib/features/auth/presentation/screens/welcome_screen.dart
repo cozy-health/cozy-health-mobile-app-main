@@ -2,36 +2,69 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../gen/assets.gen.dart';
-
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/guest_session_service.dart';
 import '../../../../core/storage/token_storage.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../widgets/auth_ui.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  bool _enteringGuest = false;
+
+  Future<void> _enterGuest() async {
+    if (_enteringGuest) return;
+    setState(() => _enteringGuest = true);
+    try {
+      await TokenStorage().clearToken();
+      await GuestSessionService().enterGuestSession();
+      if (mounted) context.go(AppRouter.home);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _enteringGuest = false);
+      AppSnackbar.show(
+        context,
+        AppSnackbar.error('Could not start guest mode. Please try again.'),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final w = context.cozyColors.wellness;
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: w.canvas(
+        theme.brightness,
+        MediaQuery.highContrastOf(context),
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: EdgeInsets.all(w.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      SvgPicture.asset(Assets.svg.logo, width: 34, height: 34),
-                      const SizedBox(width: 8),
+                      SvgPicture.asset(
+                        Assets.svg.logo,
+                        width: w.streakIcon,
+                        height: w.streakIcon,
+                        excludeFromSemantics: true,
+                      ),
+                      SizedBox(width: w.small),
                       Flexible(
                         child: Text(
                           'Cozy Health',
@@ -40,76 +73,64 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: w.contentGap),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(w.radius),
                     child: SizedBox(
-                      height: 214,
+                      height: w.onboardingArtworkHeight,
                       child: ColoredBox(
-                        color: theme.brightness == Brightness.dark
-                            ? const Color(0xFF513A2B)
-                            : const Color(0xFFFFDDC2),
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Image.asset(
-                            'assets/png/auth_welcome_artwork.png',
-                            fit: BoxFit.contain,
-                            excludeFromSemantics: true,
-                          ),
+                        color: w.artworkSurface,
+                        child: Image.asset(
+                          'assets/png/auth_welcome_artwork.png',
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  SizedBox(height: w.section),
                   Text(
                     'A quiet space to be yourself.',
-                    style: AppTextStyles.heading1.copyWith(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      height: 1.13,
-                      color: colors.onSurface,
-                    ),
+                    style: theme.textTheme.headlineMedium,
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Check in with your feelings, reflect with guided journaling, and find people who understand.',
-                  ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: w.contentGap),
                   Text(
-                    'Your journey is personal. Your space is private.',
-                    style: theme.textTheme.bodySmall,
+                    'Check in with your feelings, reflect with guided journaling, and find people who understand.',
+                    style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 28),
-                  AuthPrimaryButton(
+                  SizedBox(height: w.section),
+                  AppButton(
+                    key: const ValueKey('welcome-create-account'),
                     text: 'Create an account',
-                    onPressed: () => context.push(AppRouter.createAccount),
+                    onPressed: _enteringGuest
+                        ? null
+                        : () => context.push(AppRouter.createAccount),
                   ),
-                  const SizedBox(height: 9),
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      backgroundColor: Color.alphaBlend(
-                        colors.primary.withValues(alpha: .14),
-                        colors.surface,
-                      ),
-                      foregroundColor: colors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  SizedBox(height: w.small),
+                  AppButton(
+                    key: const ValueKey('welcome-login'),
+                    text: 'Log In',
+                    role: AppButtonRole.secondary,
+                    onPressed: _enteringGuest
+                        ? null
+                        : () => context.push(AppRouter.login),
+                  ),
+                  SizedBox(height: w.small),
+                  AppButton(
+                    key: const ValueKey('welcome-guest'),
+                    text: 'Continue as Guest',
+                    role: AppButtonRole.tertiary,
+                    isLoading: _enteringGuest,
+                    onPressed: _enteringGuest ? null : _enterGuest,
+                  ),
+                  Text(
+                    'Try mood check-ins without an account. Your guest check-ins stay on this device.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    onPressed: () => context.push(AppRouter.login),
-                    child: const Text('Log In'),
                   ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () async {
-                      await TokenStorage().clearToken();
-                      await GuestSessionService().enterGuestSession();
-                      if (context.mounted) context.go(AppRouter.home);
-                    },
-                    child: const Text('Continue as Guest'),
-                  ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: w.section),
                   const LegalFooter(),
                 ],
               ),

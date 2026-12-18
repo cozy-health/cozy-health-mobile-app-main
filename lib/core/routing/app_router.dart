@@ -1,3 +1,4 @@
+import '../services/personalization_service.dart';
 import '../../features/crisis/data/next_of_kin_repository.dart';
 import '../../features/crisis/presentation/widgets/next_of_kin_panel.dart';
 import '../services/local_db_service.dart';
@@ -49,7 +50,6 @@ import '../../features/auth/presentation/screens/create_account_screen.dart';
 import '../../features/auth/presentation/screens/congratulations_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/personalization/presentation/screens/personalization_screen.dart';
-import '../../features/preparing_cozy/presentation/screens/preparing_cozy_screen.dart';
 import '../../features/crisis/presentation/screens/crisis_screens.dart';
 
 import '../../features/home/presentation/screens/main_screen.dart';
@@ -261,12 +261,23 @@ class AppRouter {
       GoRoute(
         path: personalization,
         name: 'personalization',
+        redirect: (_, __) async {
+          final owner = LocalDbService().activeUserId;
+          if (owner == null) return welcome;
+          try {
+            return await PersonalizationService().hasCompletedPersonalization()
+                ? home
+                : null;
+          } catch (_) {
+            return null;
+          }
+        },
         builder: (_, __) => const PersonalizationScreen(),
       ),
       GoRoute(
         path: preparingCozy,
         name: 'preparingCozy',
-        builder: (_, __) => const PreparingCozyScreen(),
+        redirect: (_, __) => home,
       ),
 
       GoRoute(path: restore, name: 'restore', redirect: (_, __) => home),
@@ -275,6 +286,9 @@ class AppRouter {
         name: 'home',
         redirect: (_, __) async {
           try {
+            if (await PersonalizationService().needsSetup()) {
+              return personalization;
+            }
             return await NextOfKinRepository().needsSetup()
                 ? nextOfKinSetup
                 : null;

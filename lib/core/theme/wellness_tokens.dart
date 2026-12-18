@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 class WellnessTokens {
   const WellnessTokens();
   double get page => 20;
+  double get onboardingArtworkHeight => 208;
+  double get onboardingContentWidth => 460;
+  double get preferenceIcon => 20;
   double get gap => 16;
   double get small => 8;
   double get tight => 4;

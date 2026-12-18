@@ -5,6 +5,7 @@ import 'package:cozy_health/core/models/mood_entry.dart';
 import 'package:cozy_health/core/models/user_profile.dart';
 import 'package:cozy_health/core/routing/app_router.dart';
 import 'package:cozy_health/core/services/local_db_service.dart';
+import 'package:cozy_health/core/services/guest_session_service.dart';
 import 'package:cozy_health/core/storage/token_storage.dart';
 import 'package:cozy_health/features/splash/presentation/screens/splash_screen.dart';
 import 'package:dio/dio.dart';
@@ -98,6 +99,43 @@ void main() {
     expect(find.text('Saved Home'), findsOneWidget);
     expect(local.activeUserId, 'startup-owner');
     expect(await TokenStorage().getToken(), 'synthetic-startup-token');
+    await tester.pumpWidget(const SizedBox.shrink());
+    router.dispose();
+  });
+  testWidgets('returning guest resumes Home without online validation', (
+    tester,
+  ) async {
+    final previousTransport = ApiClient().transportForTesting;
+    final transport = HeldSessionTransport();
+    ApiClient().transportForTesting = transport;
+    addTearDown(() => ApiClient().transportForTesting = previousTransport);
+    await tester.runAsync(() async {
+      await TokenStorage().clearToken();
+      await GuestSessionService().enterGuestSession();
+    });
+    final router = GoRouter(
+      initialLocation: '/splash',
+      routes: [
+        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+        GoRoute(
+          path: AppRouter.home,
+          builder: (_, _) => const Scaffold(body: Text('Guest Home')),
+        ),
+        GoRoute(
+          path: AppRouter.welcome,
+          builder: (_, _) => const Scaffold(body: Text('Welcome')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Guest Home'), findsOneWidget);
+    expect(find.text('Welcome'), findsNothing);
+    expect(local.activeUserId, startsWith('guest_'));
+    expect(transport.requests, 0);
+    expect(await TokenStorage().getToken(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();
   });

@@ -1,3 +1,4 @@
+import '../../../../core/services/guest_session_service.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
@@ -55,7 +56,21 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     if (!hasToken) {
-      context.go(onboardingDone ? AppRouter.welcome : AppRouter.onboarding);
+      final guest =
+          onboardingDone &&
+          LocalDbService.instance.activeUserId?.startsWith('guest_') == true &&
+          await GuestSessionService().isGuestSession();
+      if (mounted &&
+          generation == TokenStorage.generation &&
+          router.routeInformationProvider.value.uri == origin) {
+        context.go(
+          guest
+              ? AppRouter.home
+              : onboardingDone
+              ? AppRouter.welcome
+              : AppRouter.onboarding,
+        );
+      }
       return;
     }
     final local = LocalDbService.instance;

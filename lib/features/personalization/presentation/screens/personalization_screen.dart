@@ -1,17 +1,15 @@
-import 'dart:async';
-import '../../../../core/utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/models/user_preferences.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/local_db_service.dart';
 import '../../../../core/services/personalization_service.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/widgets/challenge_selection_widget.dart';
-import '../../../../core/widgets/option_selection_widget.dart';
-import '../../../../utils/responsive_extensions.dart';
-import '../../data/personalization_data.dart';
+import '../../../onboarding/presentation/screens/steps/focus_areas_step.dart';
+import '../../../onboarding/presentation/screens/steps/challenges_step.dart';
 
 class PersonalizationScreen extends StatefulWidget {
   const PersonalizationScreen({super.key});
@@ -21,286 +19,145 @@ class PersonalizationScreen extends StatefulWidget {
 }
 
 class _PersonalizationScreenState extends State<PersonalizationScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
-  List<PersonalizationQuestion> get _questions =>
-      PersonalizationQuestion.questions;
+  final _focus = <String>{};
+  final _challenges = <String>{};
+  final _local = LocalDbService();
+  late final _owner = _local.activeUserId;
+  final _generation = TokenStorage.generation;
+  bool _saving = false;
 
-  // Store answers for each question
-  final List<String> _selectedChallenges = [];
-  final List<String> _selectedGoals = [];
-  String? _selectedAge;
-  String? _selectedGender;
-  Timer? _advanceTimer;
-  bool _finishing = false;
+  bool get _current =>
+      mounted &&
+      _owner == _local.activeUserId &&
+      _generation == TokenStorage.generation;
 
-  @override
-  void dispose() {
-    _advanceTimer?.cancel();
-    _pageController.dispose();
-    super.dispose();
+  void _toggle(Set<String> selection, String value) {
+    if (_saving) return;
+    setState(() {
+      if (!selection.add(value)) selection.remove(value);
+    });
   }
 
-  Future<void> _finishPersonalization() async {
-    if (_finishing) return;
-    _advanceTimer?.cancel();
-    setState(() => _finishing = true);
+  Future<void> _finish({required bool skip}) async {
+    if (_saving || !_current) return;
+    setState(() => _saving = true);
     try {
-      await PersonalizationService().markComplete();
-      if (mounted) context.go(AppRouter.preparingCozy);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _finishing = false);
-        AppSnackbar.show(
-          context,
-          AppSnackbar.error(
-            'Could not finish setup. Please try again.',
-            onRetry: _finishPersonalization,
-          ),
-        );
-      }
-    }
-  }
-
-  void _nextPage() {
-    if (_finishing) return;
-    _advanceTimer?.cancel();
-    if (_currentPage < _questions.length - 1) {
-      _pageController.nextPage(
-        duration: shouldReduceMotion(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+      final existing = await _local.getUserPreferences();
+      if (!mounted || !_current) return;
+      final settings = await _local.settingsBox();
+      if (!mounted || !_current) return;
+      await settings.put(PersonalizationService.pendingKey, true);
+      if (!mounted || !_current) return;
+      final keepRestored =
+          existing != null && (skip || (_focus.isEmpty && _challenges.isEmpty));
+      await _local.saveUserPreferences(
+        keepRestored
+            ? existing
+            : UserPreferences(
+                focusAreas: skip ? [] : _focus.toList(),
+                currentChallenges: skip ? [] : _challenges.toList(),
+                checkInFrequency:
+                    existing?.checkInFrequency ?? 'A few times a week',
+                attribution: existing?.attribution,
+                completedAt: DateTime.now().toUtc(),
+                skipped: skip || (_focus.isEmpty && _challenges.isEmpty),
+              ),
       );
-    } else {
-      // Navigate to preparing cozy screen
-      _finishPersonalization();
-    }
-  }
-
-  void _onChallengeToggle(String challenge) {
-    setState(() {
-      if (_selectedChallenges.contains(challenge)) {
-        _selectedChallenges.remove(challenge);
-      } else {
-        _selectedChallenges.add(challenge);
+      if (!mounted || !_current) return;
+      await PersonalizationService().markComplete();
+      if (!mounted || !_current) return;
+      // The guest queue stays local; authenticated choices sync normally.
+      if (_owner != null && !_owner.startsWith('guest_')) {
+        _local.processSyncQueue();
       }
-    });
-  }
-
-  void _onGoalToggle(String goal) {
-    setState(() {
-      if (_selectedGoals.contains(goal)) {
-        _selectedGoals.remove(goal);
-      } else {
-        _selectedGoals.add(goal);
-      }
-    });
-  }
-
-  void _onAgeSelect(String age) {
-    setState(() {
-      _selectedAge = age;
-    });
-    // Auto-advance with a slight delay to allow the user to see their selection
-    _advanceTimer?.cancel();
-    _advanceTimer = Timer(
-      shouldReduceMotion(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 300),
-      () {
-        if (mounted) _nextPage();
-      },
-    );
-  }
-
-  void _onGenderSelect(String gender) {
-    setState(() {
-      _selectedGender = gender;
-    });
-    // Auto-advance with a slight delay to allow the user to see their selection
-    _advanceTimer?.cancel();
-    _advanceTimer = Timer(
-      shouldReduceMotion(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 300),
-      () {
-        if (mounted) _nextPage();
-      },
-    );
-  }
-
-  Widget _buildQuestionWidget(PersonalizationQuestion question) {
-    switch (question.type) {
-      case PersonalizationQuestionType.challenges:
-        return ChallengeSelectionWidget(
-          challenges: question.options,
-          selectedChallenges: _selectedChallenges,
-          onChallengeToggle: _onChallengeToggle,
-        );
-      case PersonalizationQuestionType.goals:
-        return OptionSelectionWidget(
-          options: question.options,
-          selectedOptions: _selectedGoals,
-          onOptionToggle: _onGoalToggle,
-          allowMultiple: true,
-        );
-      case PersonalizationQuestionType.age:
-        return OptionSelectionWidget(
-          options: question.options,
-          selectedOptions: _selectedAge != null ? [_selectedAge!] : [],
-          onOptionToggle: _onAgeSelect,
-          allowMultiple: false,
-        );
-      case PersonalizationQuestionType.gender:
-        return OptionSelectionWidget(
-          options: question.options,
-          selectedOptions: _selectedGender != null ? [_selectedGender!] : [],
-          onOptionToggle: _onGenderSelect,
-          allowMultiple: false,
-        );
+      context.go(AppRouter.home);
+    } catch (_) {
+      if (!mounted || !_current) return;
+      setState(() => _saving = false);
+      AppSnackbar.show(
+        context,
+        AppSnackbar.error("We couldn't save your choices. Please try again."),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final w = context.cozyColors.wellness;
+    final theme = Theme.of(context);
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppButton(
+          key: const ValueKey('preferences-continue'),
+          text: 'Continue',
+          isLoading: _saving,
+          onPressed: _saving ? null : () => _finish(skip: false),
+        ),
+        SizedBox(height: w.tight),
+        AppButton(
+          key: const ValueKey('preferences-skip'),
+          text: 'Skip preferences',
+          role: AppButtonRole.tertiary,
+          onPressed: _saving ? null : () => _finish(skip: true),
+        ),
+      ],
+    );
+    final content = [
+      Text('Make Cozy yours', style: theme.textTheme.headlineMedium),
+      SizedBox(height: w.small),
+      Text(
+        'Choose what feels relevant. We will use your choices to suggest a starting point on Home.',
+        style: theme.textTheme.bodyMedium,
+      ),
+      SizedBox(height: w.section),
+      FocusAreasStep(
+        selected: _focus,
+        onToggle: (value) => _toggle(_focus, value),
+      ),
+      SizedBox(height: w.section),
+      ChallengesStep(
+        selected: _challenges,
+        onToggle: (value) => _toggle(_challenges, value),
+      ),
+      SizedBox(height: w.contentGap),
+    ];
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: _currentPage > 0
-            ? IconButton(
-                onPressed: () {
-                  _advanceTimer?.cancel();
-                  _pageController.previousPage(
-                    duration: shouldReduceMotion(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                  );
-                },
-                icon: Icon(
-                  Icons.arrow_back,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              )
-            : null,
-        actions: [
-          TextButton(
-            onPressed: _finishing ? null : _finishPersonalization,
-            child: Text(
-              'Skip',
-              style: AppTextStyles.linkText.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
+      backgroundColor: w.canvas(
+        theme.brightness,
+        MediaQuery.highContrastOf(context),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Progress indicator
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 6.w),
-              height: 4,
-              child: LinearProgressIndicator(
-                value: (_currentPage + 1) / _questions.length,
-                backgroundColor: AppColors.lightGrey,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
-
-            2.sh,
-
-            // PageView
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPage = index;
-                  });
-                },
-                itemCount: _questions.length,
-                itemBuilder: (context, index) {
-                  final question = _questions[index];
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6.w),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          4.sh,
-
-                          if (question.type ==
-                              PersonalizationQuestionType.challenges) ...[
-                            Text(
-                              'AT YOUR OWN PACE',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-
-                          Text(
-                            question.title,
-                            style: AppTextStyles.heading1.copyWith(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          2.sh,
-
-                          // Question subtitle
-                          Text(
-                            question.subtitle,
-                            style: AppTextStyles.body1.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-
-                          4.sh,
-
-                          _buildQuestionWidget(question),
-                        ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final scrollActions = box.maxHeight < w.touch * 8;
+                final list = SingleChildScrollView(
+                  padding: EdgeInsets.all(w.page),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [...content, if (scrollActions) actions],
+                  ),
+                );
+                if (scrollActions) return list;
+                return Column(
+                  children: [
+                    Expanded(child: list),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: w.page,
+                        vertical: w.small,
                       ),
+                      child: actions,
                     ),
-                  );
-                },
-              ),
+                  ],
+                );
+              },
             ),
-
-            // Next button
-            Visibility(
-              visible:
-                  _questions[_currentPage].type ==
-                      PersonalizationQuestionType.challenges ||
-                  _questions[_currentPage].type ==
-                      PersonalizationQuestionType.goals,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: Padding(
-                padding: EdgeInsets.all(6.w),
-                child: AppButton(
-                  text: 'Continue',
-                  onPressed: _finishing ? null : _nextPage,
-                  isOutlined: false,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

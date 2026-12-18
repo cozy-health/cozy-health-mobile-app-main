@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:cozy_health/core/api/api_client.dart';
 import 'package:cozy_health/core/models/mood_entry.dart';
 import 'package:cozy_health/core/services/guest_session_service.dart';
+import 'package:cozy_health/core/services/personalization_service.dart';
+import 'package:cozy_health/core/models/user_preferences.dart';
+import 'package:cozy_health/core/services/home_suggestions.dart';
 import 'package:cozy_health/core/services/push_notification_service.dart';
 import 'package:cozy_health/features/mood_check_in/presentation/mood_recording_controller.dart';
 import 'package:cozy_health/features/crisis/data/next_of_kin_repository.dart';
@@ -48,7 +51,8 @@ class LifecycleAdapter implements HttpClientAdapter {
           ],
         },
       };
-    } else if (options.path == '/auth/login') {
+    } else if (options.path == '/auth/login' ||
+        options.path == '/auth/register') {
       body = {
         'data': {
           'token': 'synthetic-token',
@@ -129,6 +133,77 @@ void main() {
       payload: data,
     );
   }
+
+  UserPreferences choices() => UserPreferences(
+    focusAreas: ['Sleep'],
+    currentChallenges: ['Work'],
+    checkInFrequency: 'A few times a week',
+    completedAt: DateTime.utc(2026),
+    skipped: false,
+  );
+
+  Future<void> startGuest() async {
+    await TokenStorage().clearToken();
+    await GuestSessionService().enterGuestSession();
+    await local.clearAllUserData();
+  }
+
+  Future<void> registerNewAccount() async {
+    await AuthService().register(
+      firstname: 'Synthetic',
+      lastname: 'user',
+      email: 'synthetic@example.test',
+      password: 'FixturePassword123',
+      confirmPassword: 'FixturePassword123',
+    );
+    await local.waitForSyncIdle();
+  }
+
+  test(
+    'guest preferences guide Home and are retained on registration',
+    () async {
+      await startGuest();
+      expect(await PersonalizationService().needsSetup(), isTrue);
+      await local.saveUserPreferences(choices());
+      await PersonalizationService().markComplete();
+      expect(await PersonalizationService().needsSetup(), isFalse);
+      expect(
+        homeSuggestions(await local.getUserPreferences()).single.id,
+        'onboarding_challenge_work',
+      );
+      expect(adapter.uploads, isEmpty);
+      await registerNewAccount();
+      expect(local.activeUserId, '42');
+      expect(await PersonalizationService().needsSetup(), isFalse);
+      expect((await local.getUserPreferences())!.currentChallenges, ['Work']);
+      expect(
+        homeSuggestions(await local.getUserPreferences()).single.id,
+        'onboarding_challenge_work',
+      );
+    },
+  );
+
+  test(
+    'new signed-in account offers preferences once, returning account is not blocked',
+    () async {
+      expect(await PersonalizationService().needsSetup(), isFalse);
+      await startGuest();
+      await registerNewAccount();
+      expect(local.activeUserId, '42');
+      expect(await PersonalizationService().needsSetup(), isTrue);
+      expect(
+        (await local.settingsBox()).get(PersonalizationService.pendingKey),
+        isTrue,
+      );
+      await local.saveUserPreferences(choices());
+      // An unfinished write is still eligible until the setup completes.
+      expect(await PersonalizationService().needsSetup(), isTrue);
+      await PersonalizationService().markComplete();
+      expect(await PersonalizationService().needsSetup(), isFalse);
+      expect((await local.getUserPreferences())!.currentChallenges, ['Work']);
+      await local.waitForSyncIdle();
+    },
+  );
 
   test('reminder dismissal is scoped to a signed-in account', () async {
     final signedIn = local.activeUserId;

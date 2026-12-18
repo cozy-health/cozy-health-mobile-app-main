@@ -1,83 +1,51 @@
-import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/services/personalization_service.dart';
+import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
-class CongratulationsScreen extends StatefulWidget {
+class CongratulationsScreen extends StatelessWidget {
   const CongratulationsScreen({super.key});
-  @override
-  State<CongratulationsScreen> createState() => _CongratulationsScreenState();
-}
-
-class _CongratulationsScreenState extends State<CongratulationsScreen> {
-  final _generation = TokenStorage.generation;
-  bool _busy = false;
-  bool _failed = false;
-
-  Future<void> _continue() async {
-    if (_busy || _generation != TokenStorage.generation) return;
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    try {
-      final personalized = await PersonalizationService()
-          .hasCompletedPersonalization();
-      if (mounted && _generation == TokenStorage.generation) {
-        context.go(
-          personalized ? AppRouter.preparingCozy : AppRouter.personalization,
-        );
-      }
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final w = context.cozyColors.wellness;
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: w.canvas(
+        theme.brightness,
+        MediaQuery.highContrastOf(context),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
             child: ListView(
               shrinkWrap: true,
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(w.section),
               children: [
                 Icon(
                   Icons.check_circle_outline,
-                  size: 60,
-                  color: theme.colorScheme.primary,
+                  size: w.face,
+                  color: wellnessAccentInk(context),
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: w.section),
                 Text(
                   'Your account is ready',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: w.contentGap),
                 const Text(
-                  'You can set up your preferences at your own pace.',
+                  'Choose what you want support with. You can start at your own pace.',
                   textAlign: TextAlign.center,
                 ),
-                if (_failed) ...[
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Could not open setup. Please try again.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                const SizedBox(height: 24),
+                SizedBox(height: w.section),
                 AppButton(
-                  text: _failed ? 'Try again' : 'Continue',
-                  isLoading: _busy,
-                  onPressed: _busy ? null : _continue,
+                  text: 'Continue',
+                  key: const ValueKey('account-ready-continue'),
+                  onPressed: () => context.go(AppRouter.home),
                 ),
               ],
             ),

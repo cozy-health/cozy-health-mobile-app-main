@@ -1,3 +1,4 @@
+import '../../../core/services/personalization_service.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -640,6 +641,14 @@ class AuthService {
       _checkOwner(owner, installedGeneration);
       await _cacheUserProfile(user, owner, installedGeneration);
       _checkOwner(owner, installedGeneration);
+      if (registration || data['is_new_user'] == true) {
+        final choices = await local.getUserPreferences();
+        _checkOwner(owner, installedGeneration);
+        if (choices == null) {
+          await settings.put(PersonalizationService.pendingKey, true);
+          _checkOwner(owner, installedGeneration);
+        }
+      }
       await settings.put(
         'new_account_tour_pending',
         registration || data['is_new_user'] == true,

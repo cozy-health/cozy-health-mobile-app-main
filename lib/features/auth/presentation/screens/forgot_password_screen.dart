@@ -1,3 +1,5 @@
+import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/app_scroll_body.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -238,7 +240,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               onPressed: _isLoading ? null : _sendCode,
               child: Text(
                 'Did not get it? Resend',
-                style: AppTextStyles.linkText.copyWith(
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: wellnessAccentInk(
+                    context,
+                    background: context.cozyColors.wellness.canvas(
+                      Theme.of(context).brightness,
+                      MediaQuery.highContrastOf(context),
+                    ),
+                  ),
                   decoration: TextDecoration.underline,
                 ),
               ),
