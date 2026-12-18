@@ -16,7 +16,8 @@ jobs:
       github.ref == 'refs/heads/develop' ||
       github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' &&
-       github.ref == 'refs/heads/codex/safety-next-of-kin')
+       (github.ref == 'refs/heads/codex/safety-next-of-kin' ||
+        github.ref == 'refs/heads/codex/onboarding-guest-journey'))
     runs-on: macos-15-intel
     timeout-minutes: 60
 
