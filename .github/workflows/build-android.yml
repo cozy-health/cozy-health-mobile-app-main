@@ -12,7 +12,11 @@ permissions:
 
 jobs:
   build-android:
-    if: github.ref == 'refs/heads/develop' || github.event_name == 'pull_request'
+    if: >-
+      github.ref == 'refs/heads/develop' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/ui-polish-20261219')
     runs-on: ubuntu-22.04
     timeout-minutes: 30
 
