@@ -23,6 +23,15 @@ class MainActivity : FlutterFragmentActivity() {
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cozy_health/window")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "deviceLayout") {
+                    result.success(mapOf(
+                        "hasHinge" to packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle"),
+                        "inMultiWindow" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode),
+                    ))
+                } else result.notImplemented()
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cozy_health/screen_capture")
             .setMethodCallHandler { call, result ->
                 if (call.method == "setProtected") {

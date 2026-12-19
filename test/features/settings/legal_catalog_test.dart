@@ -10,40 +10,35 @@ void main() {
   setUpAll(() async {
     bundledDocuments = await LegalDocuments.load();
   });
-  test(
-    'legal online routes use the build environment and reject foreign hosts',
-    () {
-      const environment = String.fromEnvironment(
-        'COZY_ENVIRONMENT',
-        defaultValue: 'development',
-      );
-      final host = environment == 'production'
-          ? 'cozyhealth.org'
-          : 'dev.cozyhealth.org';
-      expect(LegalDocuments.documentUrl('/privacy'), 'https://$host/privacy');
-      for (final route in [
-        '//evil.test/privacy',
-        'https://evil.test/privacy',
-        'privacy',
-      ]) {
-        expect(LegalDocuments.documentUrl(route), isNull);
-      }
-      expect(
-        LegalDocuments.trustedUrl(
-          'https://dev.cozyhealth.org.evil.test/privacy',
-        ),
-        isNull,
-      );
-      expect(
-        LegalDocuments.trustedUrl('https://user@dev.cozyhealth.org/privacy'),
-        isNull,
-      );
-      expect(
-        LegalDocuments.trustedUrl('https://dev.cozyhealth.org:444/privacy'),
-        isNull,
-      );
-    },
-  );
+  test('legal online routes use the public site and reject foreign hosts', () {
+    expect(
+      LegalDocuments.documentUrl('/privacy'),
+      'https://cozyhealth.org/privacy',
+    );
+    expect(
+      LegalDocuments.trustedUrl('https://dev.cozyhealth.org/privacy'),
+      isNull,
+    );
+    for (final route in [
+      '//evil.test/privacy',
+      'https://evil.test/privacy',
+      'privacy',
+    ]) {
+      expect(LegalDocuments.documentUrl(route), isNull);
+    }
+    expect(
+      LegalDocuments.trustedUrl('https://dev.cozyhealth.org.evil.test/privacy'),
+      isNull,
+    );
+    expect(
+      LegalDocuments.trustedUrl('https://user@dev.cozyhealth.org/privacy'),
+      isNull,
+    );
+    expect(
+      LegalDocuments.trustedUrl('https://dev.cozyhealth.org:444/privacy'),
+      isNull,
+    );
+  });
 
   testWidgets('Settings legal catalog exposes every bundled consumer notice', (
     tester,

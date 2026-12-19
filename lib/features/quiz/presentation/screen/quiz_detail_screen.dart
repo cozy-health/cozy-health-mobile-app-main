@@ -38,7 +38,7 @@ class QuizDetailScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.schedule, size: 18),
                     const SizedBox(width: 6),
-                    Text('${assessment?.minutes ?? 3} minutes'),
+                    Flexible(child: Text('${assessment?.minutes ?? 3} minutes')),
                   ],
                 ),
                 Row(
@@ -46,7 +46,7 @@ class QuizDetailScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.calendar_today_outlined, size: 18),
                     const SizedBox(width: 6),
-                    Text('${assessment?.questions.length ?? 3} questions'),
+                    Flexible(child: Text('${assessment?.questions.length ?? 3} questions')),
                   ],
                 ),
               ],

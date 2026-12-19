@@ -1,0 +1,144 @@
+name: Build iOS Production IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      IOS_PRODUCTION_BUNDLE_ID: ${{ vars.IOS_PRODUCTION_BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.8'
+          cache: true
+      - name: Verify production settings and prepare Flutter build
+        env:
+          COZY_BUILD_TARGET: production-ios
+          PRODUCTION_IOS_FIREBASE_PLIST: ${{ secrets.PRODUCTION_IOS_FIREBASE_PLIST }}
+          PRODUCTION_IOS_GOOGLE_SERVER_CLIENT_ID: ${{ vars.PRODUCTION_IOS_GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -n "$IOS_PRODUCTION_BUNDLE_ID"
+          python3 tool/prepare_push_config.py
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test --dart-define=INTERNAL_TEST_BUILD=true
+          flutter build ios --release --no-codesign --config-only \
+            --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file=push-defines.json
+          pod install --project-directory=ios
+      - name: Verify signing profile and export a signed App Store archive
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          CERT: ${{ secrets.IOS_PRODUCTION_CERTIFICATE_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.IOS_PRODUCTION_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
+        run: |
+          python3 - <<'PY'
+          import base64, datetime, os, plistlib, subprocess
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          certificate = base64.b64decode(os.environ['CERT'], validate=True)
+          assert certificate, 'Production distribution certificate is required'
+          (temp / 'distribution.p12').write_bytes(certificate)
+          source = temp / 'distribution.mobileprovision'
+          source.write_bytes(base64.b64decode(os.environ['PROFILE'], validate=True))
+          profile = plistlib.loads(subprocess.check_output(['security', 'cms', '-D', '-i', str(source)]))
+          team, bundle = os.environ['TEAM'], os.environ['IOS_PRODUCTION_BUNDLE_ID']
+          entitlements = profile['Entitlements']
+          assert team and profile['TeamIdentifier'][0] == team
+          assert entitlements['application-identifier'] == f'{team}.{bundle}'
+          assert entitlements.get('aps-environment') == 'production'
+          assert 'com.apple.developer.associated-domains' in entitlements
+          assert not profile.get('ProvisionedDevices') and not profile.get('ProvisionsAllDevices')
+          assert entitlements.get('get-task-allow') is False
+          assert profile['ExpirationDate'] > datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+          profiles = Path.home() / 'Library/MobileDevice/Provisioning Profiles'
+          profiles.mkdir(parents=True, exist_ok=True)
+          (profiles / f"{profile['UUID']}.mobileprovision").write_bytes(source.read_bytes())
+          (temp / 'profile-uuid').write_text(profile['UUID'])
+          (temp / 'ExportOptions.plist').write_bytes(plistlib.dumps({
+              'method': 'app-store-connect', 'destination': 'export', 'signingStyle': 'manual',
+              'signingCertificate': 'Apple Distribution', 'teamID': team,
+              'provisioningProfiles': {bundle: profile['UUID']}}))
+          PY
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/cozy-production.keychain-db"
+          security set-keychain-settings -lut 21600 "$RUNNER_TEMP/cozy-production.keychain-db"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/cozy-production.keychain-db"
+          security import "$RUNNER_TEMP/distribution.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$RUNNER_TEMP/cozy-production.keychain-db"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/cozy-production.keychain-db"
+          security list-keychains -d user -s "$RUNNER_TEMP/cozy-production.keychain-db" login.keychain-db
+          export PROFILE_UUID="$(cat "$RUNNER_TEMP/profile-uuid")"
+          ruby -rxcodeproj - <<'RUBY'
+          project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
+          runner = project.targets.find { |target| target.name == 'Runner' } or abort 'Missing Runner target'
+          release = runner.build_configurations.find { |config| config.name == 'Release' } or abort 'Missing Release configuration'
+          release.build_settings.merge!(
+            'PRODUCT_BUNDLE_IDENTIFIER' => ENV.fetch('IOS_PRODUCTION_BUNDLE_ID'),
+            'DEVELOPMENT_TEAM' => ENV.fetch('TEAM'),
+            'CODE_SIGN_STYLE' => 'Manual',
+            'CODE_SIGN_IDENTITY' => 'Apple Distribution',
+            'PROVISIONING_PROFILE_SPECIFIER' => ENV.fetch('PROFILE_UUID'),
+            'CODE_SIGN_ENTITLEMENTS' => 'Runner/RunnerProduction.entitlements'
+          )
+          project.save
+          RUBY
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -archivePath "$RUNNER_TEMP/CozyProduction.xcarchive" archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CozyProduction.xcarchive" \
+            -exportPath build/ios/production -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+      - name: Verify the exported IPA identity and release defines
+        run: |
+          unzip -q build/ios/production/*.ipa -d "$RUNNER_TEMP/inspect"
+          app="$RUNNER_TEMP/inspect/Payload/Runner.app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/exported-entitlements.plist"
+          python3 - <<'PY'
+          import base64, hashlib, json, os, plistlib
+          from pathlib import Path
+          output = Path('build/ios/production')
+          temp = Path(os.environ['RUNNER_TEMP'])
+          app = temp / 'inspect/Payload/Runner.app'
+          info = plistlib.loads((app / 'Info.plist').read_bytes())
+          firebase = plistlib.loads((app / 'GoogleService-Info.plist').read_bytes())
+          entitlements = plistlib.loads((temp / 'exported-entitlements.plist').read_bytes())
+          bundle = os.environ['IOS_PRODUCTION_BUNDLE_ID']
+          assert bundle == info['CFBundleIdentifier'] == firebase['BUNDLE_ID']
+          assert firebase['PROJECT_ID'] == 'cozy-health-prod-2026'
+          assert firebase['REVERSED_CLIENT_ID'] in {s for item in info['CFBundleURLTypes'] for s in item['CFBundleURLSchemes']}
+          assert info['CFBundleVersion'] == os.environ['GITHUB_RUN_NUMBER']
+          assert entitlements.get('aps-environment') == 'production'
+          assert entitlements.get('get-task-allow', False) is False
+          assert 'applinks:api.cozyhealth.org' in entitlements['com.apple.developer.associated-domains']
+          cfg = Path('ios/Flutter/Generated.xcconfig').read_text().splitlines()
+          value = next(line.split('=', 1)[1] for line in cfg if line.startswith('DART_DEFINES='))
+          defines = dict(base64.b64decode(item).decode().split('=', 1) for item in value.split(','))
+          for key, expected in {'COZY_ENVIRONMENT':'production', 'INTERNAL_TEST_BUILD':'false',
+                                'COZY_DEMO':'false', 'IOS_PUSH_ENABLED':'true'}.items():
+              assert defines.get(key) == expected, key
+          ipa, = output.glob('*.ipa')
+          (output / 'build-info.json').write_text(json.dumps({
+              'commit': os.environ['GITHUB_SHA'], 'run': os.environ['GITHUB_RUN_ID'],
+              'build_number': info['CFBundleVersion'], 'bundle': bundle,
+              'environment': 'production', 'sha256': hashlib.sha256(ipa.read_bytes()).hexdigest()
+          }, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-production-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            build/ios/production/*.ipa
+            build/ios/production/build-info.json
+          if-no-files-found: error
+      - name: Remove temporary keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/cozy-production.keychain-db" || true

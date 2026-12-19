@@ -103,10 +103,14 @@ class CustomerOperations {
   Future<OperationsPage<T>> _list<T>(
     String path,
     int page,
-    T Function(Map<String, dynamic>) parse,
-  ) async {
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, dynamic> filters = const {},
+  }) async {
     _check();
-    final response = await _get(path, queryParameters: {'page': page});
+    final response = await _get(
+      path,
+      queryParameters: {'page': page, ...filters},
+    );
     _check();
     final data = _data(response), rows = data['data'];
     if (rows is! List || data['last_page'] is! int) {
@@ -146,8 +150,15 @@ class CustomerOperations {
     return SupportCase.fromJson(_data(response));
   }
 
-  Future<OperationsPage<CustomerPrivacyRequest>> privacy(int page) =>
-      _list('/privacy-requests', page, CustomerPrivacyRequest.fromJson);
+  Future<OperationsPage<CustomerPrivacyRequest>> privacy(
+    int page, {
+    bool onlyExports = false,
+  }) => _list(
+    '/privacy-requests',
+    page,
+    CustomerPrivacyRequest.fromJson,
+    filters: {if (onlyExports) 'kind': 'export'},
+  );
   Future<void> requestPrivacy({
     required String kind,
     required String password,

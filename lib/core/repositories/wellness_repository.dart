@@ -50,10 +50,13 @@ class WellnessRepository {
     await ApiClient.instance.post('/wellness/challenges/$id/enroll', data: {});
   }
 
-  Future<void> complete(int id, int day) async {
+  Future<void> complete(int id, int day, {int? elapsedSeconds}) async {
     await ApiClient.instance.post(
       '/wellness/challenges/$id/complete',
-      data: {'day': day},
+      data: {
+        'day': day,
+        if (elapsedSeconds != null) 'elapsed_seconds': elapsedSeconds,
+      },
     );
   }
 }

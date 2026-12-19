@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/app_button.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/models/mood_entry.dart';
@@ -145,21 +144,28 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
 
   Future<void> _close() async {
     if (_flow.saving || _closing) return;
+    if (!_flow.hasUnsavedChanges) {
+      _exit();
+      return;
+    }
     _closing = true;
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard this entry?'),
-        content: const Text('Your progress will be lost.'),
+        content: const Text('This check-in will not be saved.'),
         actions: [
           TextButton(
+            autofocus: true,
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Keep editing'),
           ),
-          AppButton(
-            text: 'Discard',
-            role: AppButtonRole.destructive,
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
           ),
         ],
       ),
@@ -248,11 +254,12 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                           AppPressable(
                             label: 'Back',
                             onPressed: _flow.saving ? null : _back,
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.chevron_left),
-                                Text('Back'),
+                                const Icon(Icons.chevron_left),
+                                if (MediaQuery.textScalerOf(context).scale(14) <= 21)
+                                  const Text('Back'),
                               ],
                             ),
                           ),
@@ -443,10 +450,11 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                                                   ),
                                                 ),
                                                 SizedBox(width: t.small),
-                                                AppPressable(
-                                                  key: const ValueKey(
-                                                    'coping-see-all',
-                                                  ),
+                                                Flexible(
+                                                  child: AppPressable(
+                                                    key: const ValueKey(
+                                                      'coping-see-all',
+                                                    ),
                                                   label:
                                                       'See all responses (${_allResponses().length})',
                                                   onPressed: _showResponses,
@@ -471,6 +479,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                                                         ),
                                                       ),
                                                     ),
+                                                  ),
                                                   ),
                                                 ),
                                               ],

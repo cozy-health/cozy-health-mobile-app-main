@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -35,11 +36,14 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
   int _request = 0, _page = 0, _lastPage = 1;
   String? _error;
   StreamSubscription<void>? _sessions;
+  PublishedArticle? _selection;
+  Future<PublishedArticle>? _detail;
   @override
   void initState() {
     super.initState();
     _sessions = TokenStorage.sessionChanges.listen((_) {
       _query.clear();
+      _clearSelection();
       _load();
     });
     _load();
@@ -107,16 +111,64 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
     super.dispose();
   }
 
+  void _select(PublishedArticle article) {
+    setState(() {
+      _selection = article;
+      _detail = _repository.detail(article);
+    });
+  }
+
+  void _clearSelection() => setState(() {
+    _selection = null;
+    _detail = null;
+  });
+
+  Widget _articlePane() {
+    final selected = _selection;
+    if (selected == null) {
+      return const Center(child: Text('Choose an article to read'));
+    }
+    return FutureBuilder<PublishedArticle>(
+      future: _detail,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return Center(
+            child: WellnessAction(
+              label: 'Retry opening article',
+              onPressed: () => _select(selected),
+            ),
+          );
+        }
+        return ArticleDetailScreen(
+          key: ValueKey(selected.id),
+          extra: snapshot.requireData.detail,
+          onBack: _clearSelection,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
-    return Scaffold(
-      appBar: AppBar(
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    return CozyDuoPage(
+      toolbar: AppBar(
         title: Text(widget.search ? 'Search articles' : 'Library'),
         leading: AppPressable(
           label: 'Back',
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRouter.home),
+          onPressed: () {
+            if (_selection != null) {
+              _clearSelection();
+            } else if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRouter.home);
+            }
+          },
           child: SizedBox(
             width: w.touch,
             height: w.touch,
@@ -125,100 +177,126 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
         ),
       ),
       body: SafeArea(
-        child: RefreshIndicator.adaptive(
-          onRefresh: _load,
-          child: ListView(
-            padding: EdgeInsets.all(w.page),
-            children: [
-              TextField(
-                controller: _query,
-                maxLength: 100,
-                decoration: const InputDecoration(
-                  labelText: 'Search published articles',
-                ),
-                onSubmitted: (_) => _load(),
-              ),
-              WellnessAction(
-                key: const ValueKey('article-search'),
-                label: 'Search',
-                icon: Icons.search,
-                onPressed: _loading ? null : () => _load(),
-              ),
-              SizedBox(height: w.gap),
-              Wrap(
-                spacing: w.small,
-                runSpacing: w.small,
-                children: [
-                  WellnessAction(
-                    label: 'All',
-                    selected: _category == null,
-                    onPressed: () {
-                      setState(() => _category = null);
-                      _load();
-                    },
-                  ),
-                  for (final category in _categories)
-                    WellnessAction(
-                      label: category['name']!,
-                      selected: _category == category['slug'],
-                      onPressed: () {
-                        setState(() => _category = category['slug']);
-                        _load();
-                      },
-                    ),
-                ],
-              ),
-              if (_cached)
-                const Text(
-                  'Showing saved catalogue information. Reconnect to refresh.',
-                ),
-              if (_loading) const LinearProgressIndicator(),
-              if (_error != null) ...[
-                Text(_error!),
-                WellnessAction(
-                  label: 'Retry',
-                  onPressed: () => _load(more: _page > 0),
-                ),
-              ],
-              if (!_loading && _error == null && _rows.isEmpty)
-                const Text('No published articles match your selection.'),
-              for (final article in _rows)
-                Padding(
-                  padding: EdgeInsets.only(top: w.gap),
-                  child: AppPressable(
-                    label: 'Read ${article.title}',
-                    onPressed: () => context.push(
-                      AppRouter.articleDetail,
-                      extra: article.toJson(),
-                    ),
-                    child: WellnessPanel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            article.title,
-                            style: Theme.of(context).textTheme.titleLarge,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final split =
+                CozyDuoLayout.panes(context, box.biggest, top: top) != null;
+            return PopScope(
+              canPop: split || _selection == null,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop && _selection != null) _clearSelection();
+              },
+              child: CozyDuoListDetail(
+                top: top,
+                showDetail: _selection != null,
+                detail: _articlePane(),
+                list: CozyContentWidth(
+                  maxWidth: 760,
+                  child: RefreshIndicator.adaptive(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: EdgeInsets.all(w.page),
+                      children: [
+                        TextField(
+                          controller: _query,
+                          maxLength: 100,
+                          decoration: const InputDecoration(
+                            labelText: 'Search published articles',
                           ),
-                          if (article.excerpt.isNotEmpty) Text(article.excerpt),
-                          if (article.category != null) Text(article.category!),
+                          onSubmitted: (_) => _load(),
+                        ),
+                        WellnessAction(
+                          key: const ValueKey('article-search'),
+                          label: 'Search',
+                          icon: Icons.search,
+                          onPressed: _loading ? null : () => _load(),
+                        ),
+                        SizedBox(height: w.gap),
+                        Wrap(
+                          spacing: w.small,
+                          runSpacing: w.small,
+                          children: [
+                            WellnessAction(
+                              label: 'All',
+                              selected: _category == null,
+                              onPressed: () {
+                                setState(() => _category = null);
+                                _load();
+                              },
+                            ),
+                            for (final category in _categories)
+                              WellnessAction(
+                                label: category['name']!,
+                                selected: _category == category['slug'],
+                                onPressed: () {
+                                  setState(() => _category = category['slug']);
+                                  _load();
+                                },
+                              ),
+                          ],
+                        ),
+                        if (_cached)
+                          const Text(
+                            'Showing saved catalogue information. Reconnect to refresh.',
+                          ),
+                        if (_loading) const LinearProgressIndicator(),
+                        if (_error != null) ...[
+                          Text(_error!),
+                          WellnessAction(
+                            label: 'Retry',
+                            onPressed: () => _load(more: _page > 0),
+                          ),
                         ],
-                      ),
+                        if (!_loading && _error == null && _rows.isEmpty)
+                          const Text(
+                            'No published articles match your selection.',
+                          ),
+                        for (final article in _rows)
+                          Padding(
+                            padding: EdgeInsets.only(top: w.gap),
+                            child: AppPressable(
+                              label: 'Read ${article.title}',
+                              selected: _selection?.id == article.id,
+                              onPressed: () => _select(article),
+                              child: WellnessPanel(
+                                tinted: _selection?.id == article.id,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      article.title,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge,
+                                    ),
+                                    if (article.excerpt.isNotEmpty)
+                                      Text(article.excerpt),
+                                    if (article.category != null)
+                                      Text(article.category!),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (!_loading && _page < _lastPage)
+                          WellnessAction(
+                            label: 'Load more articles',
+                            onPressed: () => _load(more: true),
+                          ),
+                        SizedBox(height: w.gap),
+                        WellnessAction(
+                          label: 'Saved articles',
+                          icon: Icons.bookmark_outline,
+                          onPressed: () =>
+                              context.push(AppRouter.savedArticles),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              if (!_loading && _page < _lastPage)
-                WellnessAction(
-                  label: 'Load more articles',
-                  onPressed: () => _load(more: true),
-                ),
-              SizedBox(height: w.gap),
-              WellnessAction(
-                label: 'Saved articles',
-                icon: Icons.bookmark_outline,
-                onPressed: () => context.push(AppRouter.savedArticles),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

@@ -109,6 +109,7 @@ void main() {
       await tester.ensureVisible(phone);
       expect(tester.widget<SwitchListTile>(phone).onChanged, isNull);
       await tester.ensureVisible(likes);
+      await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await tester.tap(likes);
         for (

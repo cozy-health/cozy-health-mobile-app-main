@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/quiz_attempt.dart';
@@ -65,65 +66,68 @@ class _QuizResultScreenState extends State<QuizResultScreen>
         _support(attempt);
         return Scaffold(
           appBar: AppBar(title: const Text('Results')),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                QuizResultContent(attempt: attempt),
-                const SizedBox(height: 24),
-                QuizShareActions(
-                  key: ValueKey(attempt.validationState),
-                  attempt: attempt,
-                ),
-                FilledButton(
-                  onPressed: () => context.go('/quiz-selection'),
-                  child: const Text('Done'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final date = attempt.completedAt
-                        .toLocal()
-                        .toString()
-                        .split(' ')
-                        .first;
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        scrollable: true,
-                        title: const Text('Retake assessment?'),
-                        content: Text(
-                          'You last completed this assessment on $date. Start a new attempt?',
+          body: CozyContentWidth(
+            maxWidth: 720,
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  QuizResultContent(attempt: attempt),
+                  const SizedBox(height: 24),
+                  QuizShareActions(
+                    key: ValueKey(attempt.validationState),
+                    attempt: attempt,
+                  ),
+                  FilledButton(
+                    onPressed: () => context.go('/quiz-selection'),
+                    child: const Text('Done'),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final date = attempt.completedAt
+                          .toLocal()
+                          .toString()
+                          .split(' ')
+                          .first;
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          scrollable: true,
+                          title: const Text('Retake assessment?'),
+                          content: Text(
+                            'You last completed this assessment on $date. Start a new attempt?',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Retake'),
+                            ),
+                          ],
                         ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Retake'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm != true) return;
-                    final catalog = await QuizRepository().catalog();
-                    final assessment = catalog
-                        .where((a) => a.id == attempt.quizSlug)
-                        .firstOrNull;
-                    if (context.mounted && assessment != null) {
-                      context.pushReplacement(
-                        '/quiz-taking',
-                        extra: {
-                          'id': assessment.id,
-                          'definition': assessment.definition,
-                        },
                       );
-                    }
-                  },
-                  child: const Text('Retake assessment'),
-                ),
-              ],
+                      if (confirm != true) return;
+                      final catalog = await QuizRepository().catalog();
+                      final assessment = catalog
+                          .where((a) => a.id == attempt.quizSlug)
+                          .firstOrNull;
+                      if (context.mounted && assessment != null) {
+                        context.pushReplacement(
+                          '/quiz-taking',
+                          extra: {
+                            'id': assessment.id,
+                            'definition': assessment.definition,
+                          },
+                        );
+                      }
+                    },
+                    child: const Text('Retake assessment'),
+                  ),
+                ],
+              ),
             ),
           ),
         );

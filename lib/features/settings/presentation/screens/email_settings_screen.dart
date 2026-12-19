@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/services/local_db_service.dart';
+import '../../../../core/storage/token_storage.dart';
 
 class EmailSettingsScreen extends StatefulWidget {
   const EmailSettingsScreen({super.key});
@@ -11,6 +12,8 @@ class EmailSettingsScreen extends StatefulWidget {
 class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
   final _code = TextEditingController();
   bool _busy = false;
+  bool _codeSent = false;
+  bool _verified = false;
   String? _status;
   Future<void> _request(bool verify) async {
     if (_busy) return;
@@ -19,6 +22,7 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
       return;
     }
     setState(() => _busy = true);
+    final generation = TokenStorage.generation;
     try {
       final response = await ApiClient().post(
         verify
@@ -26,14 +30,19 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
             : '/auth/email-verification/resend',
         data: verify ? {'code': _code.text.trim()} : null,
       );
-      if (mounted) {
-        setState(
-          () => _status =
-              response.data['message']?.toString() ?? 'Request accepted.',
-        );
+      if (mounted && generation == TokenStorage.generation) {
+        setState(() {
+          _codeSent = true;
+          _verified = verify;
+          _status =
+              response.data['message']?.toString() ??
+              (verify
+                  ? 'Your email is verified.'
+                  : 'Check your email for the code.');
+        });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && generation == TokenStorage.generation) {
         setState(
           () => _status =
               'Could not complete verification. Check the code or request a new one and retry.',
@@ -64,21 +73,25 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
         const Text(
           'Verification is for your registered email. Changing your email address is not available here yet.',
         ),
-        OutlinedButton(
-          onPressed: _busy ? null : () => _request(false),
-          child: const Text('Send verification code'),
-        ),
-        TextField(
-          controller: _code,
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-          decoration: const InputDecoration(labelText: 'Verification code'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : () => _request(true),
-          child: const Text('Verify registered email'),
-        ),
-        if (_status != null) Text(_status!),
+        if (_codeSent && !_verified)
+          TextField(
+            controller: _code,
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            maxLength: 6,
+            decoration: const InputDecoration(labelText: 'Verification code'),
+          ),
+        if (!_verified)
+          FilledButton(
+            onPressed: _busy ? null : () => _request(_codeSent),
+            child: Text(_codeSent ? 'Verify email' : 'Send code'),
+          ),
+        if (_codeSent && !_verified)
+          TextButton(
+            onPressed: _busy ? null : () => _request(false),
+            child: const Text('Resend code'),
+          ),
+        if (_status != null) Semantics(liveRegion: true, child: Text(_status!)),
       ],
     ),
   );

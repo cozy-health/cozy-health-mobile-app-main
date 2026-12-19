@@ -52,9 +52,57 @@ def prepare_production_android():
     print('Production Android registration, OAuth and reporting configuration verified.')
 
 
+def add_ios_firebase_resource():
+    if sys.platform != 'darwin':
+        return
+    subprocess.run(['ruby', '-rxcodeproj', '-e', '''
+      project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
+      group = project.main_group.find_subpath('Runner', false)
+      ref = group.files.find { |f| f.path == 'GoogleService-Info.plist' } || group.new_file('GoogleService-Info.plist')
+      phase = project.targets.find { |t| t.name == 'Runner' }.resources_build_phase
+      phase.add_file_reference(ref, true) unless phase.files_references.include?(ref)
+      project.save
+    '''], check=True)
+
+
+def prepare_production_ios():
+    bundle = os.environ['IOS_PRODUCTION_BUNDLE_ID']
+    plist = plistlib.loads(os.environ['PRODUCTION_IOS_FIREBASE_PLIST'].encode())
+    sender = '398026710363'
+    if (plist['PROJECT_ID'] != 'cozy-health-prod-2026' or
+            str(plist['GCM_SENDER_ID']) != sender or
+            plist['BUNDLE_ID'] != bundle or
+            not plist['GOOGLE_APP_ID'].startswith(f'1:{sender}:ios:') or
+            not plist['API_KEY']):
+        raise ValueError('Expected the approved production iOS Firebase registration')
+    client = plist['CLIENT_ID']
+    server = os.environ['PRODUCTION_IOS_GOOGLE_SERVER_CLIENT_ID']
+    for value in (client, server):
+        if not value.startswith(sender + '-') or not value.endswith('.apps.googleusercontent.com'):
+            raise ValueError('OAuth clients must belong to the production project')
+    reversed_client = '.'.join(reversed(client.split('.')))
+    if plist['REVERSED_CLIENT_ID'] != reversed_client:
+        raise ValueError('Production iOS OAuth callback does not match its client')
+    options = {'apiKey': plist['API_KEY'], 'appId': plist['GOOGLE_APP_ID'],
+               'messagingSenderId': sender, 'projectId': plist['PROJECT_ID'], 'iosBundleId': bundle}
+    defines = {'COZY_ENVIRONMENT': 'production', 'INTERNAL_TEST_BUILD': 'false',
+               'COZY_DEMO': 'false', 'IOS_PUSH_ENABLED': 'true',
+               'GOOGLE_CLIENT_ID': server, 'GOOGLE_IOS_CLIENT_ID': client,
+               'FIREBASE_OPTIONS': json.dumps({'ios': options}), 'TELEMETRY_ENVIRONMENT': 'production'}
+    Path('push-defines.json').write_text(json.dumps(defines))
+    Path('ios/Runner/GoogleService-Info.plist').write_bytes(plistlib.dumps(plist))
+    Path('ios/Flutter/GoogleDevelopment.generated.xcconfig').write_text(
+        'GOOGLE_REVERSED_CLIENT_ID = ' + reversed_client + '\n')
+    add_ios_firebase_resource()
+    print('Production iOS registration and OAuth configuration verified.')
+
+
 target = os.environ.get('COZY_BUILD_TARGET', 'development')
 if target == 'production-android':
     prepare_production_android()
+    sys.exit(0)
+if target == 'production-ios':
+    prepare_production_ios()
     sys.exit(0)
 if target != 'development':
     raise ValueError('Unsupported build configuration target')
@@ -134,15 +182,7 @@ if raw:
              'IS_GCM_ENABLED': True, 'IS_ANALYTICS_ENABLED': False}
     plist.update(ios_google)
     Path('ios/Runner/GoogleService-Info.plist').write_bytes(plistlib.dumps(plist))
-    if sys.platform == 'darwin':
-        subprocess.run(['ruby', '-rxcodeproj', '-e', '''
-          project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
-          group = project.main_group.find_subpath('Runner', false)
-          ref = group.files.find { |f| f.path == 'GoogleService-Info.plist' } || group.new_file('GoogleService-Info.plist')
-          phase = project.targets.find { |t| t.name == 'Runner' }.resources_build_phase
-          phase.add_file_reference(ref, true) unless phase.files_references.include?(ref)
-          project.save
-        '''], check=True)
+    add_ios_firebase_resource()
     print('Firebase client configuration prepared. This does not enable Apple signing.')
 else:
     # A configuration-free build must not inherit a previous Firebase project.

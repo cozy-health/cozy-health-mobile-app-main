@@ -1,6 +1,10 @@
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../crisis/presentation/screens/crisis_screens.dart';
+import '../../../core/storage/token_storage.dart';
+import '../../../core/routing/app_router.dart';
 import '../../../core/widgets/plan_access_prompt.dart';
 import '../../../core/repositories/wellness_repository.dart';
 
@@ -16,6 +20,8 @@ class _WellnessScreenState extends State<WellnessScreen> {
   List<Map<String, dynamic>>? rows;
   String? error;
   bool busy = false;
+  int? _unsavedBreathingId;
+  int? _unsavedBreathingGeneration;
   @override
   void initState() {
     super.initState();
@@ -23,6 +29,7 @@ class _WellnessScreenState extends State<WellnessScreen> {
   }
 
   Future<void> _load() async {
+    final generation = TokenStorage.generation;
     try {
       final catalog = widget.packages ? await repository.catalog() : null;
       if (widget.packages && catalog == null) {
@@ -42,14 +49,14 @@ class _WellnessScreenState extends State<WellnessScreen> {
                 .map((row) => Map<String, dynamic>.from(row as Map))
                 .toList()
           : await repository.challenges();
-      if (mounted) {
+      if (mounted && generation == TokenStorage.generation) {
         setState(() {
           rows = data;
           error = null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && generation == TokenStorage.generation) {
         setState(
           () => error =
               'Could not load ${widget.packages ? 'packages' : 'challenges'}. Please retry.',
@@ -59,7 +66,9 @@ class _WellnessScreenState extends State<WellnessScreen> {
   }
 
   Future<void> _action(Future<void> Function() action) async {
+    final generation = TokenStorage.generation;
     if (!await ensurePlanAccess(context, 'challenges') || !mounted) return;
+    if (generation != TokenStorage.generation || busy) return;
     setState(() => busy = true);
     try {
       await action();
@@ -78,6 +87,46 @@ class _WellnessScreenState extends State<WellnessScreen> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<void> _openActivity(Map<String, dynamic> row) async {
+    final generation = TokenStorage.generation;
+    if (!await ensurePlanAccess(context, 'challenges') ||
+        !mounted ||
+        generation != TokenStorage.generation) {
+      return;
+    }
+    if (row['activity'] == 'breathing') {
+      final id = row['id'] as int;
+      if (_unsavedBreathingId != id ||
+          _unsavedBreathingGeneration != generation) {
+        final finished = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) =>
+                const BreathingExerciseScreen(twoMinuteChallenge: true),
+          ),
+        );
+        if (!mounted ||
+            finished != true ||
+            generation != TokenStorage.generation) {
+          return;
+        }
+        setState(() {
+          _unsavedBreathingId = id;
+          _unsavedBreathingGeneration = generation;
+        });
+      }
+      await _action(() async {
+        await repository.complete(id, 1, elapsedSeconds: 120);
+        _unsavedBreathingId = null;
+        _unsavedBreathingGeneration = null;
+      });
+      return;
+    }
+    await context.push(
+      row['activity'] == 'mood' ? AppRouter.moodFeeling : AppRouter.journal,
+    );
+    if (mounted && generation == TokenStorage.generation) await _load();
   }
 
   @override
@@ -140,7 +189,10 @@ class _WellnessScreenState extends State<WellnessScreen> {
                           const Text('Purchasing is not available yet.'),
                         ] else ...[
                           const SizedBox(height: 12),
-                          Text('${row['duration_days']} days'),
+                          if (row['activity'] == 'mood')
+                            const Text('Three days within one week')
+                          else if (row['activity'] == null)
+                            Text('${row['duration_days']} days'),
                           if (row['enrolled'] != true)
                             FilledButton(
                               onPressed: busy
@@ -150,7 +202,32 @@ class _WellnessScreenState extends State<WellnessScreen> {
                                     ),
                               child: const Text('Join challenge'),
                             )
-                          else ...[
+                          else if (row['activity'] != null) ...[
+                            const SizedBox(height: 8),
+                            if ((row['completed_days'] as List).length >=
+                                (row['tasks'] as List).length)
+                              const Text('Challenge complete')
+                            else ...[
+                              Text(
+                                '${(row['completed_days'] as List).length} of ${(row['tasks'] as List).length} completed',
+                              ),
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => _openActivity(row),
+                                child: Text(switch (row['activity']) {
+                                  'mood' => 'Start a mood check-in',
+                                  'journal' => 'Open journal',
+                                  _
+                                      when _unsavedBreathingId == row['id'] &&
+                                          _unsavedBreathingGeneration ==
+                                              TokenStorage.generation =>
+                                    'Retry saving progress',
+                                  _ => 'Start breathing break',
+                                }),
+                              ),
+                            ],
+                          ] else ...[
                             for (final (day, task)
                                 in (row['tasks'] as List).indexed)
                               CheckboxListTile(

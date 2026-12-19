@@ -6,6 +6,9 @@ class ApiConstants {
   static const String baseUrl = environment == 'production'
       ? 'https://api.cozyhealth.org/api/v1'
       : 'https://api-dev.cozyhealth.org/api/v1';
+  static const bool internalTesting =
+      environment != 'production' &&
+      bool.fromEnvironment('INTERNAL_TEST_BUILD');
 
   /*
   |--------------------------------------------------------------------------

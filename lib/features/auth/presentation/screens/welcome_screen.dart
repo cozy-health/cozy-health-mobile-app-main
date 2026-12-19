@@ -32,7 +32,9 @@ class WelcomeScreen extends StatelessWidget {
                     children: [
                       SvgPicture.asset(Assets.svg.logo, width: 34, height: 34),
                       const SizedBox(width: 8),
-                      Text('Cozy Health', style: theme.textTheme.titleMedium),
+                      Flexible(
+                        child: Text('Cozy Health', style: theme.textTheme.titleMedium),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),

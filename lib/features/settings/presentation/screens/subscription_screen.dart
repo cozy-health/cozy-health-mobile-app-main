@@ -16,6 +16,7 @@ import '../../data/native_billing_service.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/models/subscription_status.dart';
+import '../../../../core/constants/api_constants.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({
@@ -174,7 +175,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   child: StorePlanPanel(subscription: subscription),
                 );
               }
-              if (_owner != LocalDbService().activeUserId ||
+              if (ApiConstants.environment == 'production' ||
+                  _owner != LocalDbService().activeUserId ||
                   subscription == null ||
                   !subscription.isDevelopmentTest ||
                   !subscription.isActive) {

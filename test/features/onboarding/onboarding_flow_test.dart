@@ -151,6 +151,42 @@ void main() {
     });
   }
 
+  testWidgets('onboarding plays V2 only on the first visit to the first page', (
+    tester,
+  ) async {
+    await mount(tester);
+    final artwork = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName ==
+              'assets/png/cozy-onboarding-v2.webp',
+    );
+    expect(artwork, findsOneWidget);
+    await tap(tester, 'Next');
+    await tester.drag(find.byType(PageView), const Offset(320, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Understand Your Emotions'), findsOneWidget);
+    expect(artwork, findsNothing);
+  });
+
+  testWidgets('Reduce Motion uses the static first-page artwork in dark mode', (
+    tester,
+  ) async {
+    await mount(tester, reduceMotion: true, brightness: Brightness.dark);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/png/cozy-onboarding-v2.webp',
+      ),
+      findsNothing,
+    );
+    expect(find.text('Understand Your Emotions'), findsOneWidget);
+  });
+
   testWidgets('Original three intros render in order with native controls', (
     tester,
   ) async {

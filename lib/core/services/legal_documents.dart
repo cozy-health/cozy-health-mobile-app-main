@@ -1,5 +1,4 @@
 import 'dart:convert';
-import '../constants/api_constants.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,8 +16,7 @@ class LegalDocuments {
     final uri = Uri.tryParse(value ?? '');
     return uri != null &&
             uri.scheme == 'https' &&
-            (uri.host == 'cozyhealth.org' ||
-                uri.host == 'dev.cozyhealth.org') &&
+            uri.host == 'cozyhealth.org' &&
             uri.userInfo.isEmpty &&
             !uri.hasPort
         ? uri
@@ -29,9 +27,7 @@ class LegalDocuments {
     if (route == null || !route.startsWith('/') || route.startsWith('//')) {
       return null;
     }
-    final host = ApiConstants.environment == 'production'
-        ? 'cozyhealth.org'
-        : 'dev.cozyhealth.org';
+    const host = 'cozyhealth.org';
     final uri = Uri.https(host).resolve(route);
     return uri.host == host && trustedUrl(uri.toString()) != null
         ? uri.toString()

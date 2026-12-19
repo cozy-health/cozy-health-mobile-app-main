@@ -304,13 +304,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(
-                    time,
-                    style: AppTextStyles.body2.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.textSubtleDark
-                          : AppColors.textSubtleLight,
-                      fontSize: 12,
+                  Flexible(
+                    child: Text(
+                      time,
+                      textAlign: TextAlign.end,
+                      style: AppTextStyles.body2.copyWith(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.textSubtleDark
+                            : AppColors.textSubtleLight,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],

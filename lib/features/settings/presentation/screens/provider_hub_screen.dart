@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../journal/presentation/widgets/journal_share_flow.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
@@ -420,100 +421,129 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
     final t = Theme.of(context);
+    final canvas = w.canvas(t.brightness, MediaQuery.highContrastOf(context));
     return Scaffold(
-      backgroundColor: w.canvas(
-        t.brightness,
-        MediaQuery.highContrastOf(context),
-      ),
+      backgroundColor: canvas,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final compact = box.maxHeight < 400;
-            final name = _thread?['name']?.toString() ?? 'Your provider';
-            return Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    w.page,
-                    compact ? 0 : w.small,
-                    w.page,
-                    compact ? 0 : w.contentGap,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _threads.length > 1
-                            ? AppPressable(
-                                label: 'Choose provider, $name',
-                                onPressed: _sending || _busy
-                                    ? null
-                                    : _chooseProvider,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minHeight: w.touch,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          name,
-                                          style: t.textTheme.titleLarge,
-                                        ),
-                                      ),
-                                      const Icon(Icons.expand_more, size: 20),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : Text(name, style: t.textTheme.titleLarge),
+        child: CozyDuoListDetail(
+          top: MediaQuery.paddingOf(context).top,
+          listFraction: .34,
+          showDetail: true,
+          detailBackground: canvas,
+          list: _providerList(),
+          detail: CozyContentWidth(
+            maxWidth: 720,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final compact = box.maxHeight < 400;
+                final name = _thread?['name']?.toString() ?? 'Your provider';
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        w.page,
+                        compact ? 0 : w.small,
+                        w.page,
+                        compact ? 0 : w.contentGap,
                       ),
-                      if (_thread != null)
-                        IconButton(
-                          tooltip: 'Connection settings',
-                          onPressed: _offline ? null : _manage,
-                          icon: const Icon(Icons.settings_outlined),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _threads.length > 1
+                                ? AppPressable(
+                                    label: 'Choose provider, $name',
+                                    onPressed: _sending || _busy
+                                        ? null
+                                        : _chooseProvider,
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: w.touch,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              style: t.textTheme.titleLarge,
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.expand_more,
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : Text(name, style: t.textTheme.titleLarge),
+                          ),
+                          if (_thread != null)
+                            IconButton(
+                              tooltip: 'Connection settings',
+                              onPressed: _offline ? null : _manage,
+                              icon: const Icon(Icons.settings_outlined),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (_thread != null && !compact)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          w.page,
+                          w.contentGap,
+                          w.page,
+                          w.contentGap,
                         ),
-                    ],
-                  ),
-                ),
-                if (_thread != null && !compact)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      w.page,
-                      w.contentGap,
-                      w.page,
-                      w.contentGap,
+                        child: WellnessSegments(
+                          labels: const ['Messages', 'Shared', 'Resources'],
+                          selected: _tab,
+                          onSelected: (i) => setState(() => _tab = i),
+                          keyPrefix: 'provider-tab',
+                        ),
+                      ),
+                    Expanded(
+                      child: _loading && _threads.isEmpty
+                          ? const ScreenSkeleton()
+                          : _thread == null
+                          ? _connectionState()
+                          : _tab == 1
+                          ? _history()
+                          : _tab == 2
+                          ? ProviderResourcesScreen(
+                              key: ValueKey('$_owner-${_thread!['id']}'),
+                              embedded: true,
+                              settingsService: _settings,
+                            )
+                          : _conversation(),
                     ),
-                    child: WellnessSegments(
-                      labels: const ['Messages', 'Shared', 'Resources'],
-                      selected: _tab,
-                      onSelected: (i) => setState(() => _tab = i),
-                      keyPrefix: 'provider-tab',
-                    ),
-                  ),
-                Expanded(
-                  child: _loading && _threads.isEmpty
-                      ? const ScreenSkeleton()
-                      : _thread == null
-                      ? _connectionState()
-                      : _tab == 1
-                      ? _history()
-                      : _tab == 2
-                      ? ProviderResourcesScreen(
-                          key: ValueKey('$_owner-${_thread!['id']}'),
-                          embedded: true,
-                          settingsService: _settings,
-                        )
-                      : _conversation(),
-                ),
-                if (_thread != null && _tab == 0) _composer(compact),
-              ],
-            );
-          },
+                    if (_thread != null && _tab == 0) _composer(compact),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _providerList() => ListView(
+    padding: EdgeInsets.all(context.cozyColors.wellness.page),
+    children: [
+      Text('Conversations', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 12),
+      for (final thread in _threads)
+        ListTile(
+          leading: const Icon(Icons.person_outline_rounded),
+          title: Text(thread['name'].toString()),
+          selected: thread['id'] == _thread?['id'],
+          onTap: _sending || _busy
+              ? null
+              : () => _selectProvider(thread['id'] as int, _owner),
+        ),
+      if (_threads.isEmpty) const Text('Connected providers appear here.'),
+    ],
+  );
 
   Widget _connectionState() {
     final w = context.cozyColors.wellness, t = Theme.of(context);
@@ -608,6 +638,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         ),
       ),
     );
+    await _selectProvider(id, owner);
+  }
+
+  Future<void> _selectProvider(int? id, String? owner) async {
     if (!_current || owner != _owner || id == null || _sending || _busy) return;
     final chosen = _threads.where((t) => t['id'] == id).firstOrNull;
     if (chosen == null || chosen['id'] == _thread?['id']) return;

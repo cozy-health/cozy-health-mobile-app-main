@@ -327,6 +327,11 @@ class _CopingResponseSheetState extends State<CopingResponseSheet> {
       for (final row in widget.options)
         if ((row['name'] as String).toLowerCase().contains(query)) row,
     ];
+    final apply = RecordingAction(
+      key: const ValueKey('coping-sheet-apply'),
+      label: 'Use selected responses',
+      onPressed: () => Navigator.pop(context, Set.of(_pending)),
+    );
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -335,7 +340,10 @@ class _CopingResponseSheetState extends State<CopingResponseSheet> {
           t.page,
           MediaQuery.viewInsetsOf(context).bottom + t.small,
         ),
-        child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final short = constraints.maxHeight < 180;
+            return Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
@@ -449,17 +457,15 @@ class _CopingResponseSheetState extends State<CopingResponseSheet> {
                         collection: 'coping',
                         onToggle: _toggle,
                       ),
+                    if (short) ...[SizedBox(height: t.small), apply],
                   ],
                 ),
               ),
             ),
-            SizedBox(height: t.small),
-            RecordingAction(
-              key: const ValueKey('coping-sheet-apply'),
-              label: 'Use selected responses',
-              onPressed: () => Navigator.pop(context, Set.of(_pending)),
-            ),
+            if (!short) ...[SizedBox(height: t.small), apply],
           ],
+            );
+          },
         ),
       ),
     );

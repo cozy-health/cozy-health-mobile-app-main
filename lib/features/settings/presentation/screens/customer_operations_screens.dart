@@ -417,13 +417,19 @@ class _ConversationMessage extends StatelessWidget {
 }
 
 class PrivacyRequestsScreen extends StatefulWidget {
-  const PrivacyRequestsScreen({super.key, this.repository});
+  const PrivacyRequestsScreen({
+    super.key,
+    this.repository,
+    this.onDeviceExport,
+  });
   final CustomerOperations? repository;
+  final VoidCallback? onDeviceExport;
   @override
   State<PrivacyRequestsScreen> createState() => _PrivacyRequestsScreenState();
 }
 
 class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
+  bool get _exportOnly => widget.onDeviceExport != null;
   late final _repository = widget.repository ?? CustomerOperations();
   final _password = TextEditingController(), _value = TextEditingController();
   String _kind = 'export', _field = 'name', _requestId = const Uuid().v4();
@@ -450,7 +456,7 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
       _error = null;
     });
     try {
-      final value = await _repository.privacy(_page);
+      final value = await _repository.privacy(_page, onlyExports: _exportOnly);
       if (mounted && _repository.current) setState(() => _items = value);
     } catch (_) {
       if (mounted) {
@@ -551,47 +557,52 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
   @override
   Widget build(BuildContext context) => SecurityBlur(
     child: SettingsReferenceScaffold(
-      appBar: AppBar(title: const Text('Privacy requests')),
+      appBar: AppBar(
+        title: Text(_exportOnly ? 'Export your data' : 'Privacy requests'),
+      ),
       body: ListView(
         padding: EdgeInsets.all(context.cozyColors.wellness.page),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          const Text(
-            'Request an account-data export, a profile correction, or account deletion. These requests are reviewed. Your current password and verified email confirm your identity.',
+          Text(
+            _exportOnly
+                ? 'Request an archive of your account data. You can check its status and download it here once it is ready.'
+                : 'Request an account-data export, a profile correction, or account deletion. These requests are reviewed. Your current password and verified email confirm your identity.',
           ),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) _OperationNotice(_error!, error: true),
           if (_notice != null) _OperationNotice(_notice!),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _kind,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Request type'),
-            items: const [
-              DropdownMenuItem(
-                value: 'export',
-                child: Text('Account-data export'),
-              ),
-              DropdownMenuItem(
-                value: 'correction',
-                child: Text('Profile correction'),
-              ),
-              DropdownMenuItem(
-                value: 'deletion',
-                child: Text('Account deletion'),
-              ),
-            ],
-            onChanged: _busy
-                ? null
-                : (value) {
-                    if (value != null) {
-                      setState(() {
-                        _kind = value;
-                        _confirmed = false;
-                      });
-                    }
-                  },
-          ),
+          if (!_exportOnly)
+            DropdownButtonFormField<String>(
+              initialValue: _kind,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Request type'),
+              items: const [
+                DropdownMenuItem(
+                  value: 'export',
+                  child: Text('Account-data export'),
+                ),
+                DropdownMenuItem(
+                  value: 'correction',
+                  child: Text('Profile correction'),
+                ),
+                DropdownMenuItem(
+                  value: 'deletion',
+                  child: Text('Account deletion'),
+                ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() {
+                          _kind = value;
+                          _confirmed = false;
+                        });
+                      }
+                    },
+            ),
           if (_kind == 'correction') ...[
             DropdownButtonFormField<String>(
               initialValue: _field,
@@ -643,7 +654,9 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
               'Approval removes your account and starts private-file cleanup. This does not cancel a store subscription. Submitting the request does not immediately delete your account.',
             ),
           AppButton(
-            text: 'Submit privacy request',
+            text: _exportOnly
+                ? 'Request account archive'
+                : 'Submit privacy request',
             onPressed:
                 !_busy &&
                     _confirmed &&
@@ -657,41 +670,55 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
           Text('Your requests', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           if (_items?.items.isEmpty == true)
-            const WellnessPanel(child: Text('No privacy requests yet.')),
-          for (final request in _items?.items ?? <CustomerPrivacyRequest>[])
-            Padding(
-              padding: EdgeInsets.only(
-                bottom: context.cozyColors.wellness.small,
-              ),
-              child: WellnessPanel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${request.kind} · ${request.status}',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    if (request.outcome != null) Text(request.outcome!),
-                    if (request.kind == 'export' &&
-                        request.status == 'completed') ...[
-                      const SizedBox(height: 8),
-                      AppButton(
-                        text: 'Download approved export',
-                        onPressed: !_busy && _password.text.isNotEmpty
-                            ? () => _download(request)
-                            : null,
-                      ),
-                    ],
-                  ],
-                ),
+            WellnessPanel(
+              child: Text(
+                _exportOnly
+                    ? 'No export requests yet.'
+                    : 'No privacy requests yet.',
               ),
             ),
+          for (final request in _items?.items ?? <CustomerPrivacyRequest>[])
+            if (!_exportOnly || request.kind == 'export')
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: context.cozyColors.wellness.small,
+                ),
+                child: WellnessPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${request.kind} · ${request.status}',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      if (request.outcome != null) Text(request.outcome!),
+                      if (request.kind == 'export' &&
+                          request.status == 'completed') ...[
+                        const SizedBox(height: 8),
+                        AppButton(
+                          text: 'Download approved export',
+                          onPressed: !_busy && _password.text.isNotEmpty
+                              ? () => _download(request)
+                              : null,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
           const SizedBox(height: 8),
           AppButton(
-            text: 'Refresh privacy requests',
+            text: _exportOnly
+                ? 'Refresh export status'
+                : 'Refresh privacy requests',
             role: AppButtonRole.secondary,
             onPressed: _busy ? null : _refresh,
           ),
+          if (_exportOnly)
+            TextButton(
+              onPressed: widget.onDeviceExport,
+              child: const Text('Export data saved on this device'),
+            ),
           Row(
             children: [
               Expanded(

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_colors.dart';
 import '../theme/cozy_colors.dart';
@@ -12,6 +14,8 @@ class CustomBottomNavigationBar extends StatefulWidget {
   final Function(int) onTap;
   final GlobalKey? providerTourKey;
   final bool showProvider;
+  final bool rail;
+  final Widget? railHeader;
 
   const CustomBottomNavigationBar({
     super.key,
@@ -19,6 +23,8 @@ class CustomBottomNavigationBar extends StatefulWidget {
     required this.onTap,
     this.providerTourKey,
     this.showProvider = true,
+    this.rail = false,
+    this.railHeader,
   });
 
   @override
@@ -58,89 +64,155 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     final dividerColor = Theme.of(context).dividerTheme.color;
     final compactLabels = MediaQuery.textScalerOf(context).scale(11) <= 13.2;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: navTheme.backgroundColor,
-        border: Border(
-          top: BorderSide(
-            color: (dividerColor ?? AppColors.border).withValues(alpha: .4),
+    final labels = [
+      'Home',
+      'Activity',
+      if (widget.showProvider) 'Provider',
+      'Community',
+      'Settings',
+    ];
+    final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
+    final assets = [
+      Assets.svg.home,
+      Assets.svg.activity,
+      if (widget.showProvider) Assets.svg.community,
+      Assets.svg.community,
+      Assets.svg.settings,
+    ];
+    if (widget.rail) {
+      return Container(
+        key: const ValueKey('cozy-navigation-rail'),
+        width: compactLabels ? 72 : 88,
+        decoration: BoxDecoration(
+          color: navTheme.backgroundColor,
+          border: Border(
+            left: BorderSide(
+              color: (dividerColor ?? AppColors.border).withValues(alpha: .4),
+            ),
           ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        bottom: true,
-        child: SizedBox(
-          height:
-              (compactLabels ? 84 : 72) +
-              (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(
-                    0,
-                    double.infinity,
-                  ) *
-                  2,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final labels = [
-                'Home',
-                'Activity',
-                if (widget.showProvider) 'Provider',
-                'Community',
-                'Settings',
-              ];
-              final widths = <double>[];
-              for (final label in labels) {
-                final painter = TextPainter(
-                  text: TextSpan(
-                    text: label,
-                    style: AppTextStyles.body2.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            children: [
+              if (widget.railHeader case final header?) ...[
+                header,
+                const Divider(indent: 10, endIndent: 10, height: 24),
+              ],
+              for (var i = 0; i < labels.length; i++)
+                _buildNavItem(
+                  context,
+                  indices[i],
+                  labels[i],
+                  assets[i],
+                  icon: indices[i] == 2
+                      ? Icons.medical_services_outlined
+                      : null,
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final surface = navTheme.backgroundColor ?? theme.colorScheme.surface;
+    final useNativeSurface =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        !MediaQuery.highContrastOf(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: (dividerColor ?? AppColors.border).withValues(alpha: .5),
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Stack(
+            children: [
+              if (useNativeSurface)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: UiKitView(
+                        key: ValueKey(theme.brightness),
+                        viewType: 'cozy_health/tab_bar_surface',
+                        layoutDirection: Directionality.of(context),
+                        creationParams: {
+                          'dark': theme.brightness == Brightness.dark,
+                        },
+                        creationParamsCodec: const StandardMessageCodec(),
+                      ),
                     ),
                   ),
-                  textDirection: Directionality.of(context),
-                  textScaler: MediaQuery.textScalerOf(context),
-                )..layout();
-                widths.add((painter.width + 24).clamp(64, double.infinity));
-                painter.dispose();
-              }
-              final total = widths.fold<double>(0, (a, b) => a + b);
-              final extra = total < box.maxWidth
-                  ? (box.maxWidth - total) / widths.length
-                  : 0.0;
-              final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
-              final assets = [
-                Assets.svg.home,
-                Assets.svg.activity,
-                if (widget.showProvider) Assets.svg.community,
-                Assets.svg.community,
-                Assets.svg.settings,
-              ];
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      SizedBox(
-                        width: compactLabels
-                            ? box.maxWidth / labels.length
-                            : widths[i] + extra,
-                        key: indices[i] == widget.currentIndex
-                            ? _selectedKey
-                            : null,
-                        child: _buildNavItem(
-                          context,
-                          indices[i],
-                          labels[i],
-                          assets[i],
-                          icon: indices[i] == 2
-                              ? Icons.medical_services_outlined
-                              : null,
-                        ),
-                      ),
-                  ],
                 ),
-              );
-            },
+              SizedBox(
+                height:
+                    (compactLabels ? 84 : 72) +
+                    (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(
+                          0,
+                          double.infinity,
+                        ) *
+                        2,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final widths = <double>[];
+                    for (final label in labels) {
+                      final painter = TextPainter(
+                        text: TextSpan(
+                          text: label,
+                          style: AppTextStyles.body2.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout();
+                      widths.add(
+                        (painter.width + 24).clamp(64, double.infinity),
+                      );
+                      painter.dispose();
+                    }
+                    final total = widths.fold<double>(0, (a, b) => a + b);
+                    final extra = total < box.maxWidth
+                        ? (box.maxWidth - total) / widths.length
+                        : 0.0;
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < labels.length; i++)
+                            SizedBox(
+                              width: compactLabels
+                                  ? box.maxWidth / labels.length
+                                  : widths[i] + extra,
+                              key: indices[i] == widget.currentIndex
+                                  ? _selectedKey
+                                  : null,
+                              child: _buildNavItem(
+                                context,
+                                indices[i],
+                                labels[i],
+                                assets[i],
+                                icon: indices[i] == 2
+                                    ? Icons.medical_services_outlined
+                                    : null,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

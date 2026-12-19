@@ -93,7 +93,6 @@ import 'package:cozy_health/features/settings/presentation/screens/appearance_se
 import 'package:cozy_health/features/settings/presentation/screens/language_settings_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/notification_preferences_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/email_settings_screen.dart';
-import 'package:cozy_health/features/settings/presentation/screens/phone_settings_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/two_factor_auth_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/connected_apps_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/billing_history_screen.dart';
@@ -336,7 +335,6 @@ void main() {
     'Language': () => const LanguageSettingsScreen(),
     'Notification preferences': () => const NotificationPreferencesScreen(),
     'Email': () => const EmailSettingsScreen(),
-    'Phone': () => const PhoneSettingsScreen(),
     'Two-factor authentication': () => const TwoFactorAuthScreen(),
     'Connected apps': () => const ConnectedAppsScreen(),
     'Billing history': () => const BillingHistoryScreen(),

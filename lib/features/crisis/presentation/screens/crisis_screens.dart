@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
@@ -43,7 +44,7 @@ class CrisisShell extends StatelessWidget {
   final List<Widget> children;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
-  final bool showBack;
+  final bool showBack, duoNavigation;
 
   const CrisisShell({
     super.key,
@@ -53,38 +54,43 @@ class CrisisShell extends StatelessWidget {
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(24, 16, 24, 24),
     this.showBack = true,
+    this.duoNavigation = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _crisisBg(context),
-      body: SafeArea(
+    final side =
+        duoNavigation &&
+        CozyDuoLayout.sideControls(context, MediaQuery.sizeOf(context));
+    final body = CozyContentWidth(
+      maxWidth: 600,
+      child: SafeArea(
         child: SingleChildScrollView(
           padding: padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  if (showBack)
-                    IconButton(
-                      tooltip: 'Back',
-                      onPressed: () => context.pop(),
-                      icon: Icon(Icons.arrow_back),
-                      color: Theme.of(context).colorScheme.onSurface,
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 48, height: 48),
-                  const Spacer(),
-                  if (trailing != null) Flexible(flex: 2, child: trailing!),
-                ],
-              ),
-              const SizedBox(height: 32),
+              if (!side || trailing != null)
+                Row(
+                  children: [
+                    if (showBack && !side)
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => context.pop(),
+                        icon: Icon(Icons.arrow_back),
+                        color: Theme.of(context).colorScheme.onSurface,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 48, height: 48),
+                    const Spacer(),
+                    if (trailing != null) Flexible(flex: 2, child: trailing!),
+                  ],
+                ),
+              SizedBox(height: side ? 16 : 32),
               Text(
                 title,
                 style: CrisisText.h1.copyWith(
@@ -107,6 +113,18 @@ class CrisisShell extends StatelessWidget {
         ),
       ),
     );
+    if (side) {
+      return CozyDuoPage(
+        backgroundColor: _crisisBg(context),
+        toolbar: AppBar(
+          backgroundColor: _crisisBg(context),
+          automaticallyImplyLeading: false,
+          leading: showBack ? BackButton(onPressed: () => context.pop()) : null,
+        ),
+        body: body,
+      );
+    }
+    return Scaffold(backgroundColor: _crisisBg(context), body: body);
   }
 }
 
@@ -1633,8 +1651,13 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
 }
 
 class BreathingExerciseScreen extends StatefulWidget {
-  const BreathingExerciseScreen({super.key, this.elapsed});
+  const BreathingExerciseScreen({
+    super.key,
+    this.elapsed,
+    this.twoMinuteChallenge = false,
+  });
   final Duration Function()? elapsed;
+  final bool twoMinuteChallenge;
 
   @override
   State<BreathingExerciseScreen> createState() =>
@@ -1663,8 +1686,15 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
   }
 
   Duration get _now => widget.elapsed?.call() ?? _watch.elapsed;
+  int get _cycleCount => widget.twoMinuteChallenge ? 6 : 4;
+  int get _totalMilliseconds => _cycleCount * 20000;
   int get _secondsLeft =>
-      ((80000 - _elapsed.inMilliseconds).clamp(0, 80000) + 999) ~/ 1000;
+      ((_totalMilliseconds - _elapsed.inMilliseconds).clamp(
+            0,
+            _totalMilliseconds,
+          ) +
+          999) ~/
+      1000;
   int get _phaseSecondsLeft =>
       (_durations[_phase] * 1000 - _phaseElapsed + 999) ~/ 1000;
 
@@ -1676,7 +1706,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
     final previousPhase = _phase;
     setState(() {
       if (!difference.isNegative) _elapsed += difference;
-      final milliseconds = _elapsed.inMilliseconds.clamp(0, 80000);
+      final milliseconds = _elapsed.inMilliseconds.clamp(0, _totalMilliseconds);
       _cycle = milliseconds ~/ 20000;
       _phase = 0;
       var phaseElapsed = milliseconds % 20000;
@@ -1686,7 +1716,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
       }
       _phaseElapsed = phaseElapsed;
     });
-    if (_cycle >= 4) {
+    if (_cycle >= _cycleCount) {
       _timer?.cancel();
     } else if (_phase != previousPhase) {
       HapticFeedback.lightImpact();
@@ -1701,7 +1731,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
       _started = true;
     });
     _lastTick = _now;
-    if (!_paused && _cycle < 4) {
+    if (!_paused && _cycle < _cycleCount) {
       _timer = Timer.periodic(const Duration(milliseconds: 50), (_) => _tick());
     }
   }
@@ -1718,7 +1748,11 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && !_paused && _cycle < 4) _toggle();
+    if (state != AppLifecycleState.resumed &&
+        !_paused &&
+        _cycle < _cycleCount) {
+      _toggle();
+    }
   }
 
   @override
@@ -1731,7 +1765,18 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (_cycle >= 4) {
+    if (_cycle >= _cycleCount) {
+      if (widget.twoMinuteChallenge) {
+        return CrisisShell(
+          title: 'Breathing break complete',
+          children: [
+            WellnessAction(
+              label: 'Save progress',
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        );
+      }
       return CrisisShell(
         title: 'You did it.',
         subtitle: 'How do you feel?',
@@ -1782,6 +1827,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
           };
     return CrisisShell(
       title: 'Breathe',
+      duoNavigation: true,
       subtitle: 'Follow the rhythm at your own pace.',
       children: [
         Center(
@@ -1790,9 +1836,11 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
-        Center(child: Text('Cycle ${_cycle + 1} of 4')),
+        Center(child: Text('Cycle ${_cycle + 1} of $_cycleCount')),
         LinearProgressIndicator(
-          value: _elapsed.inMilliseconds.clamp(0, 80000) / 80000,
+          value:
+              _elapsed.inMilliseconds.clamp(0, _totalMilliseconds) /
+              _totalMilliseconds,
           semanticsLabel: 'Breathing session progress',
         ),
         if (_started && _paused) const Center(child: Text('Paused')),

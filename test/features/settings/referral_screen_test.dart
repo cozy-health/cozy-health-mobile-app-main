@@ -24,11 +24,11 @@ void main() {
       ),
     );
     await tester.pumpWidget(const MaterialApp(home: ReferralScreen()));
-    expect(find.text('https://dev.cozyhealth.org'), findsOneWidget);
+    expect(find.text('https://cozyhealth.org'), findsOneWidget);
     expect(find.text('@alex'), findsNothing);
     expect(find.text('cozy.health/r/sarahchen'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('invite-copy')));
     await tester.pumpAndSettle();
-    expect(copied, 'https://dev.cozyhealth.org');
+    expect(copied, 'https://cozyhealth.org');
   });
 }
