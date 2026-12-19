@@ -1,3 +1,5 @@
+> Historical plan/status snapshot — 14 November 2026. Use the [current workspace build plan](../../docs/BUILD_PLAN.md) and its execution register for scope, status and next actions. Historical pending builds, access restrictions, missing-feature claims and owner decisions below are not current instructions where newer evidence supersedes them. Preserve this document as evidence.
+
 **2 November account/offline implementation:** [Repairs and acceptance coverage](ACCOUNT_OFFLINE_RECOVERY_2026-11-02.md). Existing account storage, queue and session checks are reused; account-switch/restore/audio/form failures have regressions. Physical-device and wider streak/multi-device acceptance remain open. Completed build evidence belongs to the exact develop CI run.
 
 # Cozy complete development build plan: 29 October 2026

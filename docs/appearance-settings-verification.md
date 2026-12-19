@@ -1,5 +1,7 @@
 # Appearance settings verification
 
+> Reference notice - 2026-10-18: implementation instructions and dated findings remain useful, but status, deployment claims and open work are governed by the [unified master](../../docs/BUILD_PLAN.md). This guide is not a second backlog. Historical clinical-review requirements were retired by the owner on 2026-10-14; legal/content approval and safety requirements remain.
+
 Date: 2026-10-10. Base: local `develop` at `2f0c6162f42f43fe857a65a7b4e9ca67f7c74f9d`.
 No commit or push performed. No feature screen files, screen structures, layouts, quiz logic, or navigation destinations changed.
 

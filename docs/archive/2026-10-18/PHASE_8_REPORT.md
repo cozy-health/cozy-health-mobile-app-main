@@ -1,5 +1,7 @@
 # Phase 8 report
 
+> Historical record, archived 2026-10-18. Original observations and requirements are preserved; use the [unified master](../../../../docs/BUILD_PLAN.md) for current status, owner decisions and release gates. Earlier clinical-review requirements were retired on 2026-10-14.
+
 ## Deployment and sync prerequisite
 
 Backend develop is pushed through eecf0b5 (335a773 preferences sync, eecf0b5 demo account, c00c033 deploy entrypoint). Railway deployment is online. DemoAccountSeeder ran against the Railway production database through its public MySQL proxy using temporary process environment values; local environment files were unchanged. Live authenticated checks returned login 200, 30 moods, 14-day streak, a complete safety plan and stored onboarding preferences. No tokens are included in this report.

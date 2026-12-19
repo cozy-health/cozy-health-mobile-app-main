@@ -1,5 +1,7 @@
 # Phase 9: Offline UX and new-device restore
 
+> Historical record, archived 2026-10-18. Original observations and requirements are preserved; use the [unified master](../../../../docs/BUILD_PLAN.md) for current status, owner decisions and release gates. Earlier clinical-review requirements were retired on 2026-10-14.
+
 ## Result and commit grouping
 
 Both sub-phases are grouped into one mobile commit: `feat(offline): connection restored UX and new-device restore`.
