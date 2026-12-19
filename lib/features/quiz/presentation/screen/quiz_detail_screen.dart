@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/artwork/content_artwork.dart';
 import 'package:cozy_health/core/widgets/illustration_plate.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ class QuizDetailScreen extends StatelessWidget {
       appBar: AppBar(leading: BackButton(onPressed: () => context.pop())),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(pageGutter),
           children: [
             Text(title, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
@@ -36,8 +37,6 @@ class QuizDetailScreen extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule, size: 18),
-                    const SizedBox(width: 6),
                     Flexible(
                       child: Text('${assessment?.minutes ?? 3} minutes'),
                     ),
@@ -46,8 +45,6 @@ class QuizDetailScreen extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 18),
-                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         '${assessment?.questions.length ?? 3} questions',
@@ -73,12 +70,12 @@ class QuizDetailScreen extends StatelessWidget {
             const Text(
               'This is not a diagnosis. Talk to a professional for clinical evaluation.',
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
             FilledButton(
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               onPressed: assessment?.definitionVersion == null

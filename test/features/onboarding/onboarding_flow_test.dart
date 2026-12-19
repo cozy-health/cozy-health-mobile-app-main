@@ -286,7 +286,7 @@ void main() {
       await mount(tester, preferences: true);
       await tap(tester, 'Stress');
       await tap(tester, 'Health');
-      await finish(tester, 'Skip preferences');
+      await finish(tester, 'Skip without saving');
       final saved = await local.getUserPreferences();
       expect(saved!.focusAreas, isEmpty);
       expect(saved.currentChallenges, isEmpty);

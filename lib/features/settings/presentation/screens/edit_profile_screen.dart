@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import 'dart:async';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -211,7 +212,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

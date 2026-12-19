@@ -1,3 +1,6 @@
+import '../../../../core/data/mood_recording_catalog.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/widgets/cozy_toolbar_symbol.dart';
@@ -16,7 +19,6 @@ import '../../../../core/widgets/mood_artwork.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/security_gate.dart';
 
 import 'package:uuid/uuid.dart';
@@ -175,7 +177,7 @@ class _JournalScreenState extends State<JournalScreen>
                 final theme = Theme.of(context);
                 final dark = theme.brightness == Brightness.dark;
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -190,7 +192,6 @@ class _JournalScreenState extends State<JournalScreen>
                                 : AppColors.surfaceSubtle,
                             child: EmptyState(
                               onOfflineRetry: () => _repo.fetchJournalEntries(),
-                              icon: Icons.menu_book_rounded,
                               title: 'A private space for your thoughts.',
                               primaryCtaLabel: 'Write your first entry',
                               onPrimaryCta: () => _openEditor(type: 'free'),
@@ -217,7 +218,7 @@ class _JournalScreenState extends State<JournalScreen>
                     side ? 20 : 16,
                     16,
                     side ? 20 : 16,
-                    28,
+                    24,
                   ),
                   children: [
                     _AnimatedIn(
@@ -247,9 +248,9 @@ class _JournalScreenState extends State<JournalScreen>
                             .toList(),
                       ),
                     ],
+                    const SizedBox(height: 12),
                     WellnessAction(
                       label: 'New entry',
-                      icon: Icons.edit_outlined,
                       filled: true,
                       onPressed: _showEntryTypePicker,
                     ),
@@ -625,7 +626,7 @@ class _JournalScreenState extends State<JournalScreen>
           );
 
           await _repo.save(updatedEntry);
-          HapticFeedback.selectionClick();
+          AppHaptics.selection();
         },
       ),
     );
@@ -855,7 +856,12 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
             Expanded(
               flex: compactFooter ? 3 : 1,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                padding: const EdgeInsets.fromLTRB(
+                  pageGutter,
+                  12,
+                  pageGutter,
+                  16,
+                ),
                 children: [
                   Text(_dateStamp(), style: _captionStyle(context)),
                   const SizedBox(height: 12),
@@ -866,18 +872,18 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                     ),
                   ),
                   if (prompt != null) ...[
-                    SizedBox(height: 18),
+                    SizedBox(height: 16),
                     _PromptPinnedCard(prompt: prompt),
                   ],
                   if (_showDraftPrompt && _availableDraft != null) ...[
-                    SizedBox(height: 18),
+                    SizedBox(height: 16),
                     _DraftRestoreCard(
                       draft: _availableDraft!,
                       onResume: _resumeDraft,
                       onDiscard: () => _discardDraft(),
                     ),
                   ],
-                  SizedBox(height: 18),
+                  SizedBox(height: 16),
                   TextField(
                     key: const ValueKey('journal-editor-body'),
                     controller: _controller,
@@ -962,7 +968,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
             throw StateError('Journal session changed');
           }
           setState(() => _tags.add(tag));
-          HapticFeedback.selectionClick();
+          AppHaptics.selection();
         },
       ),
     );
@@ -1131,18 +1137,18 @@ class _GuidedPromptsScreenState extends State<GuidedPromptsScreen> {
 
     return _JournalSubScaffold(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
           const _CenteredIntro(
             title: 'Need inspiration?',
             subtitle: 'Pick a prompt.\nOr write your own.',
           ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           _PromptCategories(
             selected: _category,
             onChanged: (value) => setState(() => _category = value),
           ),
-          SizedBox(height: 26),
+          SizedBox(height: 24),
           for (final prompt in prompts) ...[
             _PromptCard(
               prompt: prompt,
@@ -1212,7 +1218,7 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
 
     return _JournalSubScaffold(
       child: ListView(
-        padding: EdgeInsets.fromLTRB(24, 20, 24, 24),
+        padding: EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
           TextField(
             controller: _controller,
@@ -1223,14 +1229,14 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
             ).copyWith(prefixIcon: Icon(Icons.search_rounded)),
             onChanged: (value) => setState(() => _query = value),
           ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           if (_query.isEmpty) ...[
             _SearchSection(
               title: 'Recent searches',
               chips: const ['work', 'anxiety', 'gratitude'],
               onTap: _setQuery,
             ),
-            SizedBox(height: 28),
+            SizedBox(height: 24),
             _SearchSection(
               title: 'Popular tags',
               chips: const [
@@ -1245,7 +1251,6 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
             ),
           ] else if (results.isEmpty)
             EmptyState(
-              icon: Icons.search,
               title: "No entries match '$_query'.",
               primaryCtaLabel: 'Clear search',
               onPrimaryCta: () => _setQuery(''),
@@ -1312,7 +1317,7 @@ class JournalEntryDetailScreen extends StatelessWidget {
         icon: const Icon(Icons.more_horiz),
       ),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 24, pageGutter, 24),
         children: [
           Text(_detailDate(entry.createdAt), style: _captionStyle(context)),
           if (mood != null) ...[
@@ -1325,19 +1330,18 @@ class JournalEntryDetailScreen extends StatelessWidget {
                 ],
                 Expanded(
                   child: Text(
-                    '${mood.displayFeeling} | Intensity ${mood.intensity}/10',
+                    '${mood.displayFeeling} | Intensity ${moodIntensityToDisplay(mood.intensity)}/5',
                     style: _captionStyle(context),
                   ),
                 ),
               ],
             ),
           ],
-          SizedBox(height: 34),
+          SizedBox(height: 32),
           if (entry.body.isNotEmpty)
             Text(
               entry.body,
               style: TextStyle(
-                fontFamily: 'Georgia',
                 fontSize: 18,
                 height: 1.6,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -1350,10 +1354,10 @@ class JournalEntryDetailScreen extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           _TagRow(tags: entry.tags ?? [], onAddTag: () {}, compact: true),
           if (entry.type == 'voice') ...[
-            SizedBox(height: 18),
+            SizedBox(height: 16),
             if (entry.voiceUrl?.isNotEmpty == true ||
                 entry.localVoicePath?.isNotEmpty == true)
               VoicePlayer(
@@ -1398,15 +1402,13 @@ class JournalEntryDetailScreen extends StatelessWidget {
           Wrap(
             spacing: 12,
             children: [
-              TextButton.icon(
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit'),
+              TextButton(
                 onPressed: () => _action(context, 'edit'),
+                child: const Text('Edit'),
               ),
-              TextButton.icon(
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete'),
+              TextButton(
                 onPressed: () => _action(context, 'delete'),
+                child: const Text('Delete'),
               ),
             ],
           ),
@@ -1688,13 +1690,13 @@ class _DraftRestoreCard extends StatelessWidget {
                   : AppColors.textMutedLight,
             ),
           ),
-          SizedBox(height: 14),
+          SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: _PrimaryButton(label: 'Resume', onPressed: onResume),
               ),
-              SizedBox(width: 10),
+              SizedBox(width: 12),
               Expanded(
                 child: AppButton(
                   text: 'Discard',
@@ -1718,7 +1720,7 @@ class _JournalLoading extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: EdgeInsets.fromLTRB(24, 24, 24, 24),
+          padding: EdgeInsets.fromLTRB(pageGutter, pageGutter, pageGutter, 24),
           children: [
             Row(
               children: [
@@ -1773,19 +1775,16 @@ class _EntryTypePicker extends StatelessWidget {
       WellnessSheetOption(
         label: 'Write freely',
         subtitle: 'Start a blank entry and write your thoughts.',
-        icon: Icons.edit_outlined,
         onPressed: onFree,
       ),
       WellnessSheetOption(
         label: 'Write with a prompt',
         subtitle: 'Choose a question to help you get started.',
-        icon: Icons.quiz_outlined,
         onPressed: onGuided,
       ),
       WellnessSheetOption(
         label: 'Record a voice note',
         subtitle: 'Record your thoughts using your microphone.',
-        icon: Icons.mic_none_outlined,
         onPressed: onVoice,
       ),
     ],
@@ -1851,7 +1850,7 @@ class _PromptCard extends StatelessWidget {
               height: 1.4,
             ),
           ),
-          SizedBox(height: 14),
+          SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -1891,7 +1890,7 @@ class _PromptPinnedCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           Text(
             '"${prompt.text}"',
             style: AppTextStyles.body1.copyWith(
@@ -1949,7 +1948,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -1978,7 +1977,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               onTap: () => setState(() => _dateRange = range),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   children: [
                     Icon(
@@ -2000,12 +1999,12 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ),
               ),
             ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           _PrimaryButton(
             label: 'Apply filters',
             onPressed: () => widget.onApply(_tags, _dateRange),
           ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           _SecondaryButton(label: 'Clear all', onPressed: widget.onClear),
         ],
       ),
@@ -2028,25 +2027,21 @@ class _EntryMoreSheet extends StatelessWidget {
       WellnessSheetOption(
         label: 'Edit entry',
         subtitle: 'Change this entry.',
-        icon: Icons.edit_outlined,
         onPressed: onEdit,
       ),
       WellnessSheetOption(
         label: 'Add a tag',
         subtitle: 'Add a label to help find this entry later.',
-        icon: Icons.sell_outlined,
         onPressed: onAddTag,
       ),
       WellnessSheetOption(
         label: 'Share with provider',
         subtitle: 'Send a reviewed copy to a provider you choose.',
-        icon: Icons.ios_share_outlined,
         onPressed: onShare,
       ),
       WellnessSheetOption(
         label: 'Delete entry',
         subtitle: 'Remove this entry from your journal.',
-        icon: Icons.delete_outline,
         destructive: true,
         onPressed: onDelete,
       ),
@@ -2065,7 +2060,7 @@ class _DeleteConfirmation extends StatelessWidget {
       backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(),
       child: _WarmPanel(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2075,7 +2070,7 @@ class _DeleteConfirmation extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             Text(
               "This can't be undone.",
               style: AppTextStyles.body1.copyWith(
@@ -2095,13 +2090,13 @@ class _DeleteConfirmation extends StatelessWidget {
                   foregroundColor: AppColors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: Text('Delete'),
               ),
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             _SecondaryButton(
               label: 'Cancel',
               onPressed: () => Navigator.pop(context),
@@ -2168,10 +2163,10 @@ class _AddTagSheetState extends State<_AddTagSheet> {
           errorText: _error,
         ),
       ),
+      const SizedBox(height: 12),
       WellnessAction(
         key: const ValueKey('journal-tag-save'),
         label: 'Save tag',
-        icon: Icons.sell_outlined,
         onPressed: _busy ? null : _save,
       ),
     ],
@@ -2236,8 +2231,8 @@ class _TagRow extends StatelessWidget {
         for (final tag in tags)
           Container(
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? 8 : 10,
-              vertical: compact ? 4 : 6,
+              horizontal: compact ? 8 : 12,
+              vertical: compact ? 4 : 8,
             ),
             decoration: BoxDecoration(
               border: AppSurface.border(context),
@@ -2283,7 +2278,7 @@ class _EditorFooter extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 14),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2291,15 +2286,14 @@ class _EditorFooter extends StatelessWidget {
             if (keyboardOpen)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+                child: TextButton(
                   onPressed: onAddTag,
-                  icon: const Icon(Icons.sell_outlined, size: 18),
-                  label: Text(tags.isEmpty ? 'Add tag' : '${tags.length} tags'),
+                  child: Text(tags.isEmpty ? 'Add tag' : '${tags.length} tags'),
                 ),
               )
             else
               _TagRow(tags: tags, onAddTag: onAddTag),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               spacing: 16,
@@ -2333,7 +2327,7 @@ class _JournalSubScaffold extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 18, 0),
+              padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -2403,7 +2397,7 @@ class _CenteredIntro extends StatelessWidget {
             height: 1.15,
           ),
         ),
-        SizedBox(height: 14),
+        SizedBox(height: 16),
         Text(
           subtitle,
           textAlign: TextAlign.center,
@@ -2452,7 +2446,7 @@ class _DashedAction extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -2523,7 +2517,7 @@ class _PrimaryButton extends StatelessWidget {
           foregroundColor: AppColors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Text(label),
@@ -2549,7 +2543,7 @@ class _SecondaryButton extends StatelessWidget {
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           side: BorderSide(color: Theme.of(context).dividerColor),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Text(label),
@@ -2643,7 +2637,7 @@ class _EntryAction {
 
 TextStyle _captionStyle(BuildContext context) => AppTextStyles.body2.copyWith(
   color: Theme.of(context).colorScheme.onSurfaceVariant,
-  fontSize: 13,
+  fontSize: 14,
   fontWeight: FontWeight.w500,
 );
 

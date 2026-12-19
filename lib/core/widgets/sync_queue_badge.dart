@@ -9,26 +9,32 @@ import 'app_button.dart';
 class SyncQueueBadge extends StatelessWidget {
   const SyncQueueBadge({super.key});
   @override
-  Widget build(BuildContext context) => StreamBuilder<List<SyncItem>>(
-    stream: LocalDbService().watchPendingItems(),
-    initialData: LocalDbService().pendingItems,
-    builder: (context, snapshot) {
-      final items = snapshot.data ?? [];
-      if (items.isEmpty) return const SizedBox.shrink();
-      return TextButton.icon(
-        icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-        label: Text('${items.length} pending'),
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-              ? AnimationStyle.noAnimation
-              : null,
-          isScrollControlled: true,
-          builder: (_) => const _QueueSheet(),
-        ),
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final local = LocalDbService();
+    if (local.activeUserId?.startsWith('guest_') == true) {
+      return const SizedBox.shrink();
+    }
+    return StreamBuilder<List<SyncItem>>(
+      stream: local.watchPendingItems(),
+      initialData: local.pendingItems,
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) return const SizedBox.shrink();
+        return TextButton.icon(
+          icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+          label: Text('${items.length} pending'),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+                ? AnimationStyle.noAnimation
+                : null,
+            isScrollControlled: true,
+            builder: (_) => const _QueueSheet(),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _QueueSheet extends StatefulWidget {
@@ -101,7 +107,6 @@ class _QueueSheetState extends State<_QueueSheet> {
                 children: [
                   for (final item in snapshot.data ?? <SyncItem>[])
                     ListTile(
-                      leading: const Icon(Icons.cloud_upload_outlined),
                       title: Text(_label(item.type)),
                       subtitle: Text(
                         '${_failureLabel(item.lastErrorCode) ?? (item.action == 'delete' ? 'Removal pending' : 'Saved on this device')}'

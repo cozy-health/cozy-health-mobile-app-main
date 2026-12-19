@@ -283,13 +283,14 @@ void main() {
         await tester.tap(journal);
         await tester.pump();
         expect(tester.widget<WellnessSheetOption>(journal).selected, true);
+        final included = find.byKey(const ValueKey('reminder-mood'));
+        expect(included, findsOneWidget);
         expect(
-          tester
-              .widget<WellnessSheetOption>(
-                find.byKey(const ValueKey('reminder-mood')),
-              )
-              .onPressed,
-          isNull,
+          find.ancestor(
+            of: included,
+            matching: find.byType(WellnessSheetOption),
+          ),
+          findsNothing,
         );
         await snap(tester, 'reminders-$label');
         await reveal(tester, find.byKey(const ValueKey('reminder-decline')));

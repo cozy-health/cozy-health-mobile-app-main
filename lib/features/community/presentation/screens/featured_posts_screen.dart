@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
@@ -32,11 +33,14 @@ class FeaturedPostsScreen extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text('Featured', style: context.communityHeading3),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -122,7 +126,6 @@ class FeaturedPostsScreen extends StatelessWidget {
           Text(
             content,
             style: context.communityHeading3.copyWith(
-              fontFamily: 'Georgia',
               height: 1.5,
               fontWeight: FontWeight.w400,
             ),
@@ -149,7 +152,7 @@ class FeaturedPostsScreen extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 20, color: context.communityMuted),
-        SizedBox(width: 6),
+        SizedBox(width: 8),
         Text(
           count.toString(),
           style: context.communityBody2.copyWith(

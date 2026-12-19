@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'dart:async';
 import '../../../../core/widgets/empty_state.dart';
@@ -61,7 +62,7 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
     return AssistantSubScaffold(
       title: 'History',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
           if (_conversations.isNotEmpty)
             WarmPanel(
@@ -69,7 +70,7 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
               borderColor: Theme.of(
                 context,
               ).colorScheme.primary.withValues(alpha: .15),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: InkWell(
                 onTap: () => Navigator.pop(context, Conversation.empty()),
                 child: Text(
@@ -81,10 +82,9 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
                 ),
               ),
             ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           if (_conversations.isEmpty)
             EmptyState(
-              icon: Icons.chat_bubble_outline,
               title: 'Start your first conversation.',
               primaryCtaLabel: 'Say hi',
               onPrimaryCta: () => Navigator.pop(context, Conversation.empty()),
@@ -97,7 +97,7 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
                 onOpen: _openConversation,
                 onDelete: _confirmDelete,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
             ],
           ],
         ],
@@ -174,7 +174,12 @@ class PastConversationScreen extends StatelessWidget {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+              padding: const EdgeInsets.fromLTRB(
+                pageGutter,
+                16,
+                pageGutter,
+                24,
+              ),
               children: conversation.messages
                   .map(
                     (message) => Padding(
@@ -231,7 +236,7 @@ class HistorySection extends StatelessWidget {
             onTap: () => onOpen(conversation),
             onLongPress: () => onDelete(conversation),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
         ],
       ],
     );
@@ -273,7 +278,7 @@ class ConversationCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     '"${conversation.lastMessagePreview}"',
                     style: AppTextStyles.body2.copyWith(
@@ -285,7 +290,7 @@ class ConversationCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Text(
               formatTime(conversation.updatedAt),
               style: timestampStyle(context),
@@ -305,19 +310,13 @@ class ConversationEmptyState extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: 80),
-        Icon(
-          Icons.chat_bubble_outline_rounded,
-          size: 56,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        const SizedBox(height: 22),
         Text(
           'No conversations yet.',
           style: AppTextStyles.heading2.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           "Start one whenever\nyou're ready.",
           textAlign: TextAlign.center,
@@ -343,7 +342,7 @@ class DeleteConversationDialog extends StatelessWidget {
       shape: const RoundedRectangleBorder(),
       child: SingleChildScrollView(
         child: WarmPanel(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -374,13 +373,13 @@ class DeleteConversationDialog extends StatelessWidget {
                     foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: const Text('Delete'),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               SecondaryButton(
                 label: 'Cancel',
                 onPressed: () => Navigator.pop(context),

@@ -1,3 +1,4 @@
+import '../../../../core/data/mood_recording_catalog.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_surface.dart';
 import 'package:go_router/go_router.dart';
@@ -87,10 +88,9 @@ class CozyCalendar extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                TextButton.icon(
+                TextButton(
                   onPressed: onStreak,
-                  icon: const Icon(Icons.local_fire_department_outlined),
-                  label: Text('$streak day streak'),
+                  child: Text('$streak day streak'),
                 ),
                 TextButton(
                   onPressed: () => context.push(
@@ -101,7 +101,7 @@ class CozyCalendar extends StatelessWidget {
                   child: Text(
                     weeklyCount == 0
                         ? 'No moods this week'
-                        : 'Avg intensity ${(weeklyIntensityTotal / weeklyCount).toStringAsFixed(1)}',
+                        : 'Avg intensity ${moodAverageToDisplay(weeklyIntensityTotal / weeklyCount).toStringAsFixed(1)} / 5',
                   ),
                 ),
               ],

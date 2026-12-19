@@ -508,7 +508,7 @@ void main() {
               expect(calm, findsOneWidget, reason: surface.key);
             }
             if (surface.key == 'journal') {
-              expect(find.text('Resentful | Intensity 7/10'), findsOneWidget);
+              expect(find.text('Resentful | Intensity 4/5'), findsOneWidget);
             }
             if (scale == 1) {
               await captureMoodReview(
@@ -1173,9 +1173,9 @@ void main() {
           final theme = dark ? AppTheme.dark : AppTheme.light;
           for (final label in [
             'Next of kin',
-            'Digital Wellbeing',
-            'Change Password',
-            'Connected Apps',
+            'Digital wellbeing',
+            'Change password',
+            'Connected apps',
             'Cozy Challenges',
             'Privacy requests',
           ]) {

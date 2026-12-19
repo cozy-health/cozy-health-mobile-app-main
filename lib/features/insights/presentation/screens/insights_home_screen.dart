@@ -1,3 +1,6 @@
+import '../../../../core/data/mood_recording_catalog.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import '../../../../core/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +16,9 @@ import '../widgets/insight_card.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/insights_feed.dart';
 import '../widgets/local_insights.dart';
+
+String _capital(String word) =>
+    word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
 
 class InsightsHomeScreen extends StatefulWidget {
   const InsightsHomeScreen({super.key});
@@ -81,7 +87,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
     _feed.load(weekly: true, trigger: true, sleepMood: true);
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 800),
     );
   }
 
@@ -145,7 +151,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
           'Insights',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body:
           !_feed.loading &&
@@ -154,7 +160,6 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                       LocalInsights.moods().length) <
                   3
           ? EmptyState(
-              icon: Icons.insights_outlined,
               title: 'Log a few moods to see patterns.',
               primaryCtaLabel: 'Log a mood',
               onPrimaryCta: () => context.push(AppRouter.moodFeeling),
@@ -162,7 +167,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
           : SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+                  horizontal: pageGutter,
                   vertical: 16,
                 ),
                 child: Column(
@@ -240,7 +245,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                           icon: '🌿',
                           title: _week == null
                               ? 'Your patterns will appear here.'
-                              : 'Most logged mood: ${_week!['top_mood']}',
+                              : 'Most logged mood: ${_capital('${_week!['top_mood']}')}',
                           subtitle:
                               'You logged ${_week?['entry_count'] ?? 0} entries this ${_monthly ? 'month' : 'week'}.',
                         ),
@@ -267,7 +272,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                               child: StatCard(
                                 value: _week == null
                                     ? '\u2014'
-                                    : '${(_week!['avg_intensity'] as num).toStringAsFixed(1)} / 10',
+                                    : '${moodAverageToDisplay(_week!['avg_intensity'] as num).toStringAsFixed(1)} / 5',
                                 label: 'Average intensity',
                                 backgroundColor: Theme.of(
                                   context,
@@ -394,12 +399,10 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     ListTile(
-                      leading: const Icon(Icons.edit_note),
                       title: const Text('Make space for your thoughts'),
                       onTap: () => context.push(AppRouter.journal),
                     ),
                     ListTile(
-                      leading: const Icon(Icons.self_improvement),
                       title: const Text('Try a breathing exercise'),
                       onTap: () => context.push(AppRouter.breathing),
                     ),
@@ -490,9 +493,10 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: progress.clamp(0, 1),
-                minHeight: 8,
+              SmoothProgress(
+                value: (progress.clamp(0, 1)).toDouble(),
+                builder: (shown) =>
+                    LinearProgressIndicator(value: shown, minHeight: 8),
               ),
               const SizedBox(height: 8),
               Text(frequency, style: Theme.of(context).textTheme.bodySmall),

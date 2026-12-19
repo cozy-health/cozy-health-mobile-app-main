@@ -1,3 +1,5 @@
+import '../../../../core/data/mood_recording_catalog.dart';
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/motion.dart';
@@ -49,11 +51,14 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
           'Triggers',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -176,7 +181,7 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
               ),
               SizedBox(height: 16),
               Text(
-                'Average intensity: ${avgMood.toStringAsFixed(1)} / 10',
+                'Average intensity: ${moodAverageToDisplay(avgMood).toStringAsFixed(1)} / 5',
                 style: AppTextStyles.body2.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
@@ -189,7 +194,7 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
                       ? AppColors.textMutedDark
                       : AppColors.textMutedLight,
                   fontStyle: FontStyle.italic,
-                  fontSize: 13,
+                  fontSize: 14,
                 ),
               ),
             ],

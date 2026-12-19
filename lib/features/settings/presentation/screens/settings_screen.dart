@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_profile_card.dart';
 import 'about_screen.dart' show InstalledBuildLabel;
 import '../../../../core/widgets/wellness_sheet.dart';
@@ -17,23 +18,18 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        title: Text(
-          'Settings',
-          style: AppTextStyles.heading2.copyWith(color: colorScheme.onSurface),
-        ),
+        title: const Text('Settings'),
         centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-            24,
+            pageGutter,
             0,
-            24,
+            pageGutter,
             AppScaffoldPadding.tabScrollBottom(context).bottom,
           ),
           child: Column(
@@ -43,7 +39,7 @@ class SettingsScreen extends StatelessWidget {
               const SettingsProfileCard(),
               const SizedBox(height: 24),
               _SettingsSection(
-                title: 'SAFETY & CRISIS',
+                title: 'Safety and crisis',
                 children: [
                   _SettingsRow(
                     icon: Icons.favorite_outline,
@@ -60,10 +56,10 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'PREFERENCES',
+                title: 'Preferences',
                 children: [
                   _SettingsRow(
                     icon: Icons.notifications_none,
@@ -92,20 +88,20 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.accessibilitySettings),
                   ),
                   _SettingsRow(
-                    icon: Icons.spa_outlined,
-                    label: 'Digital Wellbeing',
+                    icon: Icons.timer_outlined,
+                    label: 'Digital wellbeing',
                     onTap: () => context.push(AppRouter.digitalWellbeing),
                   ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'ACCOUNT',
+                title: 'Account',
                 children: [
                   _SettingsRow(
                     icon: Icons.key_outlined,
-                    label: 'Change Password',
+                    label: 'Change password',
                     onTap: () => context.push(AppRouter.changePassword),
                   ),
                   _SettingsRow(
@@ -120,26 +116,26 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _SettingsRow(
                     icon: Icons.devices,
-                    label: 'Active Sessions',
+                    label: 'Active sessions',
                     onTap: () => context.push(AppRouter.activeSessions),
                   ),
                   _SettingsRow(
                     icon: Icons.link,
-                    label: 'Connected Apps',
+                    label: 'Connected apps',
                     onTap: () => context.push(AppRouter.connectedApps),
                   ),
                   _SettingsRow(
                     icon: Icons.medical_services_outlined,
-                    label: 'My Provider',
+                    label: 'My provider',
                     subtitle: 'Manage your therapist connection',
                     onTap: () => context.push(AppRouter.provider),
                   ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'SUBSCRIPTION',
+                title: 'Plans and challenges',
                 children: [
                   _SettingsRow(
                     icon: Icons.task_alt,
@@ -152,16 +148,16 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.wellnessPackages),
                   ),
                   _SettingsRow(
-                    icon: Icons.settings_outlined,
+                    icon: Icons.credit_card,
                     label: 'Subscription',
                     onTap: () => context.push(AppRouter.cancelSubscription),
                   ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'DATA',
+                title: 'Your data',
                 children: [
                   _SettingsRow(
                     icon: Icons.download_outlined,
@@ -173,12 +169,22 @@ class SettingsScreen extends StatelessWidget {
                     label: 'Privacy requests',
                     onTap: () => context.push(AppRouter.privacyRequests),
                   ),
+                  if (LocalDbService.instance.activeUserId?.startsWith(
+                        'guest_',
+                      ) ==
+                      false)
+                    _SettingsRow(
+                      icon: Icons.delete_outline,
+                      label: 'Delete account',
+                      emphasisColor: Theme.of(context).colorScheme.error,
+                      onTap: () => context.push(AppRouter.accountDeletion),
+                    ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'HELP & SUPPORT',
+                title: 'Help and support',
                 children: [
                   _SettingsRow(
                     icon: Icons.help_outline,
@@ -187,7 +193,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _SettingsRow(
                     icon: Icons.bug_report_outlined,
-                    label: 'Report a Problem',
+                    label: 'Report a problem',
                     onTap: () => context.push(AppRouter.reportProblem),
                   ),
                   _SettingsRow(
@@ -197,15 +203,15 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _SettingsRow(
                     icon: Icons.card_giftcard,
-                    label: 'Invite a Friend',
+                    label: 'Invite a friend',
                     onTap: () => context.push(AppRouter.referral),
                   ),
                 ],
               ),
-              SizedBox(height: 32),
+              const SizedBox(height: 24),
 
               _SettingsSection(
-                title: 'ABOUT',
+                title: 'About',
                 children: [
                   _SettingsRow(
                     icon: Icons.info_outline,
@@ -219,7 +225,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 48),
+              const SizedBox(height: 24),
 
               WellnessAction(
                 key: const ValueKey('settings-logout'),
@@ -245,7 +251,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const InstalledBuildLabel(),
-              SizedBox(height: 48),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -273,10 +279,9 @@ class _SettingsSection extends StatelessWidget {
           child: Text(
             title,
             style: AppTextStyles.body2.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: Theme.of(context).textTheme.bodyMedium?.color,
-              letterSpacing: 0.5,
             ),
           ),
         ),

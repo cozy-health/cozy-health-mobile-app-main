@@ -1,3 +1,4 @@
+import '../../../../core/data/mood_recording_catalog.dart';
 import 'package:flutter/material.dart';
 
 /// Explicit, consent-filtered record presentation. Timestamps and internal IDs
@@ -72,7 +73,12 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
               ? 'A moment to check in'
               : 'Feeling ${mood.toLowerCase()}';
           if (data['intensity'] != null) {
-            highlights.add('Intensity ${data['intensity']}');
+            final stored = num.tryParse('${data['intensity']}');
+            if (stored != null) {
+              highlights.add(
+                'Intensity ${moodIntensityToDisplay(stored.round())}/5',
+              );
+            }
           }
           body = data['note']?.toString();
         case 'journals':
@@ -113,7 +119,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
         content.length > 180 || '\n'.allMatches(content).length > 3;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surface,
@@ -138,7 +144,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
@@ -147,7 +153,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 widget.preview ? 'Preview' : 'Shared',
                 style: text.labelSmall?.copyWith(
@@ -156,7 +162,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             title,
             style: text.titleLarge?.copyWith(
@@ -165,7 +171,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
             ),
           ),
           if (highlights.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -173,8 +179,8 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
                   .map(
                     (value) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
+                        horizontal: 12,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: colors.surfaceContainerHighest,
@@ -210,7 +216,7 @@ class _SharedRecordCardState extends State<SharedRecordCard> {
                 child: Text(_expanded ? 'Show less' : 'Read more'),
               ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Divider(height: 1, color: colors.outlineVariant),
           const SizedBox(height: 12),
           Row(

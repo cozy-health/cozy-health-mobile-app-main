@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -88,147 +89,148 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                   return const ScreenSkeleton();
                 }
                 final p = snapshot.data;
-                return ListView(
-                  padding: EdgeInsets.all(w.page),
-                  children: [
-                    WellnessPanel(
-                      tinted: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ProfileAvatar(profile: p, size: 80),
-                          SizedBox(height: w.gap),
-                          Text(
-                            p?.name ?? 'Your profile',
-                            style: t.textTheme.headlineSmall,
-                          ),
-                          if (p != null &&
-                              p.showUsername &&
-                              (p.username?.trim().isNotEmpty ?? false)) ...[
-                            SizedBox(height: w.tight),
+                return FadeIn(
+                  child: ListView(
+                    padding: EdgeInsets.all(w.page),
+                    children: [
+                      WellnessPanel(
+                        tinted: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ProfileAvatar(profile: p, size: 80),
+                            SizedBox(height: w.gap),
                             Text(
-                              '@${p.username}',
-                              style: t.textTheme.bodyMedium?.copyWith(
-                                color: t.colorScheme.onSurfaceVariant,
-                              ),
+                              p?.name ?? 'Your profile',
+                              style: t.textTheme.headlineSmall,
                             ),
-                          ],
-                          if (p?.bio?.trim().isNotEmpty ?? false) ...[
-                            SizedBox(height: w.contentGap),
-                            Text(p!.bio!),
-                          ],
-                          SizedBox(height: w.gap),
-                          WellnessAction(
-                            label: 'Edit profile',
-                            icon: Icons.edit_outlined,
-                            filled: true,
-                            onPressed: () =>
-                                context.push(AppRouter.editProfile),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: w.sectionSpacing),
-                    Text('Your space', style: t.textTheme.titleLarge),
-                    SizedBox(height: w.small),
-                    const Text(
-                      'Your check-ins, streak and achievements here are private.',
-                    ),
-                    SizedBox(height: w.contentGap),
-                    if (p?.showStats ?? true)
-                      StreamBuilder<List<MoodEntry>>(
-                        stream: _moods,
-                        builder: (context, moods) {
-                          if (moods.hasError) {
-                            return const WellnessPanel(
-                              child: Text(
-                                'Check-in progress could not be loaded.',
-                              ),
-                            );
-                          }
-                          if (!moods.hasData) {
-                            return const LinearProgressIndicator();
-                          }
-                          final progress = WellnessProgress(
-                            moods: moods.data!,
-                            journals: const [],
-                            now: DateTime.now(),
-                            calendarTime: LocalDbService().accountTime,
-                          );
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              WellnessPanel(
-                                child: Text(
-                                  '${progress.entryCount} saved check-ins',
-                                  style: t.textTheme.titleMedium,
+                            if (p != null &&
+                                p.showUsername &&
+                                (p.username?.trim().isNotEmpty ?? false)) ...[
+                              SizedBox(height: w.tight),
+                              Text(
+                                '@${p.username}',
+                                style: t.textTheme.bodyMedium?.copyWith(
+                                  color: t.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              SizedBox(height: w.contentGap),
-                              StreakProgressPanel(
-                                progress: progress,
-                                streak: _streak?.progress,
-                              ),
-                              SizedBox(height: w.sectionSpacing),
                             ],
-                          );
-                        },
-                      ),
-                    _link(
-                      context,
-                      Icons.history_rounded,
-                      'Recent entries',
-                      'Return to your mood log',
-                      () => context.push(AppRouter.moodHistory),
-                    ),
-                    _link(
-                      context,
-                      Icons.emoji_events_outlined,
-                      'Achievements',
-                      'See your earned milestones',
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AchievementsScreen(),
+                            if (p?.bio?.trim().isNotEmpty ?? false) ...[
+                              SizedBox(height: w.contentGap),
+                              Text(p!.bio!),
+                            ],
+                            SizedBox(height: w.gap),
+                            WellnessAction(
+                              label: 'Edit profile',
+                              filled: true,
+                              onPressed: () =>
+                                  context.push(AppRouter.editProfile),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    _link(
-                      context,
-                      Icons.bookmark_border_rounded,
-                      'Saved articles',
-                      'Keep helpful reads close',
-                      () => context.push(AppRouter.savedArticles),
-                    ),
-                    if (p != null &&
-                        _owner != null &&
-                        !_owner.startsWith('guest_')) ...[
-                      SizedBox(height: w.gap),
-                      Text(
-                        'Your community identity',
-                        style: t.textTheme.titleLarge,
-                      ),
+                      SizedBox(height: w.sectionSpacing),
+                      Text('Your space', style: t.textTheme.titleLarge),
                       SizedBox(height: w.small),
                       const Text(
-                        'Your public profile shows public posts. It does not share your check-ins or journal.',
+                        'Your check-ins, streak and achievements here are private.',
                       ),
                       SizedBox(height: w.contentGap),
-                      _link(
-                        context,
-                        Icons.person_outline_rounded,
-                        'Preview public profile',
-                        'See what other members can view',
-                        () => context.push(
-                          AppRouter.userProfile,
-                          extra: {
-                            'authorId': _owner,
-                            'username': p.showUsername && p.username != null
-                                ? p.username
-                                : p.name,
+                      if (p?.showStats ?? true)
+                        StreamBuilder<List<MoodEntry>>(
+                          stream: _moods,
+                          builder: (context, moods) {
+                            if (moods.hasError) {
+                              return const WellnessPanel(
+                                child: Text(
+                                  'Check-in progress could not be loaded.',
+                                ),
+                              );
+                            }
+                            if (!moods.hasData) {
+                              return const LinearProgressIndicator();
+                            }
+                            final progress = WellnessProgress(
+                              moods: moods.data!,
+                              journals: const [],
+                              now: DateTime.now(),
+                              calendarTime: LocalDbService().accountTime,
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                WellnessPanel(
+                                  child: Text(
+                                    '${progress.entryCount} saved check-ins',
+                                    style: t.textTheme.titleMedium,
+                                  ),
+                                ),
+                                SizedBox(height: w.contentGap),
+                                StreakProgressPanel(
+                                  progress: progress,
+                                  streak: _streak?.progress,
+                                ),
+                                SizedBox(height: w.sectionSpacing),
+                              ],
+                            );
                           },
                         ),
+                      _link(
+                        context,
+                        Icons.history_rounded,
+                        'Recent entries',
+                        'Return to your mood log',
+                        () => context.push(AppRouter.moodHistory),
                       ),
+                      _link(
+                        context,
+                        Icons.emoji_events_outlined,
+                        'Achievements',
+                        'See your earned milestones',
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AchievementsScreen(),
+                          ),
+                        ),
+                      ),
+                      _link(
+                        context,
+                        Icons.bookmark_border_rounded,
+                        'Saved articles',
+                        'Keep helpful reads close',
+                        () => context.push(AppRouter.savedArticles),
+                      ),
+                      if (p != null &&
+                          _owner != null &&
+                          !_owner.startsWith('guest_')) ...[
+                        SizedBox(height: w.gap),
+                        Text(
+                          'Your community identity',
+                          style: t.textTheme.titleLarge,
+                        ),
+                        SizedBox(height: w.small),
+                        const Text(
+                          'Your public profile shows public posts. It does not share your check-ins or journal.',
+                        ),
+                        SizedBox(height: w.contentGap),
+                        _link(
+                          context,
+                          Icons.person_outline_rounded,
+                          'Preview public profile',
+                          'See what other members can view',
+                          () => context.push(
+                            AppRouter.userProfile,
+                            extra: {
+                              'authorId': _owner,
+                              'username': p.showUsername && p.username != null
+                                  ? p.username
+                                  : p.name,
+                            },
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 );
               },
             );

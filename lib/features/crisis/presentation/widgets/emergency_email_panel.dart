@@ -109,6 +109,7 @@ class _EmergencyEmailPanelState extends State<EmergencyEmailPanel> {
           'I authorize a confirmation request to this person. They must agree before alerts can be sent.',
         ),
       ),
+      const SizedBox(height: 12),
       AppButton(
         key: const ValueKey('emergency-email-confirmation'),
         text: 'Request contact confirmation',

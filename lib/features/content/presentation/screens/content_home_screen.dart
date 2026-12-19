@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import '../../data/content_repository.dart';
 import '../../../../core/data/demo_mode.dart';
@@ -80,7 +81,10 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -146,10 +150,7 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                 animation: featuredAnim,
                 offset: const Offset(0, 16),
                 child: featured.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.article_outlined,
-                        title: 'New articles coming soon.',
-                      )
+                    ? const EmptyState(title: 'New articles coming soon.')
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: featured
@@ -192,7 +193,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                   runSpacing: 12,
                   children: [
                     CategoryCard(
-                      icon: '💛',
                       title: 'Anxiety',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -200,7 +200,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '🌙',
                       title: 'Sleep',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -208,7 +207,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '👥',
                       title: 'Relationships',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -219,7 +217,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '🌿',
                       title: 'Self-compassion',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -230,7 +227,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '💼',
                       title: 'Work & Life',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -238,7 +234,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '🕊',
                       title: 'Grief & Loss',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -246,7 +241,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                       ),
                     ),
                     CategoryCard(
-                      icon: '🧘',
                       title: 'Mindfulness',
                       onTap: () => context.push(
                         AppRouter.categoryDetail,
@@ -288,8 +282,6 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Icon(Icons.bookmark_outline),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Your saved articles',

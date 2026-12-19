@@ -149,14 +149,12 @@ class _PlanFeatureGateState extends State<PlanFeatureGate>
                   key: const ValueKey('plan-gate-retry'),
                   label: 'Retry',
                   onPressed: _refresh,
-                  icon: Icons.refresh,
                 ),
                 SizedBox(height: tokens.small),
                 WellnessAction(
                   key: const ValueKey('plan-gate-plans'),
                   label: 'View plans',
                   onPressed: () => context.push('/subscription'),
-                  icon: Icons.workspace_premium_outlined,
                 ),
                 SizedBox(height: tokens.small),
                 const Text(

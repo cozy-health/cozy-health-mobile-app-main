@@ -29,12 +29,6 @@ class ClinicalDisclaimerSheet extends StatelessWidget {
     return WellnessSheet(
       title: 'Before we start',
       children: [
-        Icon(
-          Icons.info_outline,
-          size: w.streakIcon,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        SizedBox(height: w.gap),
         Text(disclaimer),
         SizedBox(height: w.section),
         WellnessAction(

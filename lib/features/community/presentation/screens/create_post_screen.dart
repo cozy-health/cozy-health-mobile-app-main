@@ -1,3 +1,4 @@
+import '../../../crisis/presentation/widgets/crisis_check.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/wellness_panel.dart';
@@ -174,6 +175,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ),
         );
       }
+      if (mounted) {
+        await offerCrisisSupport(context, 'community', _textController.text);
+      }
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
@@ -183,6 +187,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             'Could not publish. Community or its approved guidelines may be unavailable. Your draft is still here.',
           ),
         );
+        // Support matters even when the post could not be sent.
+        await offerCrisisSupport(context, 'community', _textController.text);
       }
     } finally {
       if (mounted) setState(() => _isPublishing = false);
@@ -228,7 +234,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 disabledBackgroundColor: context.communityBorder,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 elevation: 0,
               ),
@@ -327,7 +333,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       : 'Posting anonymously',
                                   style: context.communityBody2.copyWith(
                                     color: context.communityMuted,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                   ),
                                 ),
                               ),
@@ -460,7 +466,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             child: Text(
                               'Community guidelines\nBe kind. Be honest. Be safe.',
                               style: context.communityBody2.copyWith(
-                                color: AppColors.warning,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
@@ -540,14 +546,7 @@ class _PostCategoryScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.favorite_outline,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(topic, textAlign: TextAlign.center),
-                  ],
+                  children: [Text(topic, textAlign: TextAlign.center)],
                 ),
               ),
             ),

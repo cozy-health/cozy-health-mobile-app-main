@@ -5,15 +5,9 @@ import '../../../../core/widgets/app_pressable.dart';
 
 class CategoryCard extends StatelessWidget {
   final String title;
-  final String icon;
   final VoidCallback onTap;
 
-  const CategoryCard({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.onTap,
-  });
+  const CategoryCard({super.key, required this.title, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +25,6 @@ class CategoryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(icon, style: const TextStyle(fontSize: 28)),
-            const SizedBox(height: 12),
             Text(
               title,
               style: AppTextStyles.body1.copyWith(

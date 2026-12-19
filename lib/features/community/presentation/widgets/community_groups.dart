@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/plan_access_prompt.dart';
@@ -164,10 +165,15 @@ class _CommunityGroupsState extends State<CommunityGroups> {
             ),
           for (final group in groups)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 12),
               child: CommunityGroupCard(
                 group: group,
-                onJoin: _busy.contains(group.id) || (!group.joined && CommunityModerationState.instance.restricted) ? null : () => _toggle(group),
+                onJoin:
+                    _busy.contains(group.id) ||
+                        (!group.joined &&
+                            CommunityModerationState.instance.restricted)
+                    ? null
+                    : () => _toggle(group),
               ),
             ),
           const SizedBox(height: 12),
@@ -203,12 +209,6 @@ class CommunityGroupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.groups_outlined,
-            color: wellnessAccentInk(context),
-            size: 32,
-          ),
-          SizedBox(height: w.contentGap),
           Text(group.name, style: t.textTheme.titleLarge),
           SizedBox(height: w.tight),
           Text('${group.members} members', style: t.textTheme.bodySmall),
@@ -221,7 +221,6 @@ class CommunityGroupCard extends StatelessWidget {
                 : group.joined
                 ? 'Joined · Leave group'
                 : 'Join group',
-            icon: group.joined ? Icons.check_rounded : Icons.add_rounded,
             filled: !group.joined,
             onPressed: onJoin,
           ),
@@ -278,7 +277,7 @@ class _CreateCommunityGroupScreenState
             child: Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(pageGutter),
                 children: [
                   TextFormField(
                     controller: _name,

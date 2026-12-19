@@ -48,17 +48,16 @@ class CrisisDetector {
     'numb',
   ];
 
-  static const List<String> _negativeContexts = [
-    'not suicidal',
-    'never suicidal',
-    'was suicidal',
-    'used to be',
-    'reading about',
-    'researching',
-    'studying',
-    'helping a friend',
-    'someone i know',
-  ];
+  /// Only the phrase that is itself negated, past or academic is ignored. The
+  /// rest of the message is still checked, so "not suicidal, but I want to die"
+  /// is not missed.
+  static final RegExp _notAboutNow = RegExp(
+    r'\b(?:not|never|was|used to be) suicidal\b'
+    r'|\b(?:reading about|researching|studying) (?:the )?'
+    r'(?:suicide|self[- ]harm|overdoses?)\b'
+    r'|\b(?:helping a friend|someone i know)(?: who)?'
+    r'(?: is| was| has been)? suicidal\b',
+  );
 
   const CrisisDetector();
 
@@ -68,10 +67,11 @@ class CrisisDetector {
   CrisisSignal analyze(String text) {
     final normalized = text
         .toLowerCase()
+        // Phone keyboards type a curly apostrophe.
+        .replaceAll('\u2019', "'")
         .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_notAboutNow, ' ')
         .trim();
-    if (normalized.length < 10) return CrisisSignal.none;
-    if (_negativeContexts.any(normalized.contains)) return CrisisSignal.none;
     if (_tier1.any(normalized.contains)) return CrisisSignal.hard;
 
     final matches = _tier2.where(normalized.contains).length;

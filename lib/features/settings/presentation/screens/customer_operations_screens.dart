@@ -1,3 +1,6 @@
+import '../../../../core/routing/app_router.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import 'report_problem_screen.dart';
 import '../widgets/settings_reference_scaffold.dart';
@@ -80,110 +83,113 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
   Widget build(BuildContext context) => SecurityBlur(
     child: SettingsReferenceScaffold(
       appBar: AppBar(title: const Text('My support conversations')),
-      body: ListView(
-        padding: EdgeInsets.all(context.cozyColors.wellness.page),
-        children: [
-          const WellnessPanel(
-            tinted: true,
-            child: Text(
-              'Support messages are not read in real time. If you feel unsafe, reach someone you trust.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_error != null)
-            WellnessPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(liveRegion: true, child: Text(_error!)),
-                  const SizedBox(height: 8),
-                  AppButton(
-                    text: 'Refresh conversations',
-                    role: AppButtonRole.secondary,
-                    onPressed: _refresh,
-                  ),
-                ],
+      body: FadeIn(
+        loading: _items == null && _error == null,
+        child: ListView(
+          padding: EdgeInsets.all(context.cozyColors.wellness.page),
+          children: [
+            const WellnessPanel(
+              tinted: true,
+              child: Text(
+                'Support messages are not read in real time. If you feel unsafe, reach someone you trust.',
               ),
             ),
-          if (_items == null && _error == null) const ScreenSkeleton(),
-          if (_items case final page?) ...[
-            if (page.items.isEmpty)
+            const SizedBox(height: 12),
+            if (_error != null)
               WellnessPanel(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'No support conversations',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Semantics(liveRegion: true, child: Text(_error!)),
+                    const SizedBox(height: 8),
+                    AppButton(
+                      text: 'Refresh conversations',
+                      role: AppButtonRole.secondary,
+                      onPressed: _refresh,
                     ),
-                    const Text('Your support messages will appear here.'),
                   ],
                 ),
               ),
-            for (final item in page.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: WellnessPanel(
-                  child: ListTile(
-                    key: ValueKey('support-case-${item.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.subject),
-                    subtitle: Text(item.status),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SupportConversationScreen(
-                            id: item.id,
-                            repository: _repository,
+            if (_items == null && _error == null) const ScreenSkeleton(),
+            if (_items case final page?) ...[
+              if (page.items.isEmpty)
+                WellnessPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No support conversations',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const Text('Your support messages will appear here.'),
+                    ],
+                  ),
+                ),
+              for (final item in page.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: WellnessPanel(
+                    child: ListTile(
+                      key: ValueKey('support-case-${item.id}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.subject),
+                      subtitle: Text(item.status),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SupportConversationScreen(
+                              id: item.id,
+                              repository: _repository,
+                            ),
                           ),
-                        ),
-                      );
-                      if (mounted && _repository.current) _refresh();
-                    },
+                        );
+                        if (mounted && _repository.current) _refresh();
+                      },
+                    ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 12),
-            AppButton(
-              text: 'Contact support',
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ReportProblemScreen(),
-                  ),
-                );
-                if (mounted && _repository.current) _refresh();
-              },
-            ),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: _Action(
-                  'Previous page',
-                  _items != null && _page > 1
-                      ? () {
-                          _page--;
-                          _refresh();
-                        }
-                      : null,
-                ),
-              ),
-              Expanded(
-                child: _Action(
-                  'Next page',
-                  _items != null && _page < (_items?.lastPage ?? 1)
-                      ? () {
-                          _page++;
-                          _refresh();
-                        }
-                      : null,
-                ),
+              const SizedBox(height: 12),
+              AppButton(
+                text: 'Contact support',
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ReportProblemScreen(),
+                    ),
+                  );
+                  if (mounted && _repository.current) _refresh();
+                },
               ),
             ],
-          ),
-        ],
+            Row(
+              children: [
+                Expanded(
+                  child: _Action(
+                    'Previous page',
+                    _items != null && _page > 1
+                        ? () {
+                            _page--;
+                            _refresh();
+                          }
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  child: _Action(
+                    'Next page',
+                    _items != null && _page < (_items?.lastPage ?? 1)
+                        ? () {
+                            _page++;
+                            _refresh();
+                          }
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -301,6 +307,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
             _OperationNotice(_error!, error: true),
             const SizedBox(height: 8),
           ],
+          const SizedBox(height: 12),
           AppButton(
             text: 'Refresh conversation',
             role: _needsThreadRefresh || _thread == null && _error != null
@@ -346,6 +353,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
               decoration: const InputDecoration(labelText: 'Your reply'),
               onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 12),
             AppButton(
               text: 'Send reply',
               onPressed:
@@ -567,7 +575,7 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
           Text(
             _exportOnly
                 ? 'Request an archive of your account data. You can check its status and download it here once it is ready.'
-                : 'Request an account-data export, a profile correction, or account deletion. These requests are reviewed. Your current password and verified email confirm your identity.',
+                : 'Request an account-data export or a profile correction. These requests are reviewed. Your current password and verified email confirm your identity.',
           ),
           if (_busy) const LinearProgressIndicator(),
           if (_error != null) _OperationNotice(_error!, error: true),
@@ -586,10 +594,6 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
                 DropdownMenuItem(
                   value: 'correction',
                   child: Text('Profile correction'),
-                ),
-                DropdownMenuItem(
-                  value: 'deletion',
-                  child: Text('Account deletion'),
                 ),
               ],
               onChanged: _busy
@@ -649,10 +653,7 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
             _busy ? null : () => setState(() => _confirmed = !_confirmed),
             key: const ValueKey('privacy-confirm'),
           ),
-          if (_kind == 'deletion')
-            const Text(
-              'Approval removes your account and starts private-file cleanup. This does not cancel a store subscription. Submitting the request does not immediately delete your account.',
-            ),
+          const SizedBox(height: 12),
           AppButton(
             text: _exportOnly
                 ? 'Request account archive'
@@ -666,6 +667,11 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
                 : null,
             key: const ValueKey('privacy-submit'),
           ),
+          if (!_exportOnly)
+            TextButton(
+              onPressed: () => context.push(AppRouter.accountDeletion),
+              child: const Text('Looking to delete your account?'),
+            ),
           const Divider(),
           Text('Your requests', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),

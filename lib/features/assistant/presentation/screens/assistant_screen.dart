@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/haptics.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'dart:async';
 import '../../../../core/data/demo_mode.dart';
@@ -186,9 +188,9 @@ class _AssistantScreenState extends State<_AssistantContent>
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
-        24,
+        pageGutter,
         48,
-        24,
+        pageGutter,
         AppScaffoldPadding.tabScrollBottom(context).bottom,
       ),
       children: [
@@ -308,7 +310,7 @@ class _AssistantScreenState extends State<_AssistantContent>
     final text = _controller.text.trim();
     if (text.isEmpty || _isTyping || _isStreaming) return;
 
-    HapticFeedback.lightImpact();
+    AppHaptics.light();
     _controller.clear();
     _showNudge = false;
     _nudgeTimer?.cancel();
@@ -464,7 +466,6 @@ class _AssistantScreenState extends State<_AssistantContent>
       builder: (context) => MenuSheet(
         children: [
           SheetTile(
-            icon: Icons.history_rounded,
             label: 'History',
             onTap: () {
               Navigator.pop(context);
@@ -472,7 +473,6 @@ class _AssistantScreenState extends State<_AssistantContent>
             },
           ),
           SheetTile(
-            icon: Icons.settings_outlined,
             label: 'Settings',
             onTap: () {
               Navigator.pop(context);
@@ -515,7 +515,6 @@ class _AssistantScreenState extends State<_AssistantContent>
       builder: (context) => MenuSheet(
         children: [
           SheetTile(
-            icon: Icons.copy_rounded,
             label: 'Copy',
             onTap: () {
               Clipboard.setData(ClipboardData(text: message.text));
@@ -529,7 +528,6 @@ class _AssistantScreenState extends State<_AssistantContent>
           if (message.role == ChatRole.assistant ||
               message.status == MessageStatus.failed)
             SheetTile(
-              icon: Icons.refresh_rounded,
               label: 'Retry',
               onTap: () {
                 Navigator.pop(context);
@@ -537,7 +535,6 @@ class _AssistantScreenState extends State<_AssistantContent>
               },
             ),
           SheetTile(
-            icon: Icons.delete_outline,
             label: 'Delete',
             danger: true,
             onTap: () {

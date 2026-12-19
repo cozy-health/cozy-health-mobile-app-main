@@ -7,7 +7,6 @@ import '../../../../core/services/personalization_service.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_snackbar.dart';
 import '../../../onboarding/presentation/screens/steps/focus_areas_step.dart';
 import '../../../onboarding/presentation/screens/steps/challenges_step.dart';
 
@@ -25,6 +24,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
   late final _owner = _local.activeUserId;
   final _generation = TokenStorage.generation;
   bool _saving = false;
+  bool _saveFailed = false;
 
   bool get _current =>
       mounted &&
@@ -40,7 +40,10 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
 
   Future<void> _finish({required bool skip}) async {
     if (_saving || !_current) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saveFailed = false;
+    });
     try {
       final existing = await _local.getUserPreferences();
       if (!mounted || !_current) return;
@@ -73,11 +76,10 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       context.go(AppRouter.home);
     } catch (_) {
       if (!mounted || !_current) return;
-      setState(() => _saving = false);
-      AppSnackbar.show(
-        context,
-        AppSnackbar.error("We couldn't save your choices. Please try again."),
-      );
+      setState(() {
+        _saving = false;
+        _saveFailed = true;
+      });
     }
   }
 
@@ -89,6 +91,18 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_saveFailed) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              "We couldn't save your choices. Please try again.",
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          SizedBox(height: w.small),
+        ],
+        const SizedBox(height: 12),
         AppButton(
           key: const ValueKey('preferences-continue'),
           text: 'Continue',
@@ -98,17 +112,21 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
         SizedBox(height: w.tight),
         AppButton(
           key: const ValueKey('preferences-skip'),
-          text: 'Skip preferences',
+          text: _focus.isEmpty && _challenges.isEmpty
+              ? 'Skip preferences'
+              : 'Skip without saving',
           role: AppButtonRole.tertiary,
           onPressed: _saving ? null : () => _finish(skip: true),
         ),
       ],
     );
     final content = [
+      Text('Step 1 of 2', style: theme.textTheme.labelLarge),
+      SizedBox(height: w.tight),
       Text('Make Cozy yours', style: theme.textTheme.headlineMedium),
       SizedBox(height: w.small),
       Text(
-        'Choose what feels relevant. We will use your choices to suggest a starting point on Home.',
+        'Pick focus areas and current challenges to guide your Home suggestions. Both are optional.',
         style: theme.textTheme.bodyMedium,
       ),
       SizedBox(height: w.section),
@@ -134,7 +152,10 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
             constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
             child: LayoutBuilder(
               builder: (context, box) {
-                final scrollActions = box.maxHeight < w.touch * 8;
+                final scrollActions =
+                    box.maxHeight < w.touch * 8 ||
+                    MediaQuery.textScalerOf(context).scale(w.label) >
+                        w.label + w.small;
                 final list = SingleChildScrollView(
                   padding: EdgeInsets.all(w.page),
                   child: Column(

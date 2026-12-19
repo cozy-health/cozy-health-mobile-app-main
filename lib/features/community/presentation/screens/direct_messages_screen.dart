@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
@@ -62,15 +63,10 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(
-                Icons.block,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
               title: Text('Block user'),
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: Icon(Icons.flag_outlined, color: AppColors.danger),
               title: Text(
                 'Report conversation',
                 style: context.communityBody1.copyWith(color: AppColors.danger),
@@ -111,7 +107,7 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text('@$username', style: context.communityHeading3),
-        centerTitle: true,
+        centerTitle: false,
         actions: [
           IconButton(
             icon: Icon(
@@ -127,7 +123,7 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
           children: [
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(pageGutter),
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
                   final message = _messages[index];

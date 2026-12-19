@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../gen/assets.gen.dart';
@@ -68,7 +69,7 @@ class AboutScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -32,7 +32,7 @@ class QuizProgressIndicator extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         TweenAnimationBuilder<double>(
-          duration: motionDuration(context, const Duration(milliseconds: 300)),
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
           curve: Curves.easeOut,
           tween: Tween<double>(begin: 0, end: progress),
           builder: (context, value, _) => LayoutBuilder(
@@ -40,7 +40,7 @@ class QuizProgressIndicator extends StatelessWidget {
               height: 6,
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(4),
               ),
               alignment: Alignment.centerLeft,
               child: Container(
@@ -48,7 +48,7 @@ class QuizProgressIndicator extends StatelessWidget {
                 height: 6,
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),

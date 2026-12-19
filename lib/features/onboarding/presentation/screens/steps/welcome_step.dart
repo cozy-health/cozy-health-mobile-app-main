@@ -8,12 +8,6 @@ class WelcomeStep extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 24),
-      Icon(
-        Icons.spa_outlined,
-        size: 120,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-      const SizedBox(height: 32),
       const StepHeading(
         title: "Let's get to know you.",
         subtitle:

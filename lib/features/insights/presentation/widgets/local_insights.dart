@@ -1,3 +1,4 @@
+import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/data/demo_mode.dart';
 import '../../../../core/models/mood_entry.dart';
 import '../../../../core/models/journal_entry.dart';
@@ -65,7 +66,9 @@ class LocalInsights {
     DateTime? period,
   }) {
     final entries = moods(days: days, month: month, period: period);
-    return entries.isEmpty ? '—' : average(entries).toStringAsFixed(1);
+    return entries.isEmpty
+        ? '—'
+        : moodAverageToDisplay(average(entries)).toStringAsFixed(1);
   }
 
   static double? averageSleep({bool month = false, DateTime? period}) {
@@ -142,7 +145,7 @@ class LocalInsights {
     final withAvg = withJournal.reduce((a, b) => a + b) / withJournal.length;
     final withoutAvg =
         withoutJournal.reduce((a, b) => a + b) / withoutJournal.length;
-    return 'Average intensity was ${withAvg.toStringAsFixed(1)} / 10 on days you journaled and ${withoutAvg.toStringAsFixed(1)} / 10 on other logged days.';
+    return 'Average intensity was ${moodAverageToDisplay(withAvg).toStringAsFixed(1)} / 5 on days you journaled and ${moodAverageToDisplay(withoutAvg).toStringAsFixed(1)} / 5 on other logged days.';
   }
 
   static String topTriggers({DateTime? period}) {

@@ -1,5 +1,6 @@
 import 'protected_signin.dart';
-import 'package:cozy_health/core/widgets/app_snackbar.dart';
+import 'auth_ui.dart';
+import '../../../../core/theme/cozy_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/api/api_exceptions.dart';
@@ -32,12 +33,16 @@ class GoogleAuthButton extends StatefulWidget {
 
 class _GoogleAuthButtonState extends State<GoogleAuthButton> {
   bool _loading = false;
+  String? _error;
   late final _google = widget.googleAuthService ?? GoogleAuthService();
   late final _auth = widget.authService ?? AuthService();
 
   Future<void> _signIn() async {
     if (_loading || !widget.enabled) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     widget.onLoadingChanged?.call(true);
     try {
       final outcome = await _google.signIn();
@@ -87,14 +92,24 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
     }
   }
 
-  void _showError(String message) {
-    AppSnackbar.show(context, AppSnackbar.fromLegacy(content: Text(message)));
-  }
+  void _showError(String message) => setState(() => _error = message);
 
   @override
-  Widget build(BuildContext context) => GoogleSignInButton(
-    iconOnly: widget.iconOnly,
-    isLoading: _loading,
-    onPressed: widget.enabled && !_loading ? _signIn : null,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      GoogleSignInButton(
+        iconOnly: widget.iconOnly,
+        isLoading: _loading,
+        onPressed: widget.enabled && !_loading ? _signIn : null,
+      ),
+      if (_error case final message?) ...[
+        SizedBox(height: context.cozyColors.wellness.small),
+        Semantics(
+          liveRegion: true,
+          child: InlineMessage(type: AuthMessageType.error, text: message),
+        ),
+      ],
+    ],
   );
 }

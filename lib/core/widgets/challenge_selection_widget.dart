@@ -38,7 +38,7 @@ class ChallengeSelectionWidget extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 12,
                   ),
                   decoration: BoxDecoration(
                     color: Color.alphaBlend(

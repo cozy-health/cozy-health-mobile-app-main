@@ -6,6 +6,17 @@ import 'app_text_styles.dart';
 import 'cozy_colors.dart';
 import 'wellness_tokens.dart';
 
+/// The one corner shape for buttons; matches AppButton and WellnessAction.
+const buttonShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(16)),
+);
+
+Widget _backIcon(BuildContext context) => const Icon(Icons.arrow_back);
+
+/// One back arrow on every platform. Constant, so rebuilding the theme does
+/// not count as a change and start a theme animation.
+const _backArrow = ActionIconThemeData(backButtonIconBuilder: _backIcon);
+
 class AppTheme {
   static const PageTransitionsTheme _nativePageTransitions =
       PageTransitionsTheme(
@@ -122,6 +133,11 @@ class AppTheme {
     );
   }
 
+  static ButtonStyle _oneShape(ButtonStyle? style) =>
+      (style ?? const ButtonStyle()).copyWith(
+        shape: const WidgetStatePropertyAll(buttonShape),
+      );
+
   static ThemeData _surfaces(ThemeData base, {bool contrast = false}) {
     final scheme = base.colorScheme;
     final side = BorderSide(color: scheme.outline, width: contrast ? 2 : 1);
@@ -135,6 +151,11 @@ class AppTheme {
               ? AppColors.dialogDark
               : AppColors.dialogLight);
     return base.copyWith(
+      appBarTheme: base.appBarTheme.copyWith(
+        titleTextStyle: AppTextStyles.heading2.copyWith(
+          color: scheme.onSurface,
+        ),
+      ),
       cardTheme: base.cardTheme.copyWith(
         color: scheme.surface,
         shape: rounded(12),
@@ -160,6 +181,20 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: rounded(12),
       ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: _oneShape(base.elevatedButtonTheme.style),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: _oneShape(base.filledButtonTheme.style),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _oneShape(base.outlinedButtonTheme.style),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: _oneShape(base.textButtonTheme.style),
+      ),
+      // One back arrow on every platform.
+      actionIconTheme: _backArrow,
       menuTheme: MenuThemeData(
         style: (base.menuTheme.style ?? const MenuStyle()).copyWith(
           backgroundColor: WidgetStatePropertyAll(overlay),
@@ -295,21 +330,30 @@ class AppTheme {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style:
-              base.elevatedButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+              (base.elevatedButtonTheme.style?.merge(buttonStyle) ??
+                      buttonStyle)
+                  .copyWith(shape: const WidgetStatePropertyAll(buttonShape)),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style:
-              base.filledButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+              (base.filledButtonTheme.style?.merge(buttonStyle) ?? buttonStyle)
+                  .copyWith(shape: const WidgetStatePropertyAll(buttonShape)),
         ),
         textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(foregroundColor: primary),
+          style: TextButton.styleFrom(
+            foregroundColor: primary,
+            shape: buttonShape,
+          ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: primary,
             side: BorderSide(color: primary, width: 2),
+            shape: buttonShape,
           ),
         ),
+        // One back arrow on every platform.
+        actionIconTheme: _backArrow,
         chipTheme: base.chipTheme.copyWith(
           backgroundColor: surface,
           selectedColor: surface,

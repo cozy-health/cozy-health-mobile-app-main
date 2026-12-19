@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
@@ -113,59 +114,61 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Your devices')),
-    body: _loading
-        ? const ScreenSkeleton()
-        : _error != null
-        ? Center(
-            child: TextButton(onPressed: _load, child: Text(_error!)),
-          )
-        : RefreshIndicator.adaptive(
-            onRefresh: _load,
-            child: ListView(
-              children: [
-                for (final row in _sessions)
-                  Dismissible(
-                    key: ValueKey(row['id']),
-                    direction: _busy || row['signed_in'] == false
-                        ? DismissDirection.none
-                        : DismissDirection.endToStart,
-                    confirmDismiss: (_) => _revoke(row),
-                    background: const ColoredBox(
-                      color: AppColors.danger,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Icon(Icons.logout),
+    body: FadeIn(
+      loading: _loading,
+      child: _loading
+          ? const ScreenSkeleton()
+          : _error != null
+          ? Center(
+              child: TextButton(onPressed: _load, child: Text(_error!)),
+            )
+          : RefreshIndicator.adaptive(
+              onRefresh: _load,
+              child: ListView(
+                children: [
+                  for (final row in _sessions)
+                    Dismissible(
+                      key: ValueKey(row['id']),
+                      direction: _busy || row['signed_in'] == false
+                          ? DismissDirection.none
+                          : DismissDirection.endToStart,
+                      confirmDismiss: (_) => _revoke(row),
+                      background: const ColoredBox(
+                        color: AppColors.danger,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Icon(Icons.logout),
+                        ),
+                      ),
+                      child: ListTile(
+                        title: Text(row['device']?.toString() ?? 'Device'),
+                        subtitle: Text(
+                          '${row['signed_in'] == false ? 'Signed out' : 'Signed in'} · Last used: ${row['last_used'] ?? 'Unknown'}',
+                        ),
+                        trailing: row['is_current'] == true
+                            ? const Text('This device')
+                            : row['signed_in'] == false
+                            ? null
+                            : IconButton(
+                                tooltip: 'Sign out device',
+                                onPressed: _busy ? null : () => _revoke(row),
+                                icon: const Icon(Icons.logout),
+                              ),
                       ),
                     ),
-                    child: ListTile(
-                      title: Text(row['device']?.toString() ?? 'Device'),
-                      subtitle: Text(
-                        '${row['signed_in'] == false ? 'Signed out' : 'Signed in'} · Last used: ${row['last_used'] ?? 'Unknown'}',
-                      ),
-                      leading: const Icon(Icons.devices),
-                      trailing: row['is_current'] == true
-                          ? const Text('This device')
-                          : row['signed_in'] == false
-                          ? null
-                          : IconButton(
-                              tooltip: 'Sign out device',
-                              onPressed: _busy ? null : () => _revoke(row),
-                              icon: const Icon(Icons.logout),
-                            ),
+                  if (_sessions.isEmpty)
+                    const ListTile(title: Text('No active sessions.')),
+                  Padding(
+                    padding: EdgeInsets.all(context.cozyColors.wellness.page),
+                    child: WellnessAction(
+                      key: const ValueKey('logout-all-devices'),
+                      onPressed: _busy || _confirming ? null : _all,
+                      label: 'Log out all devices',
                     ),
                   ),
-                if (_sessions.isEmpty)
-                  const ListTile(title: Text('No active sessions.')),
-                Padding(
-                  padding: EdgeInsets.all(context.cozyColors.wellness.page),
-                  child: WellnessAction(
-                    key: const ValueKey('logout-all-devices'),
-                    onPressed: _busy || _confirming ? null : _all,
-                    label: 'Log out all devices',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+    ),
   );
 }

@@ -48,6 +48,7 @@ void main() {
         expect(find.byType(AuthTextField), findsNWidgets(4));
         final button = find.byType(AuthPrimaryButton);
         expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNull);
+        expect(find.textContaining('To continue, fill in'), findsOneWidget);
 
         Future<void> enter(String label, String value) async {
           final field = find.descendant(

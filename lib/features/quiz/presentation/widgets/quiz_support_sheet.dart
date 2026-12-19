@@ -46,6 +46,7 @@ class QuizSupportSheet extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           const AddTrustedContact(),
+          const SizedBox(height: 12),
           AppButton(
             text: 'Reach someone you trust',
             onPressed: () => NextOfKinPanel.reachSomeone(context),

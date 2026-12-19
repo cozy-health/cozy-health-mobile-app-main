@@ -34,7 +34,7 @@ class HomeQuizCard extends StatelessWidget {
             color: textColor,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           'Take a quick self-assessment to gain insights into your mental well-being.',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -49,12 +49,12 @@ class HomeQuizCard extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: theme.colorScheme.primary,
             side: BorderSide(color: theme.colorScheme.primary),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             minimumSize: const Size(0, 33),
             tapTargetSize: MaterialTapTargetSize.padded,
             visualDensity: VisualDensity.compact,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
           child: Row(

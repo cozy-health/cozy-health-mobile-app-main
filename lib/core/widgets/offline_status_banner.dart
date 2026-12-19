@@ -24,7 +24,7 @@ class _OfflineStatusBannerState extends State<OfflineStatusBanner> {
       return AnimatedSwitcher(
         duration: reduceMotion
             ? Duration.zero
-            : const Duration(milliseconds: 300),
+            : const Duration(milliseconds: 200),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeOutCubic,
         transitionBuilder: (child, animation) => SizeTransition(

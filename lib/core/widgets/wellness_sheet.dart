@@ -105,7 +105,7 @@ class _SessionDialogScopeState extends State<_SessionDialogScope> {
       _ended ? const SizedBox.shrink() : widget.builder(context);
 }
 
-/// The entire task scrolls so its actions stay reachable with large text/IME.
+/// The task uses one scroll view and keeps its header and footer visible when space allows.
 class WellnessSheet extends StatelessWidget {
   const WellnessSheet({
     super.key,
@@ -137,77 +137,101 @@ class WellnessSheet extends StatelessWidget {
                 ? box.maxHeight
                 : MediaQuery.sizeOf(context).height -
                       MediaQuery.viewInsetsOf(context).bottom;
-            return ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: math.max(0, available * .9),
-                maxWidth: 560,
+            final height = math.max(0.0, available * .9);
+            final titleStyle = Theme.of(context).textTheme.headlineSmall!;
+            final scaler = MediaQuery.textScalerOf(context);
+            final width = math.min(box.maxWidth, 560.0);
+            final titleMeasure =
+                TextPainter(
+                  text: TextSpan(text: title, style: titleStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: scaler,
+                )..layout(
+                  maxWidth: math.max(
+                    0.0,
+                    width - 2 * w.page - w.touch - w.small,
+                  ),
+                );
+            final headerHeight =
+                math.max(w.touch, titleMeasure.height + w.small) + 2 * w.small;
+            titleMeasure.dispose();
+            final largeText = scaler.scale(w.label) > w.label + w.small;
+            final scrollHeader = height - headerHeight < 2 * w.touch;
+            final scrollFooter =
+                scrollHeader || height < w.touch * (largeText ? 8 : 5);
+            final header = Padding(
+              padding: EdgeInsets.fromLTRB(w.page, w.small, w.page, w.small),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: w.small),
+                      child: Semantics(
+                        header: true,
+                        child: Text(title, style: titleStyle),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: w.small),
+                  Tooltip(
+                    message: 'Close',
+                    excludeFromSemantics: true,
+                    child: AppPressable(
+                      key: const ValueKey('wellness-sheet-close'),
+                      label: 'Close $title',
+                      onPressed: busy
+                          ? null
+                          : onClose ?? () => Navigator.pop(context),
+                      child: SizedBox.square(
+                        dimension: w.touch,
+                        child: Icon(closeIcon, color: c.onSurface),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            );
+            final foot = footer == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: w.page,
+                      vertical: w.small,
+                    ),
+                    child: footer!,
+                  );
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: height, maxWidth: 560),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (!scrollHeader) header,
                   Flexible(
-                    child: Stack(
-                      children: [
-                        SingleChildScrollView(
-                          controller: controller,
-                          padding: EdgeInsets.all(w.page),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ConstrainedBox(
-                                constraints: BoxConstraints(minHeight: w.touch),
-                                child: Padding(
-                                  padding: EdgeInsetsDirectional.only(
-                                    top: w.small,
-                                    end: w.touch + w.small,
-                                  ),
-                                  child: Text(
-                                    title,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: w.contentGap),
-                              ...children,
-                            ],
-                          ),
-                        ),
-                        PositionedDirectional(
-                          top: w.page,
-                          end: w.page,
-                          child: Tooltip(
-                            message: 'Close',
-                            excludeFromSemantics: true,
-                            child: AppPressable(
-                              key: const ValueKey('wellness-sheet-close'),
-                              label: 'Close $title',
-                              onPressed: busy
-                                  ? null
-                                  : onClose ?? () => Navigator.pop(context),
-                              child: Material(
-                                color: c.surface,
-                                shape: const CircleBorder(),
-                                child: SizedBox.square(
-                                  dimension: w.touch,
-                                  child: Icon(closeIcon, color: c.onSurface),
-                                ),
-                              ),
+                    child: SingleChildScrollView(
+                      controller: controller,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (scrollHeader) header,
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              w.page,
+                              0,
+                              w.page,
+                              w.page,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: children,
                             ),
                           ),
-                        ),
-                      ],
+                          if (scrollFooter) foot,
+                        ],
+                      ),
                     ),
                   ),
-                  if (footer != null)
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: w.page,
-                        vertical: w.small,
-                      ),
-                      child: footer!,
-                    ),
+                  if (!scrollFooter) foot,
                 ],
               ),
             );
@@ -222,18 +246,20 @@ class WellnessSheetOption extends StatelessWidget {
   const WellnessSheetOption({
     super.key,
     required this.label,
-    required this.icon,
+    this.icon,
     required this.onPressed,
     this.subtitle,
     this.selected,
     this.destructive = false,
+    this.outlined = true,
   });
   final String label;
   final String? subtitle;
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final bool? selected;
   final bool destructive;
+  final bool outlined;
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context),
@@ -257,15 +283,17 @@ class WellnessSheetOption extends StatelessWidget {
           padding: EdgeInsets.all(w.gap),
           decoration: BoxDecoration(
             color: selected == true ? w.accentPanel(c) : c.surface,
-            border: Border.all(
-              color: selected == true ? ink : c.outlineVariant,
-            ),
+            border: outlined
+                ? Border.all(color: selected == true ? ink : c.outlineVariant)
+                : null,
             borderRadius: BorderRadius.circular(w.tileRadius),
           ),
           child: Row(
             children: [
-              Icon(icon, color: ink),
-              SizedBox(width: w.contentGap),
+              if (icon != null) ...[
+                Icon(icon, color: ink),
+                SizedBox(width: w.contentGap),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

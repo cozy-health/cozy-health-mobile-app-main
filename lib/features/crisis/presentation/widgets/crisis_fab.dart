@@ -21,17 +21,17 @@ void showQuickCalm(BuildContext context) {
         title: 'I need a moment.',
         children: [
           WellnessSheetOption(
-            icon: Icons.air_rounded,
+            outlined: false,
             label: 'Breathe',
             onPressed: () => open(AppRouter.breathing),
           ),
           WellnessSheetOption(
-            icon: Icons.spa_outlined,
+            outlined: false,
             label: 'Ground',
             onPressed: () => open(AppRouter.grounding),
           ),
           WellnessSheetOption(
-            icon: Icons.phone_outlined,
+            outlined: false,
             label: 'Contact next of kin',
             onPressed: () => open(AppRouter.crisisContact),
           ),

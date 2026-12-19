@@ -451,13 +451,11 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           WellnessSheetOption(
             label: 'Mood check-in',
-            icon: Icons.face_outlined,
             onPressed: () =>
                 Navigator.of(sheetContext).pop(AppRouter.moodFeeling),
           ),
           WellnessSheetOption(
             label: 'New journal entry',
-            icon: Icons.edit_outlined,
             onPressed: () =>
                 Navigator.of(sheetContext).pop(AppRouter.journalCompose),
           ),

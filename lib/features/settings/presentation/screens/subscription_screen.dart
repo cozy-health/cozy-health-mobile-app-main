@@ -131,7 +131,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           child: SizedBox(
             width: context.cozyColors.wellness.touch,
             height: context.cozyColors.wellness.touch,
-            child: const Icon(CupertinoIcons.chevron_back),
+            child: const Icon(Icons.arrow_back),
           ),
         ),
       ),
@@ -208,9 +208,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             'Choose your pace',
             style: Theme.of(context).textTheme.headlineLarge,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const Text('Choose Standard, Student, or Premium.'),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (!widget.deferBilling &&
               defaultTargetPlatform != TargetPlatform.iOS) ...[
             ListenableBuilder(
@@ -305,7 +305,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           key: ValueKey('subscription-plan-$index'),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
-            vertical: 3,
+            vertical: 4,
           ),
           title: Text(name, style: theme.textTheme.titleMedium),
           subtitle: Text(summary),

@@ -32,14 +32,12 @@ class PostActions {
           WellnessSheetOption(
             key: const ValueKey('post-copy'),
             label: 'Copy post',
-            icon: Icons.copy_outlined,
             onPressed: () => Navigator.pop(context, 'copy'),
           ),
           WellnessSheetOption(
             key: const ValueKey('post-report'),
             label: 'Report post',
             subtitle: 'Send a concern to the moderation team',
-            icon: Icons.flag_outlined,
             onPressed: () => Navigator.pop(context, 'report'),
           ),
           if (canBlock)
@@ -47,10 +45,10 @@ class PostActions {
               key: const ValueKey('post-block'),
               label: 'Block member',
               subtitle: 'Review before hiding their posts',
-              icon: Icons.block_outlined,
               destructive: true,
               onPressed: () => Navigator.pop(context, 'block'),
             ),
+          const SizedBox(height: 12),
           WellnessAction(
             label: 'Cancel',
             onPressed: () => Navigator.pop(context),

@@ -205,10 +205,10 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
                           ),
                           onSubmitted: (_) => _load(),
                         ),
+                        const SizedBox(height: 12),
                         WellnessAction(
                           key: const ValueKey('article-search'),
                           label: 'Search',
-                          icon: Icons.search,
                           onPressed: _loading ? null : () => _load(),
                         ),
                         SizedBox(height: w.gap),
@@ -242,6 +242,7 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
                         if (_loading) const LinearProgressIndicator(),
                         if (_error != null) ...[
                           Text(_error!),
+                          const SizedBox(height: 12),
                           WellnessAction(
                             label: 'Retry',
                             onPressed: () => _load(more: _page > 0),
@@ -278,6 +279,7 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
                               ),
                             ),
                           ),
+                        const SizedBox(height: 12),
                         if (!_loading && _page < _lastPage)
                           WellnessAction(
                             label: 'Load more articles',
@@ -286,7 +288,6 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
                         SizedBox(height: w.gap),
                         WellnessAction(
                           label: 'Saved articles',
-                          icon: Icons.bookmark_outline,
                           onPressed: () =>
                               context.push(AppRouter.savedArticles),
                         ),
@@ -349,6 +350,7 @@ class _PublishedArticleLoaderState extends State<PublishedArticleLoader> {
                     const Text(
                       'This article is unavailable. It may have been unpublished, or your connection may be offline.',
                     ),
+                    const SizedBox(height: 12),
                     WellnessAction(
                       label: 'Retry',
                       onPressed: () => setState(() {

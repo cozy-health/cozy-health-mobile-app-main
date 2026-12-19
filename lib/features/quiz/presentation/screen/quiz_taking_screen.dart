@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -211,7 +212,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                           Expanded(
                             child: ListView(
                               key: ValueKey(_currentIndex),
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(pageGutter),
                               children: [
                                 Text(
                                   'Question ${_currentIndex + 1} of ${_questions.length}',
@@ -236,7 +237,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                     ).textTheme.headlineMedium,
                                   ),
                                 ),
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 24),
                                 for (
                                   var index = 0;
                                   index <
@@ -340,7 +341,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                     style: FilledButton.styleFrom(
                                       minimumSize: const Size.fromHeight(48),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
                                     ),
                                     onPressed:

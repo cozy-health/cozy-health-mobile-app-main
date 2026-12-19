@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/models/quiz_attempt.dart';
 import '../../../../core/services/local_db_service.dart';
@@ -37,7 +38,7 @@ class _QuizResultDetailScreenState extends State<QuizResultDetailScreen>
           }
           return SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(pageGutter),
               children: [
                 QuizResultContent(attempt: attempt),
                 QuizShareActions(

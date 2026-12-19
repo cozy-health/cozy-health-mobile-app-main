@@ -31,22 +31,17 @@ class VisibilitySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
-    Widget option(
-      String title,
-      String subtitle,
-      PostVisibility value,
-      IconData icon,
-    ) => WellnessSheetOption(
-      key: ValueKey('visibility-${value.name}'),
-      label: title,
-      subtitle: subtitle,
-      icon: icon,
-      selected: currentVisibility == value,
-      onPressed: () {
-        onSelect(value);
-        Navigator.pop(context);
-      },
-    );
+    Widget option(String title, String subtitle, PostVisibility value) =>
+        WellnessSheetOption(
+          key: ValueKey('visibility-${value.name}'),
+          label: title,
+          subtitle: subtitle,
+          selected: currentVisibility == value,
+          onPressed: () {
+            onSelect(value);
+            Navigator.pop(context);
+          },
+        );
     return WellnessSheet(
       title: 'Post visibility',
       children: [
@@ -56,20 +51,17 @@ class VisibilitySheet extends StatelessWidget {
           'Public',
           'Members can see this post with your name.',
           PostVisibility.public,
-          Icons.public_outlined,
         ),
         if (DemoMode.instance.enabled)
           option(
             'Followers only',
             'Demo visibility only.',
             PostVisibility.followers,
-            Icons.people_outline_rounded,
           ),
         option(
           'Anonymous',
           'Members can see the post without your name.',
           PostVisibility.anonymous,
-          Icons.person_outline_rounded,
         ),
         SizedBox(height: w.contentGap),
         const WellnessPanel(

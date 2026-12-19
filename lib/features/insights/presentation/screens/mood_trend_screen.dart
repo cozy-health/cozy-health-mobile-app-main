@@ -1,3 +1,5 @@
+import '../../../../core/data/mood_recording_catalog.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/chart_date_axis.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +30,7 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
             (a['avg_intensity'] as num).compareTo(b['avg_intensity'] as num),
       );
     final row = highest ? rows.last : rows.first;
-    return "${(row['avg_intensity'] as num).toStringAsFixed(1)} on ${(row['day'] as String).substring(5)}";
+    return "${moodAverageToDisplay(row['avg_intensity'] as num).toStringAsFixed(1)} on ${(row['day'] as String).substring(5)}";
   }
 
   late AnimationController _controller;
@@ -40,7 +42,7 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 800),
     );
     _chartAnimation = CurvedAnimation(
       parent: _controller,
@@ -96,11 +98,14 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
           'Mood trend',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -164,9 +169,9 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
                             DataCell(Text(row['day'] as String)),
                             DataCell(
                               Text(
-                                (row['avg_intensity'] as num).toStringAsFixed(
-                                  1,
-                                ),
+                                moodAverageToDisplay(
+                                  row['avg_intensity'] as num,
+                                ).toStringAsFixed(1),
                               ),
                             ),
                           ],
@@ -200,7 +205,7 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
                     SizedBox(height: 16),
                     _buildSummaryRow(
                       'Average:',
-                      '${LocalInsights.averageText(days: _days)} / 10',
+                      '${LocalInsights.averageText(days: _days)} / 5',
                     ),
                     SizedBox(height: 8),
                     _buildSummaryRow('Highest daily avg:', _extreme(true)),

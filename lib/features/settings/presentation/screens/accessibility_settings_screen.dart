@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/cupertino.dart';
@@ -92,7 +93,7 @@ class _AccessibilitySettingsScreenState
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -141,7 +142,7 @@ class _AccessibilitySettingsScreenState
                             Text(
                               'A',
                               style: AppTextStyles.body1.copyWith(
-                                fontSize: 22,
+                                fontSize: 24,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
@@ -207,11 +208,6 @@ class _AccessibilitySettingsScreenState
                                   fontWeight: FontWeight.w400,
                                 ),
                               ),
-                            ),
-                            Icon(
-                              Icons.record_voice_over,
-                              size: 20,
-                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ],
                         ),

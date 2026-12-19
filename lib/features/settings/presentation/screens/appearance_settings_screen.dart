@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -119,7 +120,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                                 width: 120,
                                 decoration: BoxDecoration(
                                   color: colorScheme.onSurface,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               SizedBox(height: 8),
@@ -140,7 +141,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
-                              vertical: 6,
+                              vertical: 8,
                             ),
                             decoration: BoxDecoration(
                               color: _selectedAccent,

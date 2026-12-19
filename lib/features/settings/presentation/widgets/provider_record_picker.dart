@@ -110,6 +110,7 @@ class _ProviderRecordPickerState extends State<ProviderRecordPicker> {
           const Text('No records available for sharing.'),
         for (final row in _rows) ...[
           SharedRecordCard(record: row, preview: true),
+          const SizedBox(height: 12),
           WellnessAction(
             label:
                 widget.selected.any(
@@ -130,6 +131,7 @@ class _ProviderRecordPickerState extends State<ProviderRecordPicker> {
         if (_busy) const Center(child: CircularProgressIndicator()),
         if (_error != null) ...[
           Semantics(liveRegion: true, child: Text(_error!)),
+          const SizedBox(height: 12),
           WellnessAction(
             label: 'Retry records',
             onPressed: _busy || !widget.isCurrent() ? null : _load,

@@ -102,7 +102,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
             WellnessAction(
               key: const ValueKey('invite-share'),
               label: _sharing ? 'Opening sharing…' : 'Share link',
-              icon: Icons.share_outlined,
               filled: true,
               onPressed: _sharing ? null : _share,
             ),
@@ -110,7 +109,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
             WellnessAction(
               key: const ValueKey('invite-copy'),
               label: 'Copy link',
-              icon: Icons.copy_outlined,
               onPressed: _copy,
             ),
             if (_error != null) ...[

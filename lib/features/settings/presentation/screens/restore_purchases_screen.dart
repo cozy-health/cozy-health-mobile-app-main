@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'package:flutter/material.dart';
 import '../widgets/launch_billing_panel.dart';
@@ -9,7 +10,7 @@ class RestorePurchasesScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('Restore purchases')),
     body: const SafeArea(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(24),
+        padding: EdgeInsets.all(pageGutter),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

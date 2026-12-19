@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -68,10 +69,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(pageGutter),
             children: [
-              const Icon(Icons.cloud_download_outlined, size: 80),
-              const SizedBox(height: 24),
               Text(
                 'Restoring your data... ${controller?.restored ?? 0} items',
                 style: Theme.of(context).textTheme.headlineSmall,
@@ -88,6 +87,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(controller.failed.join(', ')),
+                  const SizedBox(height: 12),
                   AppButton(
                     text: 'Retry',
                     onPressed: () => controller.run(retryOnly: true),

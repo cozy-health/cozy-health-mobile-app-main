@@ -185,6 +185,7 @@ class StudentPricingAction extends StatelessWidget {
             ),
           if (billing.studentEligible || billing.studentReverificationRequired)
             SizedBox(height: context.cozyColors.wellness.small),
+          const SizedBox(height: 12),
           AppButton(
             key: const ValueKey('student-verification'),
             labelStyle: Theme.of(context).textTheme.labelLarge,

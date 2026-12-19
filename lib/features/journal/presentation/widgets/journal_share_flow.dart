@@ -262,6 +262,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         Text(
           'A copy was shared with ${_provider!['name']}. Later edits stay private.',
         ),
+        const SizedBox(height: 12),
         WellnessAction(
           label: 'View shared copy',
           onPressed: () => showSharedJournalCopy(
@@ -274,6 +275,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const Text(
           'Allow journal sharing with this provider in Provider settings. You will still review and confirm each entry before sending.',
         ),
+        const SizedBox(height: 12),
         WellnessAction(
           label: 'Open provider settings',
           onPressed: () {
@@ -285,6 +287,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const Text(
           'Connect a provider before sharing. Connecting will not send anything automatically.',
         ),
+        const SizedBox(height: 12),
         WellnessAction(
           label: 'Open provider settings',
           onPressed: () {
@@ -315,10 +318,10 @@ class _JournalShareFlowState extends State<JournalShareFlow>
               ? 'Only this voice recording and title will be shared. Later edits stay private. You can stop sharing this copy.'
               : 'Only this written copy will be shared. Later edits stay private.',
         ),
+        const SizedBox(height: 12),
         WellnessAction(
           key: const ValueKey('confirm-journal-share'),
           label: 'Share this copy',
-          icon: Icons.ios_share_outlined,
           onPressed: _busy ? null : _send,
         ),
       ] else if (!_busy) ...[
@@ -328,12 +331,12 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         for (final p in _providers)
           WellnessSheetOption(
             label: p['name'].toString(),
-            icon: Icons.forum_outlined,
             onPressed: () => _review(p),
           ),
       ],
       if (_error != null) ...[
         Semantics(liveRegion: true, child: Text(_error!)),
+        const SizedBox(height: 12),
         WellnessAction(
           label: 'Retry',
           onPressed: _busy
@@ -540,6 +543,7 @@ class _SharedJournalCopyViewState extends State<SharedJournalCopyView>
           'The copy may have been withdrawn, removed, or sharing access changed. You may also be offline.',
         ),
       WellnessAction(label: 'Refresh copy', onPressed: _busy ? null : _load),
+      const SizedBox(height: 12),
       WellnessAction(
         label: 'Stop sharing this copy',
         onPressed: _busy ? null : _withdraw,

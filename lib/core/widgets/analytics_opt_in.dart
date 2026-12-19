@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/local_db_service.dart';
 import '../services/usage_analytics.dart';
+import '../../features/auth/presentation/widgets/auth_ui.dart';
 
 class AnalyticsOptIn extends StatefulWidget {
   const AnalyticsOptIn({super.key});
@@ -35,15 +36,11 @@ class _AnalyticsOptInState extends State<AnalyticsOptIn> {
   }
 
   @override
-  Widget build(BuildContext context) => CheckboxListTile(
-    contentPadding: EdgeInsets.zero,
-    controlAffinity: ListTileControlAffinity.leading,
-    isThreeLine: true,
+  Widget build(BuildContext context) => AuthSelectionRow(
+    label: 'Help improve Cozy Health (optional)',
+    subtitle:
+        'Share optional usage data. No health content, crisis activity or session recordings. Change this in Privacy settings.',
     value: _enabled,
-    title: const Text('Help improve Cozy Health (optional)'),
-    subtitle: const Text(
-      'Help improve Cozy Health by sharing optional usage data. No health content, crisis activity or session recordings. Change this in Privacy settings.',
-    ),
     onChanged: _busy
         ? null
         : (value) async {
@@ -57,10 +54,10 @@ class _AnalyticsOptInState extends State<AnalyticsOptIn> {
                 ...(previous is Map
                     ? Map<String, dynamic>.from(previous)
                     : <String, dynamic>{}),
-                'analytics': value == true,
+                'analytics': value,
               });
-              await UsageAnalytics.instance.preferenceChanged(value == true);
-              if (mounted) setState(() => _enabled = value == true);
+              await UsageAnalytics.instance.preferenceChanged(value);
+              if (mounted) setState(() => _enabled = value);
             } catch (_) {
               /* The optional choice remains off if storage fails. */
             } finally {

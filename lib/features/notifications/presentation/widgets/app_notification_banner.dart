@@ -34,7 +34,7 @@ class _AppNotificationBannerState extends State<AppNotificationBanner>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 200),
     );
 
     _slideAnimation =

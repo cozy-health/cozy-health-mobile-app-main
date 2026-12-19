@@ -1,3 +1,6 @@
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/widgets/motion_widgets.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -135,7 +138,7 @@ class CrisisShell extends StatelessWidget {
 class CrisisText {
   static TextStyle get h1 => AppTextStyles.heading1.copyWith(
     color: AppColors.crisisText,
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: FontWeight.w700,
     height: 1.18,
   );
@@ -290,7 +293,7 @@ class CrisisActionCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          HapticFeedback.mediumImpact();
+          AppHaptics.medium();
           onTap();
         },
         child: Container(
@@ -309,7 +312,7 @@ class CrisisActionCard extends StatelessWidget {
                 icon,
                 color: primary ? AppColors.black : AppColors.crisisPrimary,
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +407,7 @@ class CrisisResourcesHubScreen extends StatelessWidget {
           subtitle: 'Licensed support options',
           onTap: () => context.push(AppRouter.professionalHelp),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         Center(
           child: Text(
             "Contacting your next of kin does not dispatch emergency assistance. This app is not a substitute for professional care.",
@@ -597,7 +600,7 @@ void showLaunchFailureSheet(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               SelectableText(
                 value,
                 textAlign: TextAlign.center,
@@ -610,7 +613,7 @@ void showLaunchFailureSheet(
                 label: 'Copy number',
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: value));
-                  HapticFeedback.mediumImpact();
+                  AppHaptics.medium();
                   Navigator.pop(sheetContext);
                   _showSupportSnack(context, 'Copied');
                 },
@@ -690,16 +693,13 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.favorite,
-                          color: AppColors.crisisPrimary,
-                          size: 48,
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          "It sounds like you're going through a lot.",
-                          style: CrisisText.h2.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
+                        Padding(
+                          padding: const EdgeInsets.only(right: 40),
+                          child: Text(
+                            "It sounds like you're going through a lot.",
+                            style: CrisisText.h2.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -784,18 +784,15 @@ Future<void> showCrisisSupportOverlay(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.favorite,
-                        color: AppColors.crisisPrimary,
-                        size: 48,
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        isSoft
-                            ? 'That sounds heavy.'
-                            : "It sounds like you're going through a lot.",
-                        style: CrisisText.h2.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface,
+                      Padding(
+                        padding: const EdgeInsets.only(right: 40),
+                        child: Text(
+                          isSoft
+                              ? 'That sounds heavy.'
+                              : "It sounds like you're going through a lot.",
+                          style: CrisisText.h2.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -885,7 +882,7 @@ class _CrisisDismissButton extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 17,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Theme.of(context).colorScheme.onSurface,
           ),
@@ -1162,7 +1159,7 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
+        return CozyDialog(
           scrollable: true,
           title: Text(
             'Start over?',
@@ -1256,14 +1253,17 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: (_step + 1) / 6,
-            minHeight: 8,
-            backgroundColor: _crisisSubtle(context),
-            color: AppColors.crisisPrimary,
+          child: SmoothProgress(
+            value: ((_step + 1) / 6).toDouble(),
+            builder: (shown) => LinearProgressIndicator(
+              value: shown,
+              minHeight: 8,
+              backgroundColor: _crisisSubtle(context),
+              color: AppColors.crisisPrimary,
+            ),
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         if (_step != 3) const AddTrustedContact(),
         if (_step == 3 && _nextOfKin == null)
           TextButton(
@@ -1386,7 +1386,6 @@ class PersistedSafetyPlanViewScreen extends StatelessWidget {
             title: 'Safety plan',
             children: [
               EmptyState(
-                icon: Icons.assignment_outlined,
                 title: "Create a safety plan that's just for you.",
                 primaryCtaLabel: 'Create my plan',
                 onPrimaryCta: () => context.push(AppRouter.safetyPlan),
@@ -1443,7 +1442,7 @@ class PersistedSafetyPlanViewScreen extends StatelessWidget {
                           )
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     if (entry.value == null || entry.value!.isEmpty)
                       Text(
                         'Nothing added yet.',
@@ -1568,7 +1567,7 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
         ...List.generate(
           count,
           (index) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: TextField(
               decoration: InputDecoration(
                 hintText: '${index + 1}.',
@@ -1686,7 +1685,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
     if (_cycle >= _cycleCount) {
       _timer?.cancel();
     } else if (_phase != previousPhase) {
-      HapticFeedback.lightImpact();
+      AppHaptics.light();
     }
   }
 
@@ -1854,7 +1853,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             (index) => Container(
               width: 12,
               height: 12,
-              margin: const EdgeInsets.all(6),
+              margin: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: index <= _cycle
@@ -1918,7 +1917,6 @@ class ProfessionalHelpScreen extends StatelessWidget {
       WellnessPanel(
         child: WellnessAction(
           label: 'Open Provider',
-          icon: Icons.medical_services_outlined,
           onPressed: () => context.push(AppRouter.provider),
         ),
       ),
@@ -1943,10 +1941,6 @@ class _CrisisFollowUpScreenState extends State<CrisisFollowUpScreen> {
       subtitle: 'How are you doing today?',
       showBack: false,
       children: [
-        const Center(
-          child: Icon(Icons.favorite, color: AppColors.crisisPrimary, size: 72),
-        ),
-        const SizedBox(height: 32),
         const AddTrustedContact(),
         CrisisButton(
           label: 'Reach someone you trust',
@@ -1962,7 +1956,7 @@ class _CrisisFollowUpScreenState extends State<CrisisFollowUpScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         AppButton(
           text: 'Continue',
           disabledHint: 'Pick one to continue',

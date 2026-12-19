@@ -95,7 +95,7 @@ void main() {
           tester.getSize(find.byType(JournalingCard)).width,
           tester.getSize(find.byType(CozyCalendar)).width,
         );
-        expect(find.text('Avg intensity 7.5'), findsOneWidget);
+        expect(find.text('Avg intensity 3.8 / 5'), findsOneWidget);
         expect(find.text('Recent entries'), findsOneWidget);
         expect(find.text('Calm'), findsNWidgets(2));
         expect(find.text('Hopeful'), findsOneWidget);

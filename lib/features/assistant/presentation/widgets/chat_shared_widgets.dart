@@ -64,7 +64,7 @@ class MenuSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         child: Material(
           color: Theme.of(context).bottomSheetTheme.backgroundColor,
-          shape: AppSurface.shape(context, BorderRadius.circular(18)),
+          shape: AppSurface.shape(context, BorderRadius.circular(16)),
           clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: EdgeInsets.all(12 + AppSurface.side(context).width),
@@ -81,13 +81,13 @@ class MenuSheet extends StatelessWidget {
 class SheetTile extends StatelessWidget {
   const SheetTile({
     super.key,
-    required this.icon,
+    this.icon,
     required this.label,
     required this.onTap,
     this.danger = false,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final VoidCallback onTap;
   final bool danger;
@@ -95,12 +95,14 @@ class SheetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(
-        icon,
-        color: danger
-            ? AppColors.danger
-            : Theme.of(context).colorScheme.onSurface,
-      ),
+      leading: icon == null
+          ? null
+          : Icon(
+              icon,
+              color: danger
+                  ? AppColors.danger
+                  : Theme.of(context).colorScheme.onSurface,
+            ),
       title: Text(
         label,
         style: AppTextStyles.body1.copyWith(
@@ -232,7 +234,7 @@ class PrimaryButton extends StatelessWidget {
           foregroundColor: AppColors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Text(label),
@@ -266,7 +268,7 @@ class SecondaryButton extends StatelessWidget {
                 : AppColors.borderLight,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Text(label),
@@ -326,7 +328,7 @@ class InlineSuggestions extends StatelessWidget {
           WarmPanel(
             padding: const EdgeInsets.all(12),
             child: Text(
-              '💡 Want a prompt?',
+              'Want a prompt?',
               style: AppTextStyles.body2.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -369,7 +371,7 @@ class PromptButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       child: Container(
         height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
           color: isDark
@@ -391,7 +393,7 @@ class PromptButton extends StatelessWidget {
 
 TextStyle timestampStyle(BuildContext context) => AppTextStyles.body2.copyWith(
   color: Theme.of(context).colorScheme.onSurfaceVariant,
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: FontWeight.w500,
 );
 

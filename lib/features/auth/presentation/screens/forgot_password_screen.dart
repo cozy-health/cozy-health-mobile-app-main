@@ -2,6 +2,7 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/app_scroll_body.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_exceptions.dart';
@@ -31,6 +32,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String? _otpError;
   String? _passwordError;
   String? _confirmError;
+  String? _requestError;
+  String? _resetError;
 
   @override
   void dispose() {
@@ -46,6 +49,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     _otpError = null;
     _passwordError = null;
     _confirmError = null;
+    _requestError = null;
+    _resetError = null;
   }
 
   Future<void> _sendCode() async {
@@ -61,46 +66,38 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_emailError != null) return;
 
     setState(() => _isLoading = true);
-    showAuthToast(
-      context,
-      type: AuthToastType.loading,
-      title: 'Sending reset code...',
-    );
 
     try {
       await _authService.forgotPassword(email);
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.success,
-        title: 'Code sent',
-        description: 'Check your inbox.',
-      );
+      _otpController.clear();
       setState(() => _step = 1);
     } on ApiException catch (e) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _sendCode,
-        title: e is ApiRateLimitException
+      setState(() {
+        _requestError = e is ApiRateLimitException
             ? 'Too many requests. Please wait and try again.'
-            : "We couldn't request a reset code. Please try again.",
-      );
+            : "Couldn't send a reset code. Try again.";
+      });
     } catch (_) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _sendCode,
-        title: "Can't reach the server. Retry?",
-      );
+      setState(() => _requestError = "Couldn't connect. Try again.");
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  void _editCode({String? error}) {
+    _otpController.clear();
+    setState(() {
+      _clearErrors();
+      _otpError = error;
+      _step = 1;
+    });
+  }
+
   void _verifyCode() {
+    if (_isLoading) return;
     FocusScope.of(context).unfocus();
     if (_otpController.text.length != 6) {
       setState(() => _otpError = "That code doesn't look complete yet.");
@@ -128,11 +125,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_passwordError != null || _confirmError != null) return;
 
     setState(() => _isLoading = true);
-    showAuthToast(
-      context,
-      type: AuthToastType.loading,
-      title: 'Resetting password...',
-    );
 
     try {
       await _authService.resetPassword(
@@ -141,30 +133,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         newPassword: password,
       );
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.success,
-        title: 'Password reset',
-      );
+      TextInput.finishAutofillContext();
       setState(() => _step = 3);
     } on ApiException catch (e) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _resetPassword,
-        title: e.message.isEmpty
-            ? "Couldn't reset password. Retry?"
-            : e.message,
-      );
+      // The reset endpoint uses HTTP 400 for rejected or expired codes.
+      if (e.statusCode == 400 ||
+          (e is ApiValidationException && e.fieldErrors.containsKey('token'))) {
+        _editCode(
+          error:
+              'That code is invalid or expired. Enter it again or request a new one.',
+        );
+        return;
+      }
+      setState(() {
+        if (e is ApiValidationException &&
+            e.fieldErrors.containsKey('password')) {
+          _passwordError = e.fieldErrors['password']?.firstOrNull;
+        }
+        _resetError = _passwordError != null
+            ? null
+            : e is ApiRateLimitException
+            ? 'Too many attempts. Please wait and try again.'
+            : "Couldn't update your password. Try again.";
+      });
     } catch (_) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _resetPassword,
-        title: "Couldn't reset password. Retry?",
-      );
+      setState(() => _resetError = "Couldn't connect. Try again.");
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -174,10 +169,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     if (_step == 3) return _Success(onLogin: () => context.go(AppRouter.login));
 
+    final tokens = context.cozyColors.wellness;
+    final requestError = _requestError;
+    final resetError = _resetError;
+
+    Widget inlineError(String message) => Semantics(
+      liveRegion: true,
+      child: InlineMessage(type: AuthMessageType.error, text: message),
+    );
+
     final title = switch (_step) {
-      0 => 'Reset your\npassword.',
-      1 => 'A little help\nis on its way.',
-      _ => 'Choose a new\npassword.',
+      0 => 'Reset your password',
+      1 => 'Check your email',
+      _ => 'Choose a new password',
     };
     final subtitle = switch (_step) {
       0 => "Enter your email and we'll send you a code to reset it.",
@@ -194,6 +198,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       },
       title: title,
       subtitle: subtitle,
+      onBack: _step == 0
+          ? null
+          : () {
+              if (_isLoading) return;
+              if (_step == 2) {
+                _editCode();
+              } else {
+                setState(() {
+                  _clearErrors();
+                  _step = 0;
+                });
+              }
+            },
       footer: _step == 0
           ? AuthFooterLink(
               text: 'Remembered it?',
@@ -215,6 +232,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             keyboardType: TextInputType.emailAddress,
             enabled: !_isLoading,
           ),
+          if (requestError != null) ...[
+            SizedBox(height: tokens.small),
+            inlineError(requestError),
+          ],
           const SizedBox(height: 32),
           AuthPrimaryButton(
             text: 'Send Code',
@@ -224,22 +245,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ],
         if (_step == 1) ...[
+          Text(
+            'Six-digit email code',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          SizedBox(height: tokens.small),
           Center(
             child: AuthOtpInput(
               controller: _otpController,
               hasError: _otpError != null,
+              enabled: !_isLoading,
             ),
           ),
           if (_otpError != null) ...[
             const SizedBox(height: 12),
-            InlineMessage(type: AuthMessageType.error, text: _otpError!),
+            inlineError(_otpError!),
           ],
           const SizedBox(height: 32),
           Center(
             child: TextButton(
               onPressed: _isLoading ? null : _sendCode,
               child: Text(
-                'Did not get it? Resend',
+                'Resend code',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: wellnessAccentInk(
                     context,
@@ -253,13 +280,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
           ),
+          if (requestError != null) ...[
+            SizedBox(height: tokens.small),
+            inlineError(requestError),
+          ],
           const SizedBox(height: 32),
-          AuthPrimaryButton(text: 'Continue', onPressed: _verifyCode),
+          AuthPrimaryButton(
+            text: 'Continue',
+            onPressed: _isLoading ? null : _verifyCode,
+          ),
           const SizedBox(height: 24),
           AuthFooterLink(
             text: 'Wrong email?',
             action: 'Change it',
-            onTap: () => setState(() => _step = 0),
+            onTap: () {
+              if (_isLoading) return;
+              setState(() {
+                _clearErrors();
+                _step = 0;
+              });
+            },
           ),
         ],
         if (_step == 2) ...[
@@ -268,6 +308,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             autofillHints: const [AutofillHints.newPassword],
             error: _passwordError,
             controller: _passwordController,
+            onChanged: (_) => setState(() {}),
             obscure: true,
             enabled: !_isLoading,
           ),
@@ -286,12 +327,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             obscure: true,
             enabled: !_isLoading,
           ),
+          if (resetError != null) ...[
+            SizedBox(height: tokens.small),
+            inlineError(resetError),
+          ],
           const SizedBox(height: 32),
           AuthPrimaryButton(
             text: 'Reset Password',
             onPressed: _isLoading ? null : _resetPassword,
             isLoading: _isLoading,
             loadingText: 'Saving password…',
+          ),
+          AuthFooterLink(
+            text: 'Need a different code?',
+            action: 'Change code',
+            onTap: () {
+              if (!_isLoading) _editCode();
+            },
           ),
         ],
       ],

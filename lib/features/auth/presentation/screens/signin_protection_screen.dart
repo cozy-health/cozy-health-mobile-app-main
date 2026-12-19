@@ -166,9 +166,9 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                 onPressed: value.text.isNotEmpty
                     ? () => Navigator.of(dialog).pop(true)
                     : null,
-                icon: Icons.mark_email_read_outlined,
               ),
             ),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Cancel',
               onPressed: () => Navigator.of(dialog).pop(false),
@@ -198,7 +198,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               label: q.prompt,
               selected: _selected[index] == q.id,
               onPressed: () => Navigator.of(dialog).pop(q.id),
-              icon: Icons.help_outline,
             ),
         ],
       ),
@@ -269,7 +268,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               semanticsLabel: 'Checking sign-in protection',
             ),
           if (message != null) ...[
-            Text(message, semanticsLabel: message),
+            Semantics(liveRegion: true, child: Text(message)),
             const SizedBox(height: 16),
           ],
           if (_model.blockedSeconds > 0)
@@ -319,7 +318,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               key: const ValueKey('protection-verify'),
               label: 'Verify and continue',
               onPressed: enabled && _model.secondsLeft > 0 ? _verify : null,
-              icon: Icons.verified_user_outlined,
+              filled: true,
             ),
             const SizedBox(height: 8),
             WellnessAction(
@@ -335,7 +334,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                       unawaited(_model.resend());
                     }
                   : null,
-              icon: Icons.email_outlined,
             ),
           ],
           if (step == ProtectionStep.preferences) ...[
@@ -352,8 +350,8 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                       _model.chooseMethod('questions');
                     }
                   : null,
-              icon: Icons.help_outline,
             ),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Email code',
               selected: _model.method == 'email',
@@ -363,7 +361,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                       _model.chooseMethod('email');
                     }
                   : null,
-              icon: Icons.email_outlined,
             ),
             if (_model.method == 'questions') ...[
               const Text(
@@ -375,7 +372,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                   label:
                       'Question ${i + 1}: ${_model.preferences?.questions.where((q) => q.id == _selected[i]).firstOrNull?.prompt ?? 'Choose a question'}',
                   onPressed: enabled ? () => _chooseQuestion(i) : null,
-                  icon: Icons.help_outline,
                 ),
                 AuthTextField(
                   key: ValueKey('protection-enrollment-answer-$i'),
@@ -392,19 +388,17 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               key: const ValueKey('protection-save'),
               label: 'Save sign-in protection',
               onPressed: enabled && _model.hasTicket ? _save : null,
-              icon: Icons.shield_outlined,
             ),
             if (!_model.hasTicket)
               WellnessAction(
                 label: 'Confirm identity again',
                 onPressed: enabled ? _identity : null,
-                icon: Icons.badge_outlined,
               ),
+            const SizedBox(height: 12),
             if (_model.uncertain)
               WellnessAction(
                 label: 'Check saved protection',
                 onPressed: enabled ? _model.reconcile : null,
-                icon: Icons.refresh,
               ),
           ],
           if (step == ProtectionStep.identity) ...[
@@ -418,22 +412,21 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
             WellnessAction(
               label: 'Confirm identity',
               onPressed: enabled ? _identity : null,
-              icon: Icons.badge_outlined,
             ),
           ],
           if (step == ProtectionStep.ready) ...[
             const Text(
               'The saved server setting has been checked. Continuing uses that current setting; it does not confirm that an earlier unanswered save succeeded.',
             ),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Continue with saved protection',
               onPressed: enabled ? _model.continueSaved : null,
-              icon: Icons.login,
             ),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Confirm identity to replace it',
               onPressed: enabled ? _identity : null,
-              icon: Icons.badge_outlined,
             ),
           ],
           if (step == ProtectionStep.held)
@@ -442,11 +435,11 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
             ),
           if ((step == ProtectionStep.loading && !_model.busy) ||
               step == ProtectionStep.held)
-            WellnessAction(
-              label: 'Retry loading',
-              onPressed: enabled ? _model.loadPreferences : null,
-              icon: Icons.refresh,
-            ),
+            const SizedBox(height: 12),
+          WellnessAction(
+            label: 'Retry loading',
+            onPressed: enabled ? _model.loadPreferences : null,
+          ),
           if (step == ProtectionStep.done && widget.settings)
             const Text('Your sign-in protection setting is saved.'),
           const SizedBox(height: 16),

@@ -92,13 +92,6 @@ class _PreferenceSuggestionsState extends State<PreferenceSuggestions> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    personalised
-                        ? 'BASED ON YOUR PREFERENCES'
-                        : 'A MOMENT FOR YOU',
-                    style: theme.textTheme.labelMedium,
-                  ),
-                  SizedBox(height: t.small),
-                  Text(
                     suggestion.title,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,

@@ -1,3 +1,6 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import '../../../crisis/data/next_of_kin_repository.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
@@ -173,7 +176,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
             ],
           );
         }
-        return AlertDialog(
+        return CozyDialog(
           title: const Text('Discard this entry?'),
           content: const Text('This check-in will not be saved.'),
           actions: [
@@ -280,7 +283,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.chevron_left),
+                                const Icon(Icons.arrow_back),
                                 if (MediaQuery.textScalerOf(
                                       context,
                                     ).scale(14) <=
@@ -291,18 +294,24 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                           ),
                           SizedBox(width: t.medium),
                           Expanded(
-                            child: LinearProgressIndicator(
-                              color: context.cozyColors.recording.controlColor(
-                                theme.colorScheme.primary,
-                                theme.colorScheme.surface,
-                                theme.colorScheme.onSurface,
-                                minimumContrast: 3,
-                              ),
+                            child: SmoothProgress(
                               value:
-                                  (_step + 1) / MoodRecordingStep.values.length,
-                              minHeight: t.tiny,
-                              semanticsLabel:
-                                  'Check-in, step ${_step + 1} of 5',
+                                  ((_step + 1) /
+                                          MoodRecordingStep.values.length)
+                                      .toDouble(),
+                              builder: (shown) => LinearProgressIndicator(
+                                color: context.cozyColors.recording
+                                    .controlColor(
+                                      theme.colorScheme.primary,
+                                      theme.colorScheme.surface,
+                                      theme.colorScheme.onSurface,
+                                      minimumContrast: 3,
+                                    ),
+                                value: shown,
+                                minHeight: t.tiny,
+                                semanticsLabel:
+                                    'Check-in, step ${_step + 1} of 5',
+                              ),
                             ),
                           ),
                           Padding(
@@ -1143,7 +1152,7 @@ class MoodHistoryScreen extends StatelessWidget {
             }).toList();
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(pageGutter, 8, pageGutter, 24),
               children: [
                 Row(
                   children: [
@@ -1173,14 +1182,13 @@ class MoodHistoryScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData)
                   const SizedBox(height: 320, child: ListSkeleton())
                 else if (entries.isEmpty)
                   EmptyState(
                     onOfflineRetry: () => MoodRepository().fetchMoodEntries(),
-                    icon: Icons.mood_rounded,
                     title: 'Your moods will appear here.',
                     primaryCtaLabel: 'Log a mood',
                     onPrimaryCta: () => context.push(AppRouter.moodFeeling),
@@ -1216,9 +1224,10 @@ class _MoodHistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '${entry.displayFeeling}, intensity ${entry.intensity} of 10',
+      label:
+          '${entry.displayFeeling}, intensity ${moodIntensityToDisplay(entry.intensity)} of 5',
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push(AppRouter.moodDetail, extra: entry),
         child: _WarmPanel(
           padding: const EdgeInsets.all(16),
@@ -1235,7 +1244,7 @@ class _MoodHistoryCard extends StatelessWidget {
                   ),
                   child: Center(child: MoodArtwork(mood: entry.mood, size: 28)),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
               ],
               Expanded(
                 child: Column(
@@ -1256,7 +1265,7 @@ class _MoodHistoryCard extends StatelessWidget {
                       ),
                     ),
                     if ((entry.note ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         entry.note!,
                         maxLines: 1,
@@ -1270,7 +1279,7 @@ class _MoodHistoryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${entry.intensity}/10',
+                '${moodIntensityToDisplay(entry.intensity)}/5',
                 style: AppTextStyles.body2.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
@@ -1303,7 +1312,7 @@ class MoodDetailViewScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 24),
           child: Column(
             children: [
               Row(
@@ -1321,7 +1330,7 @@ class MoodDetailViewScreen extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               if (moodEntry == null)
                 _WarmPanel(
                   child: Text(
@@ -1347,8 +1356,10 @@ class MoodDetailViewScreen extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 30),
-                _DetailRow('Intensity: ${moodEntry.intensity}/10'),
+                const SizedBox(height: 32),
+                _DetailRow(
+                  'Intensity: ${moodIntensityToDisplay(moodEntry.intensity)}/5',
+                ),
                 if ((moodEntry.bodySensations ?? []).isNotEmpty)
                   _DetailRow('Body: ${moodEntry.bodySensations!.join(', ')}'),
                 if ((moodEntry.triggers ?? []).isNotEmpty)
@@ -1424,7 +1435,7 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: _WarmPanel(
         child: Align(
           alignment: Alignment.centerLeft,

@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/services/user_data_fetcher.dart';
 import '../../../../core/services/local_db_service.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -50,7 +52,7 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
               : context.go(AppRouter.contentHome),
         ),
         title: Text('Saved', style: Theme.of(context).textTheme.headlineMedium),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: StreamBuilder<List<SavedArticle>>(
@@ -63,7 +65,7 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
             }
             final articles = snapshot.data ?? [];
             if (articles.isEmpty) return _buildEmptyState();
-            return _buildList(articles);
+            return FadeIn(child: _buildList(articles));
           },
         ),
       ),
@@ -72,7 +74,7 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
 
   Widget _buildList(List<SavedArticle> articles) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: pageGutter, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -129,7 +131,6 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
 
   Widget _buildEmptyState() => EmptyState(
     onOfflineRetry: () => UserDataFetcher().fetchSavedArticles(),
-    icon: Icons.bookmark_border,
     title: 'Save articles to read later.',
     primaryCtaLabel: 'Explore articles',
     onPrimaryCta: () => context.push(AppRouter.contentHome),

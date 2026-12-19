@@ -115,7 +115,7 @@ class _Trend extends StatelessWidget {
                   tween: Tween(begin: reduced ? 1 : 0, end: 1),
                   duration: reduced
                       ? Duration.zero
-                      : const Duration(milliseconds: 450),
+                      : const Duration(milliseconds: 200),
                   builder: (context, progress, _) => SizedBox(
                     height: 140,
                     child: CustomPaint(

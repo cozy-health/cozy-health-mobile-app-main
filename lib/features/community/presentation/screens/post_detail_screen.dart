@@ -1,3 +1,5 @@
+import '../../../crisis/presentation/widgets/crisis_check.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 // TODO: wire to backend when endpoint exists
@@ -57,6 +59,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  /// The signed-in person's initial; a plain person when there is no name.
+  Widget _ownAvatar(BuildContext context) {
+    final name = LocalDbService.instance.getUserProfile()?.name.trim() ?? '';
+    final color = Theme.of(context).colorScheme.primary;
+    if (name.isEmpty) return Icon(Icons.person_rounded, color: color);
+    return Text(
+      name.characters.first.toUpperCase(),
+      style: context.communityBody2.copyWith(
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
   Future<void> _sendComment() async {
     if (CommunityModerationState.instance.restricted) return;
     if (!await ensurePlanAccess(context, 'community_participate') || !mounted) {
@@ -64,6 +80,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
     if (_sending || _commentController.text.trim().isEmpty) return;
     setState(() => _sending = true);
+    final written = _commentController.text.trim();
     try {
       await ApiClient().post(
         '/community/posts/${widget.post['id']}/comments',
@@ -76,6 +93,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _commentController.clear();
       setState(() => _replyTo = null);
       await _loadComments();
+      if (mounted) await offerCrisisSupport(context, 'community', written);
     } catch (_) {
       if (mounted) {
         AppSnackbar.show(
@@ -84,6 +102,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             'Could not add your comment. Your draft is still here.',
           ),
         );
+        await offerCrisisSupport(context, 'community', written);
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -199,7 +218,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+                  horizontal: pageGutter,
                   vertical: 16,
                 ),
                 child: Column(
@@ -282,7 +301,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       Text(
                         content,
                         style: TextStyle(
-                          fontFamily: 'Georgia',
                           fontSize: 18,
                           fontWeight: FontWeight.w400,
                           height: 1.6,
@@ -365,7 +383,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                         const []))
                                   Padding(
                                     padding: const EdgeInsets.only(
-                                      left: 28,
+                                      left: 24,
                                       top: 8,
                                     ),
                                     child: CommentCard(
@@ -435,13 +453,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      'S',
-                      style: context.communityBody2.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: _ownAvatar(context),
                   ),
                   SizedBox(width: 12),
                   Expanded(

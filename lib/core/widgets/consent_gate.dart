@@ -1,3 +1,5 @@
+import '../theme/app_spacing.dart';
+import 'cozy_dialog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../routing/app_router.dart';
@@ -221,7 +223,7 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
       animationStyle: MediaQuery.disableAnimationsOf(context)
           ? AnimationStyle.noAnimation
           : null,
-      builder: (context) => AlertDialog(
+      builder: (context) => CozyDialog(
         scrollable: true,
         title: Text(doc.title),
         content: SingleChildScrollView(
@@ -364,7 +366,7 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(pageGutter),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -449,6 +451,7 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                             }
                           }),
                   ),
+                const SizedBox(height: 12),
                 FilledButton(
                   onPressed:
                       _busy ||

@@ -349,7 +349,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     final surface = navTheme.backgroundColor ?? theme.colorScheme.surface;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: surface,
@@ -378,7 +378,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                         text: TextSpan(
                           text: label,
                           style: AppTextStyles.body2.copyWith(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -450,7 +450,8 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     final ink = glassInk ?? (isSelected ? selectedColor : unselectedColor);
     final labelStyle = glassInk == null
         ? AppTextStyles.body2.copyWith(
-            fontSize: 11,
+            fontSize: 12,
+            height: 1.1,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           )
         : CustomBottomNavigationBar._glassLabelStyle(context);
@@ -462,7 +463,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       onPressed: () => widget.onTap(index),
       child: Container(
         alignment: glassInk == null ? null : Alignment.center,
-        padding: const EdgeInsets.symmetric(vertical: 7),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -490,7 +491,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                       ),
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Text(
               label,
               style: labelStyle.copyWith(color: ink),
@@ -586,7 +587,7 @@ class _NativeTabBarState extends State<_NativeTabBar> {
   Widget build(BuildContext context) => SafeArea(
     top: widget.top,
     bottom: !widget.top,
-    minimum: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+    minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: Center(
       heightFactor: 1,
       child: ConstrainedBox(
