@@ -113,12 +113,12 @@ class _NotificationPreferencesScreenState
                   'Saturday',
                   'Sunday',
                 ][i - 1],
-                icon: Icons.calendar_today_outlined,
                 selected: selected.contains(i),
                 onPressed: () => update(() {
                   if (!selected.add(i)) selected.remove(i);
                 }),
               ),
+            const SizedBox(height: 12),
             WellnessAction(
               key: const ValueKey('reminder-days-save'),
               label: 'Save',

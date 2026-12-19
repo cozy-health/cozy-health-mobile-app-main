@@ -86,16 +86,24 @@ void main() {
           ),
           child: FeatureTour(
             targets: targets,
-            child: Scaffold(
+            builder: (offer) => Scaffold(
               body: Column(
                 children: [
-                  SizedBox(
-                    key: targets.hero,
-                    width: 300,
-                    height: 150,
-                    child: const Center(child: Text('Mood hero')),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          if (offer != null) offer,
+                          SizedBox(
+                            key: targets.hero,
+                            width: 300,
+                            height: 150,
+                            child: const Center(child: Text('Mood hero')),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const Spacer(),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
@@ -131,7 +139,17 @@ void main() {
 
   Future<void> tap(WidgetTester tester, String text) async {
     await tester.ensureVisible(find.text(text));
-    await tester.runAsync(() => tester.tap(find.text(text)));
+    await tester.pumpAndSettle();
+    if (text == 'Skip' || text == 'Done' || text == 'Skip tour') {
+      await tester.runAsync(() => tester.tap(find.text(text)));
+    } else {
+      await tester.tap(find.text(text));
+    }
+    // The coach-mark package inserts the overlay on a zero-delay timer,
+    // then schedules a separate timer when the spotlight widget builds.
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
   }
 
@@ -159,6 +177,7 @@ void main() {
     await tester.runAsync(() => settings.put('has_seen_tour', false));
     await mount(tester);
     expect(find.text('A quick introduction'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Show me'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
   });

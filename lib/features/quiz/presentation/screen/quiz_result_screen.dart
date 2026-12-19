@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +72,7 @@ class _QuizResultScreenState extends State<QuizResultScreen>
             maxWidth: 720,
             child: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(pageGutter),
                 children: [
                   QuizResultContent(attempt: attempt),
                   const SizedBox(height: 24),
@@ -78,6 +80,7 @@ class _QuizResultScreenState extends State<QuizResultScreen>
                     key: ValueKey(attempt.validationState),
                     attempt: attempt,
                   ),
+                  const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () => context.go('/quiz-selection'),
                     child: const Text('Done'),
@@ -91,7 +94,7 @@ class _QuizResultScreenState extends State<QuizResultScreen>
                           .first;
                       final confirm = await showDialog<bool>(
                         context: context,
-                        builder: (context) => AlertDialog(
+                        builder: (context) => CozyDialog(
                           scrollable: true,
                           title: const Text('Retake assessment?'),
                           content: Text(

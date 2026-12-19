@@ -20,6 +20,7 @@ Future<bool> ensurePlanAccess(BuildContext context, String feature) async {
                 ? error.message
                 : 'Your plan could not be checked. Connect to the internet and try again. Your existing records remain available.',
           ),
+          const SizedBox(height: 12),
           WellnessAction(
             label: 'Close',
             onPressed: () => Navigator.of(dialogContext).pop(),

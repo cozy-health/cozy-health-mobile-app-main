@@ -33,10 +33,10 @@ class ChatInputBar extends StatelessWidget {
         : AppColors.textSubtleLight;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 14),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         decoration: BoxDecoration(
           color: fillColor,
           borderRadius: BorderRadius.circular(28),

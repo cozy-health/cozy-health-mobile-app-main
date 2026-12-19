@@ -47,7 +47,7 @@ class ArticleCardCompact extends StatelessWidget {
                   Text(
                     metadata,
                     style: AppTextStyles.body2.copyWith(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

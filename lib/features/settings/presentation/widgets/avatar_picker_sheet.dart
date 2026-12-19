@@ -240,6 +240,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           const Text(
             'Could not check your account. You can browse avatars and retry before saving.',
           ),
+          const SizedBox(height: 12),
           WellnessAction(
             onPressed: _checkSession,
             label: 'Retry account check',
@@ -249,6 +250,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           const Text(
             'Create an account to save a profile picture. You can browse our built-in avatars here.',
           ),
+          const SizedBox(height: 12),
           WellnessAction(
             onPressed: widget.onCreateAccount,
             label: 'Create account',
@@ -284,6 +286,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
             onPressed: _busy || !_canSave ? null : () => _save(),
             label: 'Save picture',
           ),
+          const SizedBox(height: 12),
           WellnessAction(
             onPressed: _busy
                 ? null
@@ -297,28 +300,25 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         ],
         if (!preview && !_grid) ...[
           WellnessSheetOption(
-            icon: Icons.face_outlined,
             label: 'Choose a built-in avatar',
             subtitle: '24 Open Peeps avatars · available offline',
             onPressed: _busy ? null : () => _changeView(() => _grid = true),
           ),
           WellnessSheetOption(
-            icon: Icons.photo_library_outlined,
             label: 'Choose from gallery',
             onPressed: _busy ? null : () => _pick(false),
           ),
           WellnessSheetOption(
-            icon: Icons.photo_camera_outlined,
             label: 'Take a photo',
             onPressed: _busy ? null : () => _pick(true),
           ),
           if (_profile?.avatarUrl?.isNotEmpty == true && _canSave)
             WellnessSheetOption(
-              icon: Icons.delete_outline,
               destructive: true,
               label: 'Remove photo',
               onPressed: _busy ? null : _remove,
             ),
+          const SizedBox(height: 12),
           if (_recovered != null)
             WellnessAction(
               onPressed: _busy
@@ -359,7 +359,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                     child: Container(
                       width: size,
                       height: size,
-                      padding: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -381,6 +381,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
               }).toList(),
             ),
           ),
+          const SizedBox(height: 12),
           WellnessAction(
             onPressed: _busy
                 ? null

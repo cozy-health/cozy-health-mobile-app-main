@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/app_scroll_body.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
@@ -38,45 +39,47 @@ class MoodSuccessScreen extends StatelessWidget {
                 const Spacer(flex: 2),
 
                 // Confetti + Great Job illustration
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Assets.png.confetti.image(
-                      height: 220,
-                      width: 220,
-                      fit: BoxFit.contain,
-                    ),
+                PopIn(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Assets.png.confetti.image(
+                        height: 220,
+                        width: 220,
+                        fit: BoxFit.contain,
+                      ),
 
-                    Positioned(
-                      top: 45,
-                      child: Text(
-                        'Great Job!',
-                        style: TextStyle(
-                          fontFamily: 'Outfit',
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.success,
-                          height: 1.0,
-                          shadows: [
-                            Shadow(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.shadow.withValues(alpha: 0.1),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                      Positioned(
+                        top: 45,
+                        child: Text(
+                          'Great Job!',
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.success,
+                            height: 1.0,
+                            shadows: [
+                              Shadow(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.shadow.withValues(alpha: 0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
                 8.sh,
 
                 // Personalized message
                 Text(
-                  'Welldone $userName',
+                  'Well done, $userName',
                   style: AppTextStyles.heading1.copyWith(
                     color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 24,
@@ -182,6 +185,7 @@ class MoodSuccessScreen extends StatelessWidget {
                         onPressed: () => context.go(AppRouter.home),
                       ),
                       1.5.sh,
+                      const SizedBox(height: 12),
                       AppButton(
                         text: 'Log another',
                         onPressed: () => context.go(AppRouter.moodFeeling),

@@ -180,7 +180,7 @@ class _TopNoticeState extends State<_TopNotice> {
             tween: Tween(begin: reduced ? 1.0 : 0.0, end: 1.0),
             duration: reduced
                 ? Duration.zero
-                : const Duration(milliseconds: 220),
+                : const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             builder: (_, value, child) => Transform.translate(
               offset: Offset(0, -16 * (1 - value)),

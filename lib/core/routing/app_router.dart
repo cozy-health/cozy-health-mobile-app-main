@@ -41,6 +41,7 @@ import 'package:cozy_health/features/community/presentation/screens/featured_pos
 import 'package:cozy_health/features/community/presentation/screens/topics_screen.dart';
 
 import 'package:go_router/go_router.dart';
+import '../../features/settings/presentation/screens/account_deletion_screen.dart';
 
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -555,7 +556,9 @@ class AppRouter {
       GoRoute(
         path: communityHub,
         name: 'communityHub',
-        builder: (_, __) => const CommunityHubScreen(),
+        builder: (_, state) => CommunityHubScreen(
+          initialTopic: state.uri.queryParameters['topic'],
+        ),
       ),
       GoRoute(
         path: '/community/moderation',
@@ -770,7 +773,7 @@ class AppRouter {
       GoRoute(
         path: accountDeletion,
         name: 'accountDeletion',
-        redirect: (_, __) => privacyRequests,
+        builder: (_, __) => const AccountDeletionScreen(),
       ),
       GoRoute(
         path: changePassword,

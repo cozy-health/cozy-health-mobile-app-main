@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -79,9 +80,11 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 if (!snapshot.hasData) {
                   return const ScreenSkeleton();
                 }
-                return AchievementContent(
-                  snapshot: snapshot.data!,
-                  streak: _streak?.progress,
+                return FadeIn(
+                  child: AchievementContent(
+                    snapshot: snapshot.data!,
+                    streak: _streak?.progress,
+                  ),
                 );
               },
             );
@@ -165,10 +168,13 @@ class AchievementContent extends StatelessWidget {
                   const Text('Not earned yet'),
                   if (milestone.streakTarget case final int target) ...[
                     SizedBox(height: w.small),
-                    LinearProgressIndicator(
-                      value: (current / target).clamp(0, 1),
-                      semanticsLabel:
-                          'Current streak: $current of $target check-in days towards ${milestone.title}',
+                    SmoothProgress(
+                      value: ((current / target).clamp(0, 1)).toDouble(),
+                      builder: (shown) => LinearProgressIndicator(
+                        value: shown,
+                        semanticsLabel:
+                            'Current streak: $current of $target check-in days towards ${milestone.title}',
+                      ),
                     ),
                     SizedBox(height: w.small),
                     Text(

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -512,19 +513,22 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                         ),
                       ),
                     Expanded(
-                      child: _loading && _threads.isEmpty
-                          ? const ScreenSkeleton()
-                          : _thread == null
-                          ? _connectionState(showSafetyNote: scrollSafetyNote)
-                          : _tab == 1
-                          ? _history(showSafetyNote: scrollSafetyNote)
-                          : _tab == 2
-                          ? ProviderResourcesScreen(
-                              key: ValueKey('$_owner-${_thread!['id']}'),
-                              embedded: true,
-                              settingsService: _settings,
-                            )
-                          : _conversation(showSafetyNote: scrollSafetyNote),
+                      child: FadeIn(
+                        loading: _loading && _threads.isEmpty,
+                        child: _loading && _threads.isEmpty
+                            ? const ScreenSkeleton()
+                            : _thread == null
+                            ? _connectionState(showSafetyNote: scrollSafetyNote)
+                            : _tab == 1
+                            ? _history(showSafetyNote: scrollSafetyNote)
+                            : _tab == 2
+                            ? ProviderResourcesScreen(
+                                key: ValueKey('$_owner-${_thread!['id']}'),
+                                embedded: true,
+                                settingsService: _settings,
+                              )
+                            : _conversation(showSafetyNote: scrollSafetyNote),
+                      ),
                     ),
                     if (_thread != null && _tab == 0) _composer(compact),
                   ],
@@ -544,7 +548,6 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       const SizedBox(height: 12),
       for (final thread in _threads)
         ListTile(
-          leading: const Icon(Icons.person_outline_rounded),
           title: Text(thread['name'].toString()),
           selected: thread['id'] == _thread?['id'],
           onTap: _sending || _busy
@@ -637,10 +640,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
               for (final thread in _threads)
                 WellnessSheetOption(
                   label: thread['name'].toString(),
-                  icon: Icons.person_outline_rounded,
                   selected: thread['id'] == _thread?['id'],
                   onPressed: () => Navigator.pop(context, thread['id']),
                 ),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Cancel',
               onPressed: () => Navigator.pop(context),
@@ -811,7 +814,6 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                       (r) => r['type'] == 'journal_shares'
                           ? WellnessAction(
                               label: 'Review shared journal copy',
-                              icon: Icons.menu_book_outlined,
                               onPressed: _offline
                                   ? null
                                   : () => showSharedJournalCopy(

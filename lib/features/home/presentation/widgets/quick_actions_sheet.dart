@@ -44,45 +44,45 @@ class QuickActionsSheet extends StatelessWidget {
     title: 'What would you like to do?',
     children: [
       WellnessSheetOption(
+        outlined: false,
         key: const ValueKey('quick-mood'),
         label: 'Check in with your mood',
         subtitle: 'Record how you feel right now.',
-        icon: Icons.face_outlined,
         onPressed: () => onSelected(0),
       ),
       WellnessSheetOption(
+        outlined: false,
         key: const ValueKey('quick-journal'),
         label: 'Open your journal',
         subtitle: 'Read saved entries or start a new one.',
-        icon: Icons.menu_book_outlined,
         onPressed: () => onSelected(1),
       ),
       WellnessSheetOption(
+        outlined: false,
         key: const ValueKey('quick-provider'),
         label: 'Your provider',
         subtitle: 'Open your provider area.',
-        icon: Icons.forum_outlined,
         onPressed: () => onSelected(2),
       ),
       WellnessSheetOption(
+        outlined: false,
         key: const ValueKey('quick-breathing'),
         label: 'Start breathing',
         subtitle: 'Follow a timed breathing exercise.',
-        icon: Icons.air_outlined,
         onPressed: () => onSelected(3),
       ),
       if (showGrounding)
         WellnessSheetOption(
+          outlined: false,
           label: 'Try grounding',
           subtitle: 'Work through a guided grounding exercise.',
-          icon: Icons.spa_outlined,
           onPressed: () => onSelected(4),
         ),
       if (showContact)
         WellnessSheetOption(
+          outlined: false,
           label: 'Contact next of kin',
           subtitle: 'Open your saved support contact.',
-          icon: Icons.phone_outlined,
           onPressed: () => onSelected(5),
         ),
     ],

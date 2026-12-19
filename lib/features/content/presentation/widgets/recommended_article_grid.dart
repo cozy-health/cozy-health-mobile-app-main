@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -84,88 +85,94 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness, t = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_cached)
-          Padding(
-            padding: EdgeInsets.only(bottom: w.contentGap),
-            child: Text(
-              'Saved articles · Reconnect for updates',
-              style: t.textTheme.bodySmall,
-            ),
-          ),
-        if (_error != null) ...[
-          Text(_error!, style: TextStyle(color: t.colorScheme.error)),
-          WellnessAction(
-            label: 'Retry articles',
-            onPressed: _loading ? null : () => _load(),
-          ),
-          SizedBox(height: w.contentGap),
-        ],
-        if (_loading && _articles.isEmpty) const ScreenSkeleton(),
-        if (!_loading && _error == null && _articles.isEmpty)
-          WellnessPanel(
-            child: Text(
-              'Published articles will appear here when available.',
-              style: t.textTheme.bodyMedium,
-            ),
-          ),
-        if (widget.library)
-          ArticleRecommendationGrid(
-            articles: _articles,
-            onOpen: _opening == null ? _open : null,
-            opening: _opening,
-          )
-        else
-          for (final article in _articles.take(2)) ...[
-            ListTile(
-              key: ValueKey('article-${article.id}'),
-              contentPadding: EdgeInsets.zero,
-              leading: IllustrationPlate(
-                asset: article.artwork,
-                width: 40,
-                height: 40,
+    return FadeIn(
+      loading: _loading && _articles.isEmpty,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_cached)
+            Padding(
+              padding: EdgeInsets.only(bottom: w.contentGap),
+              child: Text(
+                'Saved articles · Reconnect for updates',
+                style: t.textTheme.bodySmall,
               ),
-              title: Text(article.title),
-              subtitle: _opening == article.id ? const Text('Opening…') : null,
-              trailing: const Icon(Icons.chevron_right, size: 20),
-              onTap: _opening == null ? () => _open(article) : null,
             ),
-            const Divider(height: 1),
+          if (_error != null) ...[
+            Text(_error!, style: TextStyle(color: t.colorScheme.error)),
+            const SizedBox(height: 12),
+            WellnessAction(
+              label: 'Retry articles',
+              onPressed: _loading ? null : () => _load(),
+            ),
+            SizedBox(height: w.contentGap),
           ],
-        if (_articles.isNotEmpty) ...[
-          SizedBox(height: w.sectionSpacing),
-          WellnessAction(
-            label: widget.library
-                ? (_loading
-                      ? 'Loading…'
-                      : _page < _lastPage
-                      ? 'Load more articles'
-                      : 'Refresh articles')
-                : 'View all articles',
-            icon: Icons.arrow_forward_rounded,
-            onPressed: _loading
-                ? null
-                : widget.library
-                ? () => _load(more: _page < _lastPage)
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('Articles')),
-                        body: SingleChildScrollView(
-                          padding: EdgeInsets.all(w.page),
-                          child: RecommendedArticles(
-                            repository: _repo,
-                            library: true,
+          if (_loading && _articles.isEmpty) const ScreenSkeleton(),
+          if (!_loading && _error == null && _articles.isEmpty)
+            WellnessPanel(
+              child: Text(
+                'Published articles will appear here when available.',
+                style: t.textTheme.bodyMedium,
+              ),
+            ),
+          if (widget.library)
+            ArticleRecommendationGrid(
+              articles: _articles,
+              onOpen: _opening == null ? _open : null,
+              opening: _opening,
+            )
+          else
+            for (final article in _articles.take(2)) ...[
+              ListTile(
+                key: ValueKey('article-${article.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: IllustrationPlate(
+                  asset: article.artwork,
+                  width: 40,
+                  height: 40,
+                ),
+                title: Text(article.title),
+                subtitle: _opening == article.id
+                    ? const Text('Opening…')
+                    : null,
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: _opening == null ? () => _open(article) : null,
+              ),
+              const Divider(height: 1),
+            ],
+          if (_articles.isNotEmpty) ...[
+            SizedBox(height: w.sectionSpacing),
+            WellnessAction(
+              label: widget.library
+                  ? (_loading
+                        ? 'Loading…'
+                        : _page < _lastPage
+                        ? 'Load more articles'
+                        : 'Refresh articles')
+                  : 'View all articles',
+              icon: Icons.arrow_forward_rounded,
+              onPressed: _loading
+                  ? null
+                  : widget.library
+                  ? () => _load(more: _page < _lastPage)
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Articles')),
+                          body: SingleChildScrollView(
+                            padding: EdgeInsets.all(w.page),
+                            child: RecommendedArticles(
+                              repository: _repo,
+                              library: true,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-          ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

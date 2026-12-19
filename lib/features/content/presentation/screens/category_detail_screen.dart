@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../../data/content_repository.dart';
 import '../../../../core/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +65,10 @@ class CategoryDetailScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -85,10 +89,7 @@ class CategoryDetailScreen extends StatelessWidget {
               const SizedBox(height: 32),
 
               if (articles.isEmpty)
-                const EmptyState(
-                  icon: Icons.article_outlined,
-                  title: 'New articles coming soon.',
-                )
+                const EmptyState(title: 'New articles coming soon.')
               else
                 ListView.separated(
                   shrinkWrap: true,

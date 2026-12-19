@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/app_notification.dart';
@@ -24,10 +25,7 @@ class NotificationDetailScreen extends StatelessWidget {
         ),
       ),
       body: item == null
-          ? const EmptyState(
-              icon: Icons.notifications_none,
-              title: 'This notification is no longer available.',
-            )
+          ? const EmptyState(title: 'This notification is no longer available.')
           : StreamBuilder<List<AppNotification>>(
               stream: NotificationRepository().watchNotifications(),
               initialData: NotificationRepository().currentEntries(),
@@ -37,7 +35,6 @@ class NotificationDetailScreen extends StatelessWidget {
                     .firstOrNull;
                 if (current == null) {
                   return const EmptyState(
-                    icon: Icons.notifications_none,
                     title: 'This notification is no longer available.',
                   );
                 }
@@ -51,14 +48,8 @@ class NotificationDetailScreen extends StatelessWidget {
                   _ => AppRouter.moodHistory,
                 };
                 return ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(pageGutter),
                   children: [
-                    Icon(
-                      Icons.notifications_outlined,
-                      size: 80,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: 24),
                     Text(current.title, style: theme.textTheme.headlineMedium),
                     const SizedBox(height: 12),
                     Text(current.body, style: theme.textTheme.bodyLarge),

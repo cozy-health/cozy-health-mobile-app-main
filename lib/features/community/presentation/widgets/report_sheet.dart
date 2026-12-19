@@ -123,6 +123,7 @@ class _ReportSheetState extends State<ReportSheet> {
           Semantics(liveRegion: true, child: Text(_error!)),
           SizedBox(height: w.small),
         ],
+        const SizedBox(height: 12),
         WellnessAction(
           key: const ValueKey('report-submit'),
           label: _sending ? 'Submitting report…' : 'Submit report',

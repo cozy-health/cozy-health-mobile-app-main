@@ -3,6 +3,7 @@ import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/skeleton_loader.dart';
 import '../widgets/protected_signin.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -16,7 +17,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/google_auth_button.dart';
-import '../../../../core/widgets/apple_sign_in_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,6 +39,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool get _busy => _isLoading || _googleLoading || _biometricLoading;
   String? _emailError;
   String? _passwordError;
+  String? _signInError;
+  String? _biometricError;
 
   @override
   void initState() {
@@ -72,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _emailError = null;
       _passwordError = null;
+      _signInError = null;
     });
   }
 
@@ -89,6 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passwordController.text;
 
     setState(() {
+      _signInError = null;
       _emailError = email.contains('@') ? null : 'Enter a valid email.';
       _passwordError = password.isNotEmpty ? null : 'Enter your password.';
     });
@@ -96,11 +100,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_emailError != null || _passwordError != null) return;
 
     setState(() => _isLoading = true);
-    showAuthToast(
-      context,
-      type: AuthToastType.loading,
-      title: 'Logging you in...',
-    );
 
     try {
       final completed = await runProtectedSignIn(
@@ -116,43 +115,35 @@ class _LoginScreenState extends State<LoginScreen> {
       if (completed == null) return;
       if (!mounted) return;
 
-      showAuthToast(
-        context,
-        type: AuthToastType.success,
-        title: 'Welcome back.',
-      );
+      TextInput.finishAutofillContext();
       setState(() => _opening = true);
       await GuestSessionService().exitGuestSession();
       if (!mounted) return;
       context.go(AppRouter.home);
     } on AuthLocalDataException catch (e) {
-      if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _login,
-        title: e.message,
-      );
+      if (mounted) setState(() => _signInError = e.message);
     } on ApiException catch (e) {
       if (!mounted) return;
-      final message = e is ApiSecureConnectionException
-          ? 'This build cannot establish a secure connection. Install the latest test build.'
-          : _friendlyLoginError(e.message);
-      setState(() => _passwordError = message);
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _login,
-        title: message,
-      );
+      setState(() {
+        final message = e.message.toLowerCase();
+        if (e is ApiAuthException ||
+            message.contains('password') ||
+            message.contains('credential')) {
+          _passwordError = 'Check your email and password and try again.';
+        } else {
+          _signInError = switch (e) {
+            ApiSecureConnectionException() =>
+              'This build cannot establish a secure connection. Install the latest test build.',
+            ApiRateLimitException() =>
+              'Too many attempts. Please wait and try again.',
+            _ => "Couldn't log in. Try again.",
+          };
+        }
+      });
     } catch (_) {
-      if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _login,
-        title: "Can't reach the server. Check your connection.",
-      );
+      if (mounted) {
+        setState(() => _signInError = "Couldn't connect. Try again.");
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -163,26 +154,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  String _friendlyLoginError(String message) {
-    final lower = message.toLowerCase();
-    if (lower.contains('password') || lower.contains('credential')) {
-      return "That password didn't match. Try again?";
-    }
-    if (lower.contains('not found') || lower.contains('account')) {
-      setState(() {
-        _emailError = "We couldn't find an account with that email.";
-      });
-      return "We couldn't find that account.";
-    }
-    if (lower.contains('locked') || lower.contains('attempt')) {
-      return 'Too many attempts. Try again in 15 minutes.';
-    }
-    return "We couldn't log you in. Check your connection and try again.";
-  }
-
   Future<void> _loginWithBiometric() async {
     if (_busy || !_biometricAvailable) return;
-    setState(() => _biometricLoading = true);
+    setState(() {
+      _biometricLoading = true;
+      _biometricError = null;
+    });
     final auth = LocalAuthentication();
 
     try {
@@ -194,13 +171,11 @@ class _LoginScreenState extends State<LoginScreen> {
         final isApple =
             Theme.of(context).platform == TargetPlatform.iOS ||
             Theme.of(context).platform == TargetPlatform.macOS;
-        showAuthToast(
-          context,
-          type: AuthToastType.warning,
-          title: isApple
+        setState(() {
+          _biometricError = isApple
               ? "Face ID or Touch ID isn't set up on this device."
-              : "Biometric sign-in isn't set up on this device.",
-        );
+              : "Biometric sign-in isn't set up on this device.";
+        });
         return;
       }
 
@@ -216,11 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (token == null || token.isEmpty) {
         if (!mounted) return;
-        showAuthToast(
-          context,
-          type: AuthToastType.warning,
-          title: 'Please log in with your password first.',
-        );
+        setState(() => _biometricError = 'Log in with your password first.');
         return;
       }
 
@@ -236,12 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       debugPrint('Biometric error: details withheld.');
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _login,
-        title: "Face ID isn't available right now.",
-      );
+      setState(() => _biometricError = "Couldn't use biometrics. Try again.");
     } finally {
       if (mounted) setState(() => _biometricLoading = false);
     }
@@ -283,7 +249,6 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 24),
         AuthTextField(
           label: 'Password',
-          hint: 'Enter your password',
           error: _passwordError,
           controller: _passwordController,
           obscure: true,
@@ -293,15 +258,6 @@ class _LoginScreenState extends State<LoginScreen> {
             if (!_busy) _login();
           },
           enabled: !_busy,
-        ),
-        const SizedBox(height: 16),
-        AuthSelectionRow(
-          key: const ValueKey('auth-stay-logged-in'),
-          label: 'Stay logged in',
-          value: _stayLoggedIn,
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _stayLoggedIn = value),
         ),
         const SizedBox(height: 8),
         Align(
@@ -325,7 +281,23 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 16),
+        AuthSelectionRow(
+          key: const ValueKey('auth-stay-logged-in'),
+          label: 'Stay logged in',
+          value: _stayLoggedIn,
+          onChanged: _busy
+              ? null
+              : (value) => setState(() => _stayLoggedIn = value),
+        ),
+        if (_signInError case final message?) ...[
+          SizedBox(height: context.cozyColors.wellness.small),
+          Semantics(
+            liveRegion: true,
+            child: InlineMessage(type: AuthMessageType.error, text: message),
+          ),
+        ],
+        SizedBox(height: context.cozyColors.wellness.section),
         AuthPrimaryButton(
           text: 'Log In',
           onPressed: _busy ? null : _login,
@@ -349,29 +321,23 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
         const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const AppleSignInButton.unavailable(),
-            const SizedBox(width: 16),
-            GoogleAuthButton(
-              iconOnly: true,
-              enabled: !_busy,
-              stayLoggedIn: _stayLoggedIn,
-              onLoadingChanged: (value) =>
-                  setState(() => _googleLoading = value),
-            ),
-          ],
+        GoogleAuthButton(
+          enabled: !_busy,
+          stayLoggedIn: _stayLoggedIn,
+          onLoadingChanged: (value) => setState(() => _googleLoading = value),
         ),
         const SizedBox(height: 24),
         if (_biometricAvailable)
           AuthPrimaryButton(
             isLoading: _biometricLoading,
-            text: Theme.of(context).platform == TargetPlatform.iOS
-                ? 'Log in with Face ID'
-                : 'Log in with fingerprint',
+            text: 'Log in with biometrics',
             isOutlined: true,
             onPressed: _busy ? null : _loginWithBiometric,
+          ),
+        if (_biometricError case final message?)
+          Semantics(
+            liveRegion: true,
+            child: InlineMessage(type: AuthMessageType.error, text: message),
           ),
       ],
     );

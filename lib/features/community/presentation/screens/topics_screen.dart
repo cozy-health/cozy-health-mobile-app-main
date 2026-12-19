@@ -1,21 +1,49 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
 import '../community_theme.dart';
+import '../community_local_state.dart';
+import '../../data/community_repository.dart';
 
-class TopicsScreen extends StatelessWidget {
-  const TopicsScreen({super.key});
+class TopicsScreen extends StatefulWidget {
+  const TopicsScreen({super.key, this.repository});
+  final CommunityRepository? repository;
 
-  final List<Map<String, dynamic>> _topics = const [
-    {'icon': '💛', 'title': 'Anxiety', 'posts': '1,240'},
-    {'icon': '🌙', 'title': 'Sleep', 'posts': '890'},
-    {'icon': '👥', 'title': 'Relationships', 'posts': '620'},
-    {'icon': '🌿', 'title': 'Self-compassion', 'posts': '540'},
-    {'icon': '💼', 'title': 'Work & Life', 'posts': '410'},
-    {'icon': '🕊', 'title': 'Grief & Loss', 'posts': '320'},
-    {'icon': '🧘', 'title': 'Mindfulness', 'posts': '290'},
-  ];
+  @override
+  State<TopicsScreen> createState() => _TopicsScreenState();
+}
+
+class _TopicsScreenState extends State<TopicsScreen> {
+  late final _repository = widget.repository ?? CommunityRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _repository.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _repository.removeListener(_refresh);
+    if (widget.repository == null) _repository.dispose();
+    super.dispose();
+  }
+
+  /// Counted from the posts this person can see; nothing is shown until they
+  /// have loaded, so a number is never made up.
+  String? _count(String topic) {
+    if (_repository.loading || _repository.error != null) return null;
+    final total = _repository.posts
+        .where((post) => post['topic'] == topic)
+        .length;
+    return total == 1 ? '1 post' : '$total posts';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,19 +60,27 @@ class TopicsScreen extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text('Topics', style: context.communityHeading3),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          itemCount: _topics.length,
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
+          itemCount: CommunityLocalState.topics.length,
           separatorBuilder: (_, __) => SizedBox(height: 12),
           itemBuilder: (context, index) {
-            final topic = _topics[index];
+            final topic = CommunityLocalState.topics[index];
+            final count = _count(topic);
             return GestureDetector(
               onTap: () {
-                // In a real app this might navigate to CommunityHub with this filter selected
-                context.push(AppRouter.communityHub);
+                context.push(
+                  Uri(
+                    path: AppRouter.communityHub,
+                    queryParameters: {'topic': topic},
+                  ).toString(),
+                );
               },
               child: Container(
                 constraints: const BoxConstraints(minHeight: 80),
@@ -59,24 +95,21 @@ class TopicsScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Text(topic['icon'], style: TextStyle(fontSize: 28)),
-                    SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            topic['title'],
-                            style: context.communityHeading3,
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            '${topic['posts']} posts',
-                            style: context.communityBody2.copyWith(
-                              color: context.communityMuted,
+                          Text(topic, style: context.communityHeading3),
+                          if (count != null) ...[
+                            SizedBox(height: 2),
+                            Text(
+                              count,
+                              style: context.communityBody2.copyWith(
+                                color: context.communityMuted,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),

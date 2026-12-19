@@ -19,7 +19,7 @@ class SettingsReferenceScaffold extends StatelessWidget {
             MediaQuery.highContrastOf(context),
           );
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(
         color: MediaQuery.highContrastOf(context)
             ? colors.outline

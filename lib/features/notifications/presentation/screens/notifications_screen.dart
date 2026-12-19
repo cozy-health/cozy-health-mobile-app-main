@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import '../../../../core/services/user_data_fetcher.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -53,14 +55,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         title: Text(
           'Notifications',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         leading: IconButton(
           icon: Icon(
-            Icons.chevron_left,
+            Icons.arrow_back,
             color: Theme.of(context).colorScheme.onSurface,
           ),
           onPressed: () =>
@@ -96,7 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             }
             final items = snapshot.data ?? [];
             if (items.isEmpty) return _buildEmptyState();
-            return _buildList(items);
+            return FadeIn(child: _buildList(items));
           },
         ),
       ),
@@ -115,7 +117,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       child: EmptyState(
         onOfflineRetry: () => UserDataFetcher().fetchNotifications(),
-        icon: Icons.notifications_none,
         title: 'No new notifications for now. Check back later',
       ),
     );
@@ -147,7 +148,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         await Future.delayed(const Duration(seconds: 1));
       },
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: pageGutter,
+          vertical: 16,
+        ),
         itemCount: grouped.length,
         itemBuilder: (context, index) {
           final dateGroup = grouped.keys.elementAt(index);
@@ -222,10 +226,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ListTile(
-                      leading: Icon(
-                        Icons.check,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
                       title: Text(
                         'Mark as read',
                         style: AppTextStyles.body1.copyWith(
@@ -239,10 +239,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       },
                     ),
                     ListTile(
-                      leading: Icon(
-                        Icons.delete_outline,
-                        color: AppColors.danger,
-                      ),
                       title: Text(
                         'Delete',
                         style: AppTextStyles.body1.copyWith(

@@ -7,6 +7,7 @@ class WellnessTokens {
   double get page => 20;
   double get onboardingArtworkHeight => 208;
   double get onboardingContentWidth => 460;
+  double get onboardingCompactHeight => 720;
   double get preferenceIcon => 20;
   double get gap => 16;
   double get small => 8;
@@ -34,6 +35,12 @@ class WellnessTokens {
   // Original article lettering/clock hands require a light illustration plate.
   // Artwork colours stay unchanged across user themes.
   Color get artworkSurface => Colors.white;
+
+  /// Dims a whole white-backed picture in dark mode so it does not glare.
+  ColorFilter artworkDim(Brightness brightness) => ColorFilter.mode(
+    brightness == Brightness.dark ? const Color(0xFFCFCFCF) : Colors.white,
+    BlendMode.modulate,
+  );
   Duration get transition => const Duration(milliseconds: 180);
   Duration get launchMinimum => const Duration(milliseconds: 250);
   Duration get launchExit => const Duration(milliseconds: 280);

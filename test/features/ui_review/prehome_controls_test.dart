@@ -132,15 +132,12 @@ void main() {
         );
         await snap(tester, '${entry.key}-$mode');
         if (entry.key == 'login' || entry.key == 'registration') {
-          final apple = find.descendant(
-            of: find.byType(AppleSignInButton),
-            matching: find.byType(OutlinedButton),
-          );
+          expect(find.byType(AppleSignInButton), findsNothing);
           final google = find.descendant(
             of: find.byType(GoogleSignInButton),
             matching: find.byType(OutlinedButton),
           );
-          expect(tester.widget<OutlinedButton>(apple).onPressed, isNull);
+          expect(find.text('Continue with Google'), findsOneWidget);
           expect(tester.widget<OutlinedButton>(google).onPressed, isNotNull);
           final key = entry.key == 'login'
               ? 'auth-stay-logged-in'
@@ -202,6 +199,73 @@ void main() {
         false,
       );
       expect(find.byTooltip('Hide password'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'rejected reset code can be replaced without losing the new password',
+    (tester) async {
+      final api = ApiClient();
+      final previous = api.transportForTesting;
+      final transport = AuditTransport();
+      api.transportForTesting = transport;
+      addTearDown(() => api.transportForTesting = previous);
+      await mount(
+        tester,
+        const ForgotPasswordScreen(),
+        dark: true,
+        large: true,
+      );
+
+      Future<void> tap(String label) async {
+        final action = find.text(label);
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+      }
+
+      final fields = find.byType(EditableText);
+      await tester.enterText(fields.first, 'audit@example.test');
+      await tap('Send Code');
+      await tester.enterText(fields.first, '123456');
+      await tap('Continue');
+      await tester.enterText(fields.first, 'SyntheticPass9!');
+      await tester.pumpAndSettle();
+      expect(find.text('Strong'), findsOneWidget);
+      await tester.enterText(fields.last, 'SyntheticPass9!');
+
+      transport.status = 400;
+      await tap('Reset Password');
+      expect(
+        find.text(
+          'That code is invalid or expired. Enter it again or request a new one.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Reset Password'), findsNothing);
+      expect(
+        tester.widget<EditableText>(fields.first).controller.text,
+        isEmpty,
+      );
+
+      transport.status = 200;
+      await tap('Resend code');
+      await tester.enterText(fields.first, '654321');
+      await tap('Continue');
+      expect(
+        tester.widget<EditableText>(fields.first).controller.text,
+        'SyntheticPass9!',
+      );
+      await tap('Reset Password');
+      expect(find.text('Password updated'), findsOneWidget);
+      expect(
+        transport.paths.where((path) => path == '/auth/forgot-password'),
+        hasLength(2),
+      );
+      expect(
+        transport.paths.where((path) => path == '/auth/reset-password'),
+        hasLength(2),
+      );
     },
   );
 

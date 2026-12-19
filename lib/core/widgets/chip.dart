@@ -43,10 +43,10 @@ class Chip extends StatelessWidget {
               vertical: 2,
             ),
             ChipVariant.topic => const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 6,
+              horizontal: 16,
+              vertical: 8,
             ),
-            _ => const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            _ => const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           };
     final fill = selected
         ? selectedBackgroundColor ??

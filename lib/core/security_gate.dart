@@ -1,3 +1,5 @@
+import 'theme/app_spacing.dart';
+import 'widgets/cozy_dialog.dart';
 import 'package:flutter/material.dart';
 import 'widgets/startup_cover.dart';
 import 'package:flutter/services.dart';
@@ -202,12 +204,10 @@ class _SecurityGateState extends State<SecurityGate>
       child: Center(
         child: Dialog(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(pageGutter),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, size: 48),
-                const SizedBox(height: 20),
                 Text(
                   widget.journal
                       ? 'Enter your journal PIN'
@@ -300,7 +300,7 @@ class _PinDialogState extends State<_PinDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => CozyDialog(
     scrollable: true,
     title: Text(widget.setup ? 'Set journal PIN' : 'Enter current journal PIN'),
     content: Column(

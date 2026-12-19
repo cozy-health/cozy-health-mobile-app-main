@@ -51,7 +51,7 @@ class TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: isDark
               ? AppColors.surfaceElevatedDark

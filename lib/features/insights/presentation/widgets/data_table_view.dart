@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -29,11 +30,14 @@ class DataTableView extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(title, style: Theme.of(context).textTheme.headlineMedium),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Container(
             width: double.infinity,
             decoration: BoxDecoration(

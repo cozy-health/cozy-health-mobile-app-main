@@ -1,3 +1,4 @@
+import 'core/theme/app_spacing.dart';
 import 'core/widgets/cozy_adaptive_layout.dart';
 import 'core/services/usage_analytics.dart';
 import 'core/widgets/network_observer.dart';
@@ -116,7 +117,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
             body: SafeArea(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(pageGutter),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

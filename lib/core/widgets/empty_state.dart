@@ -1,3 +1,4 @@
+import 'motion_widgets.dart';
 import 'package:flutter/material.dart';
 import '../services/network_status.dart';
 
@@ -42,7 +43,9 @@ class EmptyState extends StatelessWidget {
     return _build(context);
   }
 
-  Widget _build(BuildContext context) {
+  Widget _build(BuildContext context) => FadeIn(child: _content(context));
+
+  Widget _content(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final content = Padding(
       padding: const EdgeInsets.all(24),
@@ -56,13 +59,10 @@ class EmptyState extends StatelessWidget {
               height: 120,
               fit: BoxFit.contain,
             )
-          else
-            Icon(
-              icon ?? Icons.favorite_border,
-              size: 120,
-              color: colors.primary,
-            ),
-          const SizedBox(height: 24),
+          else if (icon != null)
+            Icon(icon, size: 120, color: colors.primary),
+          if (illustrationAsset != null || icon != null)
+            const SizedBox(height: 24),
           Text(
             title,
             textAlign: TextAlign.center,

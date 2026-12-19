@@ -1,3 +1,4 @@
+import '../../../../../core/utils/motion.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/cozy_colors.dart';
 import '../../../../../core/widgets/app_pressable.dart';
@@ -87,7 +88,11 @@ class MultiSelectCards extends StatelessWidget {
                       label: option.key,
                       selected: selected.contains(option.key),
                       onPressed: () => onToggle(option.key),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: motionDuration(
+                          context,
+                          const Duration(milliseconds: 200),
+                        ),
                         constraints: BoxConstraints(minHeight: w.touch),
                         padding: EdgeInsets.all(w.small),
                         decoration: BoxDecoration(
@@ -115,12 +120,10 @@ class MultiSelectCards extends StatelessWidget {
                             SizedBox(width: w.tight),
                             Icon(
                               selected.contains(option.key)
-                                  ? Icons.check_circle_outline
-                                  : Icons.circle_outlined,
+                                  ? Icons.check_box
+                                  : Icons.check_box_outline_blank,
                               size: w.preferenceIcon,
-                              color: selected.contains(option.key)
-                                  ? ink
-                                  : t.colorScheme.onSurfaceVariant,
+                              color: ink,
                             ),
                           ],
                         ),

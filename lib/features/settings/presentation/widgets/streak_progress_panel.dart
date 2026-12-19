@@ -27,12 +27,6 @@ class StreakProgressPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.local_fire_department_outlined,
-            color: wellnessAccentInk(context, background: w.accentPanel(c)),
-            size: 32,
-          ),
-          SizedBox(height: w.contentGap),
           Text(
             '$current ${current == 1 ? 'day' : 'days'}',
             style: t.textTheme.headlineLarge,

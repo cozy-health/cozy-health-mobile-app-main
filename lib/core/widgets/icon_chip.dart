@@ -77,7 +77,7 @@ class IconChip extends StatelessWidget {
                         child: icon,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         label,

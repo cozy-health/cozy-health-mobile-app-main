@@ -1,8 +1,8 @@
 import '../widgets/protected_signin.dart';
 import '../../../../core/widgets/analytics_opt_in.dart';
 import '../../../../core/services/usage_analytics.dart';
-import '../../../../core/services/legal_documents.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_exceptions.dart';
@@ -12,7 +12,6 @@ import '../../../../core/routing/app_router.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
 import '../widgets/google_auth_button.dart';
-import '../../../../core/widgets/apple_sign_in_button.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -37,6 +36,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   String? _passwordError;
   String? _confirmError;
   String? _termsError;
+  String? _submissionError;
 
   bool get _isFormValid {
     final email = _emailController.text.trim();
@@ -64,6 +64,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       _passwordError = null;
       _confirmError = null;
       _termsError = null;
+      _submissionError = null;
     });
   }
 
@@ -84,6 +85,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final password = _passwordController.text;
 
     setState(() {
+      _submissionError = null;
       _nameError = name.isNotEmpty ? null : 'Enter your name.';
       _emailError = email.contains('@')
           ? null
@@ -104,20 +106,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         _passwordError != null ||
         _confirmError != null ||
         _termsError != null) {
-      showAuthToast(
-        context,
-        type: AuthToastType.warning,
-        title: _termsError ?? 'Check the highlighted fields.',
-      );
       return;
     }
 
     setState(() => _isLoading = true);
-    showAuthToast(
-      context,
-      type: AuthToastType.loading,
-      title: 'Creating your account...',
-    );
 
     try {
       await UsageAnalytics.instance.track('signup_started');
@@ -140,47 +132,40 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (completed == null) return;
       await UsageAnalytics.instance.track('signup_completed');
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.success,
-        title: 'Welcome to Cozy Health.',
-        description: completed['challenge_required'] == false
-            ? 'Continue your setup.'
-            : "Let's verify your email.",
-      );
+      TextInput.finishAutofillContext();
       context.go(AppRouter.congratulations);
     } on ApiException catch (e) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _submit,
-        title: e is ApiValidationException && e.fieldErrors.isNotEmpty
-            ? e.fieldErrors.values.expand((messages) => messages).join(' ')
-            : _friendlyError(e.message),
-      );
+      final fields = e is ApiValidationException
+          ? e.fieldErrors
+          : const <String, List<String>>{};
+      setState(() {
+        _nameError = fields['name']?.firstOrNull;
+        _emailError = fields['email']?.firstOrNull;
+        _passwordError = fields['password']?.firstOrNull;
+        _confirmError = fields['password_confirmation']?.firstOrNull;
+        if (_emailError == null &&
+            (e.message.toLowerCase().contains('already registered') ||
+                e.message.toLowerCase().contains(
+                  'email has already been taken',
+                ))) {
+          _emailError = 'An account already exists with this email.';
+        }
+        if (_nameError == null &&
+            _emailError == null &&
+            _passwordError == null &&
+            _confirmError == null) {
+          _submissionError = e is ApiRateLimitException
+              ? 'Too many attempts. Please wait and try again.'
+              : "Couldn't create your account. Try again.";
+        }
+      });
     } catch (_) {
       if (!mounted) return;
-      showAuthToast(
-        context,
-        type: AuthToastType.error,
-        onRetry: _submit,
-        title: "We couldn't reach the server. Retry?",
-      );
+      setState(() => _submissionError = "Couldn't connect. Try again.");
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  String _friendlyError(String message) {
-    final lower = message.toLowerCase();
-    if (lower.contains('exist') || lower.contains('taken')) {
-      setState(() {
-        _emailError = 'An account already exists with this email.';
-      });
-      return 'That email is already registered.';
-    }
-    return message;
   }
 
   @override
@@ -195,6 +180,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
       ),
       minimumSize: Size(wellness.touch, wellness.touch),
+      padding: EdgeInsets.zero,
+      alignment: Alignment.centerLeft,
     );
     return AuthScaffold(
       eyebrow: 'A LITTLE ABOUT YOU',
@@ -214,7 +201,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           controller: _nameController,
           enabled: !_busy,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         AuthTextField(
           label: 'Email',
           hint: 'you@example.com',
@@ -225,7 +212,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           autofillHints: const [AutofillHints.email],
           enabled: !_busy,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         AuthTextField(
           label: 'Password',
           hint: 'At least 8 characters',
@@ -237,7 +224,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ),
         const SizedBox(height: 12),
         PasswordStrengthBar(password: _passwordController.text),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         AuthTextField(
           label: 'Confirm Password',
           hint: 'Re-enter your password',
@@ -251,7 +238,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           obscure: true,
           enabled: !_busy,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         AuthSelectionRow(
           key: const ValueKey('auth-terms-consent'),
           label: 'I agree to the Terms and Privacy Policy.',
@@ -263,52 +250,53 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   _termsError = null;
                 }),
         ),
+        if (_termsError case final message?) ...[
+          SizedBox(height: wellness.small),
+          Semantics(
+            liveRegion: true,
+            child: InlineMessage(type: AuthMessageType.warning, text: message),
+          ),
+        ],
         Wrap(
-          spacing: 12,
+          spacing: wellness.section,
           children: [
             TextButton(
               style: legalStyle,
-              onPressed: () =>
-                  LegalDocuments.open(LegalDocuments.documentUrl('/terms')),
+              onPressed: () => context.push(AppRouter.legalTerms),
               child: const Text('Terms of Use'),
             ),
             TextButton(
               style: legalStyle,
-              onPressed: () =>
-                  LegalDocuments.open(LegalDocuments.documentUrl('/privacy')),
+              onPressed: () => context.push(AppRouter.legalPrivacy),
               child: const Text('Privacy Policy'),
             ),
           ],
         ),
         const AnalyticsOptIn(),
-        if (_termsError != null) ...[
-          const SizedBox(height: 8),
-          InlineMessage(type: AuthMessageType.warning, text: _termsError!),
+        if (_submissionError case final message?) ...[
+          SizedBox(height: wellness.small),
+          Semantics(
+            liveRegion: true,
+            child: InlineMessage(type: AuthMessageType.error, text: message),
+          ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         AuthPrimaryButton(
           text: 'Create Account',
           loadingText: 'Creating account…',
           onPressed: _busy || !_isFormValid ? null : _submit,
           isLoading: _isLoading,
+          disabledHint:
+              'To continue, fill in every field, use matching passwords and agree to the Terms.',
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         const Center(child: Text('or')),
-        const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const AppleSignInButton.unavailable(),
-            const SizedBox(width: 16),
-            GoogleAuthButton(
-              iconOnly: true,
-              enabled: !_busy,
-              onLoadingChanged: (value) =>
-                  setState(() => _googleLoading = value),
-            ),
-          ],
+        const SizedBox(height: 16),
+        GoogleAuthButton(
+          enabled: !_busy,
+          onLoadingChanged: (value) => setState(() => _googleLoading = value),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
       ],
     );
   }

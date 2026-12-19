@@ -74,8 +74,8 @@ void main() {
         await tester.tap(send);
         await tester.pumpAndSettle();
         if (status != 200) {
-          expect(find.text('Reset your\npassword.'), findsOneWidget);
-          expect(find.text('A little help\nis on its way.'), findsNothing);
+          expect(find.text('Reset your password'), findsOneWidget);
+          expect(find.text('Check your email'), findsNothing);
           expect(
             tester
                 .widget<EditableText>(find.byType(EditableText).first)
@@ -83,13 +83,22 @@ void main() {
                 .text,
             'audit@example.test',
           );
+          expect(
+            find.text(
+              status == 429
+                  ? 'Too many requests. Please wait and try again.'
+                  : "Couldn't send a reset code. Try again.",
+            ),
+            findsOneWidget,
+          );
+          expect(find.text("Let's try that again."), findsNothing);
           final attempts = transport.paths.length;
           transport.status = 200;
           await tester.tap(find.text('Send Code'));
           await tester.pumpAndSettle();
           expect(transport.paths.length, attempts + 1);
         }
-        expect(find.text('A little help\nis on its way.'), findsOneWidget);
+        expect(find.text('Check your email'), findsOneWidget);
         final before = transport.paths.length;
         await tester.enterText(find.byType(EditableText).first, '000000');
         final verify = find.text('Continue');
@@ -97,7 +106,7 @@ void main() {
         await tester.ensureVisible(verify);
         await tester.tap(verify);
         await tester.pumpAndSettle();
-        expect(find.text('Choose a new\npassword.'), findsOneWidget);
+        expect(find.text('Choose a new password'), findsOneWidget);
         expect(transport.paths.length, before);
         expect(find.text('Code verified'), findsNothing);
         // Six digits only advance local input; the server validates the code

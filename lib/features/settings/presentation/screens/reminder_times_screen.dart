@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_surface.dart';
@@ -102,7 +103,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: pageGutter),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -207,7 +208,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
                     ),
                     SizedBox(height: 16),
                     Wrap(
-                      spacing: 8,
+                      spacing: 4,
                       runSpacing: 8,
                       children: List.generate(_days.length, (index) {
                         final isSelected = _selectedDays[index];

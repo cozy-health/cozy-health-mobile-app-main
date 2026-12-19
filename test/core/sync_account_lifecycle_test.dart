@@ -1,3 +1,5 @@
+import 'package:cozy_health/core/widgets/sync_queue_badge.dart';
+import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -218,6 +220,26 @@ void main() {
     await PushNotificationService.instance.decline(owner: signedIn);
     expect(guestBox.get('push_declined_at'), isNull);
     expect(signedInBox.get('push_declined_at'), isNotNull);
+  });
+
+  testWidgets('guest changes stay queued without showing a cloud-sync badge', (
+    tester,
+  ) async {
+    final item = await tester.runAsync(() async {
+      await startGuest();
+      await local.enqueueSync(
+        type: 'mood_entry',
+        action: 'upsert',
+        recordId: 'local-mood',
+        payload: const {'id': 'local-mood'},
+      );
+      return local.pendingItems.single;
+    });
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SyncQueueBadge())),
+    );
+    expect(find.text('1 pending'), findsNothing);
+    expect(local.pendingItems.single.id, item!.id);
   });
 
   test('guest check-in stays local from entry through saved result', () async {

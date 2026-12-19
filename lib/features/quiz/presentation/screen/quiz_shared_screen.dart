@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -95,109 +97,112 @@ class _QuizSharedScreenState extends State<QuizSharedScreen>
       title: Text(widget.shareId == null ? 'Shared with me' : 'Shared result'),
     ),
     body: SafeArea(
-      child: _loading
-          ? const ScreenSkeleton()
-          : _error != null
-          ? Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_error!),
-                    TextButton(onPressed: _load, child: const Text('Retry')),
-                  ],
-                ),
-              ),
-            )
-          : _data == null
-          ? const Center(child: Text('No result available.'))
-          : widget.shareId == null
-          ? ListView(
-              children: [
-                for (final row in (_data as Map)['data'] as List)
-                  ListTile(
-                    title: Text(row['sender'] as String),
-                    subtitle: Text(
-                      '${row['quiz_title']} · ${row['completed_at']}',
-                    ),
-                    leading: Icon(
-                      row['read_at'] == null
-                          ? Icons.markunread_outlined
-                          : Icons.drafts_outlined,
-                    ),
-                    onTap: () => context.push('/quiz-shared/${row['id']}'),
-                    trailing: IconButton(
-                      tooltip: 'Dismiss',
-                      icon: const Icon(Icons.close),
-                      onPressed: () async {
-                        try {
-                          await ApiClient.instance.delete(
-                            '/quizzes/shared/${row['id']}',
-                          );
-                          _load();
-                        } catch (_) {}
-                      },
-                    ),
+      child: FadeIn(
+        loading: _loading,
+        child: _loading
+            ? const ScreenSkeleton()
+            : _error != null
+            ? Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(pageGutter),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!),
+                      TextButton(onPressed: _load, child: const Text('Retry')),
+                    ],
                   ),
-                if (((_data as Map)['data'] as List).isEmpty)
-                  const ListTile(title: Text('No shared results yet.')),
-                TextButton(onPressed: _load, child: const Text('Refresh')),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: _page > 1
-                          ? () {
-                              _page--;
-                              _load();
-                            }
-                          : null,
-                      child: const Text('Previous'),
+                ),
+              )
+            : _data == null
+            ? const Center(child: Text('No result available.'))
+            : widget.shareId == null
+            ? ListView(
+                children: [
+                  for (final row in (_data as Map)['data'] as List)
+                    ListTile(
+                      title: Text(row['sender'] as String),
+                      subtitle: Text(
+                        '${row['quiz_title']} · ${row['completed_at']}',
+                      ),
+                      leading: Icon(
+                        row['read_at'] == null
+                            ? Icons.markunread_outlined
+                            : Icons.drafts_outlined,
+                      ),
+                      onTap: () => context.push('/quiz-shared/${row['id']}'),
+                      trailing: IconButton(
+                        tooltip: 'Dismiss',
+                        icon: const Icon(Icons.close),
+                        onPressed: () async {
+                          try {
+                            await ApiClient.instance.delete(
+                              '/quizzes/shared/${row['id']}',
+                            );
+                            _load();
+                          } catch (_) {}
+                        },
+                      ),
                     ),
-                    Text('Page $_page of $_lastPage'),
-                    TextButton(
-                      onPressed: _page < _lastPage
-                          ? () {
-                              _page++;
-                              _load();
-                            }
-                          : null,
-                      child: const Text('Next'),
-                    ),
-                  ],
-                ),
-                TextButton(
-                  onPressed: () => context.push('/quiz-invitation'),
-                  child: const Text('Continue pending invitation'),
-                ),
-                TextButton(
-                  onPressed: () => context.push('/quiz-username'),
-                  child: const Text('Set your username to receive results'),
-                ),
-              ],
-            )
-          : ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text(
-                  _data['quiz_title'] as String,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                Text(
-                  '${_data['score']} / ${_data['maximum_score']}',
-                  style: Theme.of(context).textTheme.displaySmall,
-                ),
-                Text(_data['interpretation'] as String),
-                Text('Completed ${_data['completed_at']}'),
-                Text(_data['recommendation'] as String? ?? ''),
-                const SizedBox(height: 20),
-                Text(_data['disclaimer'] as String? ?? ''),
-                const Text(
-                  'Not a substitute for professional care. This is not a diagnosis.',
-                ),
-              ],
-            ),
+                  if (((_data as Map)['data'] as List).isEmpty)
+                    const ListTile(title: Text('No shared results yet.')),
+                  TextButton(onPressed: _load, child: const Text('Refresh')),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: _page > 1
+                            ? () {
+                                _page--;
+                                _load();
+                              }
+                            : null,
+                        child: const Text('Previous'),
+                      ),
+                      Text('Page $_page of $_lastPage'),
+                      TextButton(
+                        onPressed: _page < _lastPage
+                            ? () {
+                                _page++;
+                                _load();
+                              }
+                            : null,
+                        child: const Text('Next'),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: () => context.push('/quiz-invitation'),
+                    child: const Text('Continue pending invitation'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push('/quiz-username'),
+                    child: const Text('Set your username to receive results'),
+                  ),
+                ],
+              )
+            : ListView(
+                padding: const EdgeInsets.all(pageGutter),
+                children: [
+                  Text(
+                    _data['quiz_title'] as String,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  Text(
+                    '${_data['score']} / ${_data['maximum_score']}',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                  Text(_data['interpretation'] as String),
+                  Text('Completed ${_data['completed_at']}'),
+                  Text(_data['recommendation'] as String? ?? ''),
+                  const SizedBox(height: 20),
+                  Text(_data['disclaimer'] as String? ?? ''),
+                  const Text(
+                    'Not a substitute for professional care. This is not a diagnosis.',
+                  ),
+                ],
+              ),
+      ),
     ),
   );
 }
@@ -253,7 +258,7 @@ class _QuizUsernameScreenState extends State<QuizUsernameScreen> {
     appBar: AppBar(title: const Text('Your username')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(pageGutter),
         children: [
           const Text(
             'Friends can use this unique username to share selected results with you.',
@@ -265,6 +270,7 @@ class _QuizUsernameScreenState extends State<QuizUsernameScreen> {
               errorText: _error,
             ),
           ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy ? null : _save,
             child: Text(_busy ? 'Saving…' : 'Save username'),
@@ -334,11 +340,12 @@ class _QuizInvitationScreenState extends State<QuizInvitationScreen>
     appBar: AppBar(title: const Text('Accept shared result')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(pageGutter),
         children: [
           const Text(
             'Someone shared an assessment summary with you. Accepting this invitation gives your current Cozy Health account access to that selected result.',
           ),
+          const SizedBox(height: 12),
           if (_message != null) Text(_message!),
           FilledButton(
             onPressed: _busy ? null : _accept,

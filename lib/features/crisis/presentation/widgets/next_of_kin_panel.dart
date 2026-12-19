@@ -1,3 +1,5 @@
+import '../../../../core/widgets/motion_widgets.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import 'dart:async';
 import '../../../../core/storage/token_storage.dart';
 import 'emergency_email_panel.dart';
@@ -279,7 +281,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
   Future<bool> _confirm(String title, String action) async =>
       await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => CozyDialog(
           scrollable: true,
           title: Text(title),
           content: Text('${_contact!.name}\n${_contact!.phone}'),
@@ -416,278 +418,302 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.setup ? 'Add someone you trust' : 'Next of kin'),
+        title: const Text('Next of kin'),
         automaticallyImplyLeading: !widget.setup,
+        titleSpacing: widget.setup ? context.cozyColors.wellness.page : null,
       ),
       body: SafeArea(
-        child: _loading
-            ? const ScreenSkeleton()
-            : _loadFailed
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Could not load your next of kin. Your saved data has not been changed.',
-                      ),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Retry loading'),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Reach someone you trust',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'You choose who to contact. This does not dispatch emergency assistance.',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 24),
-                    if (_editing)
-                      const Text(
-                        'Only add someone who is okay being contacted.',
-                      ),
-                    if (contact == null && !_editing) ...[
-                      AppButton(
-                        text: 'Add someone you trust',
-                        onPressed: _edit,
-                      ),
-                      SizedBox(height: wellness.contentGap),
-                      AppButton(
-                        text: 'Reach someone you trust',
-                        isOutlined: true,
-                        onPressed: () => NextOfKinPanel.shareHelpMessage(
-                          context,
-                          share: widget.share,
+        child: FadeIn(
+          loading: _loading,
+          child: _loading
+              ? const ScreenSkeleton()
+              : _loadFailed
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Could not load your next of kin. Your saved data has not been changed.',
                         ),
-                      ),
-                    ],
-                    if (_editing) ...[
-                      Text(
-                        contact == null
-                            ? 'Add your next of kin'
-                            : 'Edit next of kin',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 16),
-                      Form(
-                        key: _form,
-                        onChanged: () => _editing = true,
-                        child: Column(
-                          children: [
-                            TextFormField(
-                              controller: _name,
-                              maxLength: 100,
-                              decoration: const InputDecoration(
-                                labelText: 'Name',
-                              ),
-                              validator: (value) =>
-                                  value == null || value.trim().isEmpty
-                                  ? 'Enter their name'
-                                  : null,
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _relationship,
-                              maxLength: 100,
-                              decoration: const InputDecoration(
-                                labelText: 'Relationship (optional)',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _phone,
-                              keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                labelText: 'International phone number',
-                                helperText: 'Include + and the country code',
-                                helperMaxLines: 2,
-                              ),
-                              validator: (value) =>
-                                  NextOfKinContact.validPhone(value ?? '')
-                                  ? null
-                                  : 'Enter a number with + and its country code',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      AppButton(
-                        onPressed: _busy ? null : _save,
-                        text: _busy ? 'Saving…' : 'Save next of kin',
-                      ),
-                      if (contact != null)
                         TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _editing = false),
-                          child: const Text('Cancel'),
+                          onPressed: _load,
+                          child: const Text('Retry loading'),
                         ),
-                    ] else if (contact != null) ...[
-                      Material(
-                        shape: AppSurface.shape(
-                          context,
-                          BorderRadius.circular(16),
+                      ],
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
+                  padding: EdgeInsets.all(context.cozyColors.wellness.page),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.setup && !widget.afterMood)
+                        Text(
+                          'Step 2 of 2',
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                        color: contactCard,
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
+                      if (!widget.setup)
+                        Text(
+                          'Reach someone you trust',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'You choose who to contact. This does not dispatch emergency assistance.',
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 24),
+                      if (_editing)
+                        const Text(
+                          'Only add someone who is okay being contacted.',
+                        ),
+                      const SizedBox(height: 12),
+                      if (contact == null && !_editing) ...[
+                        AppButton(
+                          text: 'Add someone you trust',
+                          onPressed: _edit,
+                        ),
+                        SizedBox(height: wellness.contentGap),
+                        AppButton(
+                          text: 'Reach someone you trust',
+                          isOutlined: true,
+                          onPressed: () => NextOfKinPanel.shareHelpMessage(
+                            context,
+                            share: widget.share,
+                          ),
+                        ),
+                      ],
+                      if (_editing) ...[
+                        if (!widget.setup)
+                          Text(
+                            contact == null
+                                ? 'Add your next of kin'
+                                : 'Edit next of kin',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        const SizedBox(height: 16),
+                        Form(
+                          key: _form,
+                          onChanged: () => _editing = true,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                contact.name,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontFamily: outfit,
+                              TextFormField(
+                                controller: _name,
+                                maxLength: 100,
+                                decoration: const InputDecoration(
+                                  labelText: 'Name',
+                                  counterText: '',
+                                ),
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
+                                    ? 'Enter their name'
+                                    : null,
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _relationship,
+                                maxLength: 100,
+                                decoration: const InputDecoration(
+                                  labelText: 'Relationship (optional)',
+                                  counterText: '',
                                 ),
                               ),
-                              if (contact.relationship.isNotEmpty)
-                                Text(contact.relationship),
-                              SelectableText(
-                                contact.phone,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontFamily: outfit,
-                                  color: phoneInk,
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _phone,
+                                keyboardType: TextInputType.phone,
+                                decoration: const InputDecoration(
+                                  labelText: 'International phone number',
+                                  helperText: 'Include + and the country code',
+                                  helperMaxLines: 2,
                                 ),
+                                validator: (value) =>
+                                    NextOfKinContact.validPhone(value ?? '')
+                                    ? null
+                                    : 'Enter a number with + and its country code',
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      if (_review) ...[
-                        const Text('Review your help request'),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _message,
-                          maxLines: null,
-                          minLines: 3,
-                          maxLength: 1000,
-                          decoration: const InputDecoration(
-                            labelText: 'Message',
+                        const SizedBox(height: 20),
+                        AppButton(
+                          onPressed: _busy ? null : _save,
+                          text: _busy ? 'Saving…' : 'Save next of kin',
+                        ),
+                        if (contact != null)
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _editing = false),
+                            child: const Text('Cancel'),
+                          ),
+                      ] else if (contact != null) ...[
+                        Material(
+                          shape: AppSurface.shape(
+                            context,
+                            BorderRadius.circular(16),
+                          ),
+                          color: contactCard,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  contact.name,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontFamily: outfit,
+                                  ),
+                                ),
+                                if (contact.relationship.isNotEmpty)
+                                  Text(contact.relationship),
+                                SelectableText(
+                                  contact.phone,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontFamily: outfit,
+                                    color: phoneInk,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const Text(
-                          'This opens your messaging app. You must press Send there. Cozy Health cannot confirm sending or delivery.',
-                        ),
-                        const SizedBox(height: 12),
-                        AppButton(
-                          onPressed: _busy ? null : () => _launch(true),
-                          text: 'Open Messages',
-                        ),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() {
-                                  _review = false;
-                                  _error = null;
-                                  _failedSms = null;
-                                }),
-                          child: const Text('Cancel'),
-                        ),
-                      ] else ...[
-                        AppButton(
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() {
-                                  _review = true;
-                                  _error = null;
-                                  _failedSms = null;
-                                }),
-                          text: 'Prepare help message',
-                        ),
-                        const SizedBox(height: 12),
-                        AppButton(
-                          isOutlined: true,
-                          onPressed: _busy ? null : () => _launch(false),
-                          text: 'Call next of kin',
-                        ),
-                        SizedBox(height: wellness.small),
-                        emailOptions,
-                        if (_showEmail) const EmergencyEmailPanel(),
-                        SizedBox(height: wellness.section),
-                        const Divider(),
-                        Text(
-                          'Manage contact',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        SizedBox(height: wellness.small),
-                        AppButton(
-                          role: AppButtonRole.secondary,
-                          onPressed: _busy ? null : _edit,
-                          text: 'Edit next of kin',
-                        ),
-                        SizedBox(height: wellness.small),
-                        WellnessDestructiveAction(
-                          onPressed: _busy
-                              ? null
-                              : NextOfKinRepository.hardRequired
-                              ? _replace
-                              : _remove,
-                          label: NextOfKinRepository.hardRequired
-                              ? 'Replace next of kin'
-                              : 'Remove next of kin',
-                        ),
+                        const SizedBox(height: 20),
+                        if (_review) ...[
+                          const Text('Review your help request'),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _message,
+                            maxLines: null,
+                            minLines: 3,
+                            maxLength: 1000,
+                            decoration: const InputDecoration(
+                              labelText: 'Message',
+                            ),
+                          ),
+                          const Text(
+                            'This opens your messaging app. You must press Send there. Cozy Health cannot confirm sending or delivery.',
+                          ),
+                          const SizedBox(height: 12),
+                          AppButton(
+                            onPressed: _busy ? null : () => _launch(true),
+                            text: 'Open Messages',
+                          ),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() {
+                                    _review = false;
+                                    _error = null;
+                                    _failedSms = null;
+                                  }),
+                            child: const Text('Cancel'),
+                          ),
+                        ] else ...[
+                          AppButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() {
+                                    _review = true;
+                                    _error = null;
+                                    _failedSms = null;
+                                  }),
+                            text: 'Prepare help message',
+                          ),
+                          const SizedBox(height: 12),
+                          AppButton(
+                            isOutlined: true,
+                            onPressed: _busy ? null : () => _launch(false),
+                            text: 'Call next of kin',
+                          ),
+                          SizedBox(height: wellness.small),
+                          emailOptions,
+                          if (_showEmail) const EmergencyEmailPanel(),
+                          SizedBox(height: wellness.section),
+                          const Divider(),
+                          Text(
+                            'Manage contact',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          SizedBox(height: wellness.small),
+                          AppButton(
+                            role: AppButtonRole.secondary,
+                            onPressed: _busy ? null : _edit,
+                            text: 'Edit next of kin',
+                          ),
+                          SizedBox(height: wellness.small),
+                          WellnessDestructiveAction(
+                            onPressed: _busy
+                                ? null
+                                : NextOfKinRepository.hardRequired
+                                ? _replace
+                                : _remove,
+                            label: NextOfKinRepository.hardRequired
+                                ? 'Replace next of kin'
+                                : 'Remove next of kin',
+                          ),
+                        ],
                       ],
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: 16),
-                      Semantics(liveRegion: true, child: Text(_error!)),
-                      if (_failedSms != null) ...[
-                        OutlinedButton(
-                          onPressed: _busy ? null : () => _launch(_failedSms!),
-                          child: const Text('Try again'),
-                        ),
-                        TextButton(
-                          onPressed: () => Clipboard.setData(
-                            ClipboardData(text: contact!.phone),
+                      if (_error != null) ...[
+                        const SizedBox(height: 16),
+                        Semantics(liveRegion: true, child: Text(_error!)),
+                        if (_failedSms != null) ...[
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _launch(_failedSms!),
+                            child: const Text('Try again'),
                           ),
-                          child: const Text('Copy number'),
-                        ),
-                        if (_failedSms == true)
                           TextButton(
                             onPressed: () => Clipboard.setData(
-                              ClipboardData(text: _message.text),
+                              ClipboardData(text: contact!.phone),
                             ),
-                            child: const Text('Copy message'),
+                            child: const Text('Copy number'),
                           ),
+                          if (_failedSms == true)
+                            TextButton(
+                              onPressed: () => Clipboard.setData(
+                                ClipboardData(text: _message.text),
+                              ),
+                              child: const Text('Copy message'),
+                            ),
+                        ],
+                      ],
+                      if (!_guest &&
+                          !widget.setup &&
+                          (_editing || contact == null || _review)) ...[
+                        SizedBox(height: wellness.section),
+                        emailOptions,
+                        if (_showEmail) const EmergencyEmailPanel(),
+                      ],
+                      if (widget.setup &&
+                          !NextOfKinRepository.hardRequired) ...[
+                        SizedBox(height: wellness.small),
+                        Text(
+                          'You can add a contact later in Settings.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        AppButton(
+                          text: 'Skip for now',
+                          role: AppButtonRole.tertiary,
+                          onPressed: () async {
+                            await _repository.skipSetup(
+                              afterMood: widget.afterMood,
+                            );
+                            if (context.mounted && _active) {
+                              context.go(AppRouter.home);
+                            }
+                          },
+                        ),
                       ],
                     ],
-                    if (!_guest &&
-                        !widget.setup &&
-                        (_editing || contact == null || _review)) ...[
-                      SizedBox(height: wellness.section),
-                      emailOptions,
-                      if (_showEmail) const EmergencyEmailPanel(),
-                    ],
-                    if (widget.setup && !NextOfKinRepository.hardRequired)
-                      AppButton(
-                        text: "I don't have someone I can add right now",
-                        role: AppButtonRole.tertiary,
-                        onPressed: () async {
-                          await _repository.skipSetup(
-                            afterMood: widget.afterMood,
-                          );
-                          if (context.mounted && _active) {
-                            context.go(AppRouter.home);
-                          }
-                        },
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +54,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text('Requests', style: context.communityHeading3),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(child: _requests.isEmpty ? _buildEmpty() : _buildList()),
     );
@@ -70,7 +71,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
 
   Widget _buildList() {
     return ListView.builder(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(pageGutter),
       itemCount: _requests.length,
       itemBuilder: (context, index) {
         final request = _requests[index];
@@ -132,7 +133,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: Text(
@@ -150,7 +151,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                       onPressed: () => _removeRequest(index, 'declined'),
                       style: OutlinedButton.styleFrom(
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         side: BorderSide(
                           color: Theme.of(

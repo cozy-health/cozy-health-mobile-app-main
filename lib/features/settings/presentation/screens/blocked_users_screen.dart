@@ -1,3 +1,6 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
@@ -71,7 +74,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     if (row['id'] == null || _owner != LocalDbService().activeUserId) return;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => CozyDialog(
         title: Text('Unblock ${row['name']}?'),
         content: const Text(
           'They may be able to interact with you in community again.',
@@ -102,26 +105,29 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Blocked users')),
-    body: _busy
-        ? const ScreenSkeleton()
-        : ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              if (_error != null) ...[
-                Text(_error!),
-                TextButton(onPressed: _load, child: const Text('Retry')),
-              ],
-              if (_rows.isEmpty && _error == null)
-                const Text("You haven't blocked anyone."),
-              for (final row in _rows)
-                ListTile(
-                  title: Text('${row['name']}'),
-                  trailing: TextButton(
-                    onPressed: row['id'] == null ? null : () => _unblock(row),
-                    child: const Text('Unblock'),
+    body: FadeIn(
+      loading: _busy,
+      child: _busy
+          ? const ScreenSkeleton()
+          : ListView(
+              padding: const EdgeInsets.all(pageGutter),
+              children: [
+                if (_error != null) ...[
+                  Text(_error!),
+                  TextButton(onPressed: _load, child: const Text('Retry')),
+                ],
+                if (_rows.isEmpty && _error == null)
+                  const Text("You haven't blocked anyone."),
+                for (final row in _rows)
+                  ListTile(
+                    title: Text('${row['name']}'),
+                    trailing: TextButton(
+                      onPressed: row['id'] == null ? null : () => _unblock(row),
+                      child: const Text('Unblock'),
+                    ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+    ),
   );
 }

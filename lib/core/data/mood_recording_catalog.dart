@@ -8,6 +8,10 @@ final Map<String, dynamic> moodRecordingCatalog =
         as Map<String, dynamic>;
 
 int moodIntensityToStorage(int value) => value.clamp(1, 5) * 2;
+
+/// An average of stored values, on the same 1 to 5 scale people choose from.
+double moodAverageToDisplay(num stored) => stored / 2;
+
 int moodIntensityToDisplay(int value) => (value / 2).round().clamp(1, 5);
 
 Map<String, dynamic> migrateMoodRecordingDraft(Map<String, dynamic> draft) {

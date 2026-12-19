@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -107,7 +108,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
   Widget build(BuildContext context) => SettingsReferenceScaffold(
     appBar: AppBar(title: const Text('Export your saved data')),
     body: ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(pageGutter),
       children: [
         const Text(
           'Create a JSON file containing the account details, mood logs, journals, and conversations currently saved on this device.',

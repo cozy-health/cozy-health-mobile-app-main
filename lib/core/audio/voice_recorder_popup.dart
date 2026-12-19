@@ -86,6 +86,7 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
           title: title,
           children: [
             Text(message),
+            const SizedBox(height: 12),
             WellnessAction(
               label: 'Got it',
               onPressed: () => Navigator.pop(context),
@@ -406,9 +407,6 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
             ? WellnessAction(
                 key: const ValueKey('voice-confirm'),
                 label: widget.journal ? 'Save' : 'Send',
-                icon: widget.journal
-                    ? Icons.check_rounded
-                    : Icons.send_outlined,
                 filled: true,
                 onPressed: _busy ? null : _confirm,
               )
@@ -438,7 +436,6 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
             triggerMode: TooltipTriggerMode.manual,
             child: WellnessAction(
               label: 'How is this saved?',
-              icon: Icons.info_outline_rounded,
               onPressed: () => _explain(
                 'About this feature',
                 widget.journal
@@ -486,7 +483,6 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
               triggerMode: TooltipTriggerMode.manual,
               child: WellnessAction(
                 label: 'Record again',
-                icon: Icons.refresh_rounded,
                 onPressed: _busy ? null : _start,
               ),
             ),
@@ -496,7 +492,6 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
             triggerMode: TooltipTriggerMode.manual,
             child: WellnessAction(
               label: 'Discard recording',
-              icon: Icons.delete_outline_rounded,
               onPressed: _busy ? null : _requestDiscard,
             ),
           ),

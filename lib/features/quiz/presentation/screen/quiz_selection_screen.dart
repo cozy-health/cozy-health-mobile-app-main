@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -63,7 +64,6 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return EmptyState(
-            icon: Icons.cloud_off_outlined,
             title: 'Assessments could not be loaded',
             subtitle:
                 'Check your connection and try again. Your saved results are still available from Results history.',
@@ -86,7 +86,6 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
             .toList();
         if (all.isEmpty) {
           return EmptyState(
-            icon: Icons.assignment_outlined,
             title: 'No assessments are available yet',
             subtitle:
                 'Your care team has not published any approved assessments for this account. You can check again or view your saved results.',
@@ -106,71 +105,72 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
               (a) => _category == 'All' || a.definition['type'] == _category,
             )
             .toList();
-        return StreamBuilder<List<QuizAttempt>>(
-          stream: _repository.watchAttempts(),
-          builder: (context, attempts) {
-            final completed = (attempts.data ?? [])
-                .map((a) => a.assessmentId)
-                .toSet();
-            return RefreshIndicator.adaptive(
-              onRefresh: () async {
-                setState(() {
-                  _category = 'All';
-                  _catalog = _repository.catalog();
-                });
-                await _catalog;
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (all.isEmpty) ...[
-                    const Text(
-                      'No approved assessments are available. Connect to refresh the catalog.',
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _category = 'All';
-                        _catalog = _repository.catalog();
-                      }),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final type in types)
-                        ChoiceChip(
-                          label: Text(type),
-                          selected: _category == type,
-                          onSelected: (_) => setState(() => _category = type),
-                        ),
+        return FadeIn(
+          child: StreamBuilder<List<QuizAttempt>>(
+            stream: _repository.watchAttempts(),
+            builder: (context, attempts) {
+              final completed = (attempts.data ?? [])
+                  .map((a) => a.assessmentId)
+                  .toSet();
+              return RefreshIndicator.adaptive(
+                onRefresh: () async {
+                  setState(() {
+                    _category = 'All';
+                    _catalog = _repository.catalog();
+                  });
+                  await _catalog;
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (all.isEmpty) ...[
+                      const Text(
+                        'No approved assessments are available. Connect to refresh the catalog.',
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _category = 'All';
+                          _catalog = _repository.catalog();
+                        }),
+                        child: const Text('Retry'),
+                      ),
                     ],
-                  ),
-                  for (final a in assessments)
-                    Card(
-                      child: ListTile(
-                        minVerticalPadding: 18,
-                        leading: const Icon(Icons.assignment_outlined),
-                        title: Text(a.title),
-                        subtitle: Text(
-                          '${a.questions.length} questions · ${a.minutes} min${completed.contains(a.id) ? ' · Completed' : ''}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push(
-                          AppRouter.quizDetail,
-                          extra: {
-                            'id': a.id,
-                            'type': a.definition['type'],
-                            'definition': a.definition,
-                          },
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final type in types)
+                          ChoiceChip(
+                            label: Text(type),
+                            selected: _category == type,
+                            onSelected: (_) => setState(() => _category = type),
+                          ),
+                      ],
+                    ),
+                    for (final a in assessments)
+                      Card(
+                        child: ListTile(
+                          minVerticalPadding: 18,
+                          title: Text(a.title),
+                          subtitle: Text(
+                            '${a.questions.length} questions · ${a.minutes} min${completed.contains(a.id) ? ' · Completed' : ''}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push(
+                            AppRouter.quizDetail,
+                            extra: {
+                              'id': a.id,
+                              'type': a.definition['type'],
+                              'definition': a.definition,
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         );
       },
     ),

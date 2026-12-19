@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import '../../../../core/services/usage_analytics.dart';
 import '../../../../core/widgets/app_pressable.dart';
@@ -178,7 +179,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

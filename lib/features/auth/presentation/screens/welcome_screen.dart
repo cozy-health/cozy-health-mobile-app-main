@@ -7,7 +7,6 @@ import '../../../../core/services/guest_session_service.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_snackbar.dart';
 import '../widgets/auth_ui.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -19,21 +18,24 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   bool _enteringGuest = false;
+  bool _guestEntryFailed = false;
 
   Future<void> _enterGuest() async {
     if (_enteringGuest) return;
-    setState(() => _enteringGuest = true);
+    setState(() {
+      _enteringGuest = true;
+      _guestEntryFailed = false;
+    });
     try {
       await TokenStorage().clearToken();
       await GuestSessionService().enterGuestSession();
       if (mounted) context.go(AppRouter.home);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _enteringGuest = false);
-      AppSnackbar.show(
-        context,
-        AppSnackbar.error('Could not start guest mode. Please try again.'),
-      );
+      setState(() {
+        _enteringGuest = false;
+        _guestEntryFailed = true;
+      });
     }
   }
 
@@ -41,6 +43,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final w = context.cozyColors.wellness;
+    final compact =
+        MediaQuery.sizeOf(context).height <= w.onboardingCompactHeight ||
+        MediaQuery.textScalerOf(context).scale(w.label) > w.label + w.tight;
     return Scaffold(
       backgroundColor: w.canvas(
         theme.brightness,
@@ -56,49 +61,59 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      SvgPicture.asset(
-                        Assets.svg.logo,
-                        width: w.streakIcon,
-                        height: w.streakIcon,
-                        excludeFromSemantics: true,
-                      ),
-                      SizedBox(width: w.small),
-                      Flexible(
-                        child: Text(
-                          'Cozy Health',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: w.contentGap),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(w.radius),
-                    child: SizedBox(
-                      height: w.onboardingArtworkHeight,
-                      child: ColoredBox(
-                        color: w.artworkSurface,
-                        child: Image.asset(
-                          'assets/png/auth_welcome_artwork.png',
-                          fit: BoxFit.contain,
+                  if (!compact)
+                    Row(
+                      children: [
+                        SvgPicture.asset(
+                          Assets.svg.logo,
+                          width: w.streakIcon,
+                          height: w.streakIcon,
                           excludeFromSemantics: true,
+                        ),
+                        SizedBox(width: w.small),
+                        Flexible(
+                          child: Text(
+                            'Cozy Health',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (!compact) ...[
+                    SizedBox(height: w.contentGap),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(w.radius),
+                      child: SizedBox(
+                        height: w.onboardingArtworkHeight,
+                        child: ColorFiltered(
+                          colorFilter: w.artworkDim(
+                            Theme.of(context).brightness,
+                          ),
+                          child: ColoredBox(
+                            color: w.artworkSurface,
+                            child: Image.asset(
+                              'assets/png/auth_welcome_artwork.png',
+                              fit: BoxFit.contain,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: w.section),
+                  ],
+                  SizedBox(height: compact ? w.contentGap : w.section),
                   Text(
                     'A quiet space to be yourself.',
                     style: theme.textTheme.headlineMedium,
                   ),
                   SizedBox(height: w.contentGap),
                   Text(
-                    'Check in with your feelings, reflect with guided journaling, and find people who understand.',
+                    compact
+                        ? 'Check in, journal, or find support.'
+                        : 'Check in with your feelings, reflect with guided journaling, and find people who understand.',
                     style: theme.textTheme.bodyMedium,
                   ),
-                  SizedBox(height: w.section),
+                  SizedBox(height: compact ? w.contentGap : w.section),
                   AppButton(
                     key: const ValueKey('welcome-create-account'),
                     text: 'Create an account',
@@ -123,6 +138,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     isLoading: _enteringGuest,
                     onPressed: _enteringGuest ? null : _enterGuest,
                   ),
+                  if (_guestEntryFailed)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        "Couldn't start guest mode. Try again.",
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
                   Text(
                     'Try mood check-ins without an account. Your guest check-ins stay on this device.',
                     textAlign: TextAlign.center,

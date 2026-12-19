@@ -152,7 +152,6 @@ class InsightsStatus extends StatelessWidget {
     }
     if (empty) {
       return EmptyState(
-        icon: Icons.insights_outlined,
         title: 'Log a few moods to see patterns.',
         primaryCtaLabel: 'Log a mood',
         onPrimaryCta: () => context.push(AppRouter.moodFeeling),

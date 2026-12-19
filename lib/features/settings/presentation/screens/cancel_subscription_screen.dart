@@ -1,6 +1,7 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../widgets/settings_reference_scaffold.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -53,13 +54,13 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
         child: const SizedBox(
           width: 48,
           height: 48,
-          child: Icon(CupertinoIcons.chevron_back),
+          child: Icon(Icons.arrow_back),
         ),
       ),
     ),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(pageGutter),
         children: [
           Text(widget.introduction),
           const SizedBox(height: 24),
@@ -92,14 +93,16 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
                   historyOnly: widget.historyOnly,
                 );
               }
-              return WellnessPanel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'There is no store subscription linked to this account.',
-                    ),
-                  ],
+              return FadeIn(
+                child: WellnessPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'There is no store subscription linked to this account.',
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

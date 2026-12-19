@@ -1,3 +1,4 @@
+import '../theme/app_spacing.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -349,7 +350,7 @@ class _SoftUpdateBanner extends StatelessWidget {
       ),
     );
     return AnimatedSwitcher(
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 250),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
       child: visible ? banner : const SizedBox.shrink(),
     );
   }
@@ -381,20 +382,12 @@ class _BlockingAvailabilityScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(pageGutter),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    forceUpdate
-                        ? Icons.system_update_alt
-                        : Icons.construction_outlined,
-                    size: 72,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(height: 24),
                   Text(
                     forceUpdate
                         ? 'Cozy Health has been updated.'
@@ -426,26 +419,20 @@ class _BlockingAvailabilityScreen extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
                   if (forceUpdate)
                     AppButton(
                       text: 'Update now',
                       isLoading: launchingStore,
                       onPressed: onUpdate,
-                      trailingIcon: Icons.open_in_new,
                     )
                   else
-                    AppButton(
-                      text: 'Retry',
-                      onPressed: onRetry,
-                      trailingIcon: Icons.refresh,
-                    ),
+                    AppButton(text: 'Retry', onPressed: onRetry),
                   const SizedBox(height: 12),
                   AppButton(
                     text: 'Contact next of kin',
                     isOutlined: true,
                     onPressed: onCrisis,
-                    trailingIcon: Icons.favorite_outline,
                   ),
                 ],
               ),

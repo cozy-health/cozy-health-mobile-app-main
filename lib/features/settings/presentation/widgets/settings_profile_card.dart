@@ -180,7 +180,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                                   height: 18,
                                   radius: 6,
                                 ),
-                                SizedBox(height: 10),
+                                SizedBox(height: 12),
                                 SkeletonLoader(height: 12, radius: 4),
                               ],
                             ),
@@ -200,15 +200,14 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                         'Profile unavailable',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       const Text(
                         'Your profile could not be loaded. Your other settings are still available.',
                       ),
                       const SizedBox(height: 8),
-                      TextButton.icon(
+                      TextButton(
                         onPressed: _retrying ? null : _retry,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Retry profile'),
+                        child: const Text('Retry profile'),
                       ),
                     ],
                   ),

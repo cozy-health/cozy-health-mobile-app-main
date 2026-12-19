@@ -87,7 +87,7 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
           children: [
             WellnessAction(
               label: 'Back',
-              icon: Icons.arrow_back_rounded,
+              icon: Icons.arrow_back,
               onPressed: () => Navigator.of(context).pop(),
             ),
             SizedBox(height: w.gap),
@@ -161,6 +161,7 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
                             labelText: 'Why should this decision be reviewed?',
                           ),
                         ),
+                        const SizedBox(height: 12),
                         WellnessAction(
                           label: _busy == decision['id']
                               ? 'Submitting appeal...'

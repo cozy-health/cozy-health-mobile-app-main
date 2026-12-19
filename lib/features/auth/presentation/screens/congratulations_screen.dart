@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -25,10 +26,12 @@ class CongratulationsScreen extends StatelessWidget {
               shrinkWrap: true,
               padding: EdgeInsets.all(w.section),
               children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  size: w.face,
-                  color: wellnessAccentInk(context),
+                PopIn(
+                  child: Icon(
+                    Icons.check_circle_outline,
+                    size: w.face,
+                    color: wellnessAccentInk(context),
+                  ),
                 ),
                 SizedBox(height: w.section),
                 Text(
@@ -38,7 +41,7 @@ class CongratulationsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: w.contentGap),
                 const Text(
-                  'Choose what you want support with. You can start at your own pace.',
+                  'Next, you can choose what you want support with. Preferences are optional.',
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(height: w.section),

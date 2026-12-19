@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -159,7 +160,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Help & Support')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(pageGutter),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           Text('Help center', style: Theme.of(context).textTheme.headlineSmall),
@@ -176,7 +177,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           const SizedBox(height: 24),
           if (items.isEmpty)
             EmptyState(
-              icon: Icons.search,
               title: 'No questions match your search.',
               primaryCtaLabel: 'Clear search',
               onPrimaryCta: () => setState(_search.clear),
@@ -220,10 +220,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             'Still need help?',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          TextButton.icon(
+          TextButton(
             onPressed: () => context.push(AppRouter.reportProblem),
-            icon: const Icon(Icons.help_outline),
-            label: const Text('Report a problem'),
+            child: const Text('Report a problem'),
           ),
           _requestLink(
             'My support conversations',
@@ -235,10 +234,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             Icons.privacy_tip_outlined,
             AppRouter.privacyRequests,
           ),
-          TextButton.icon(
+          TextButton(
             onPressed: () => context.push(AppRouter.feedback),
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Send feedback'),
+            child: const Text('Send feedback'),
           ),
         ],
       ),

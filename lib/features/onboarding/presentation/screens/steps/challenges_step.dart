@@ -11,7 +11,7 @@ class ChallengesStep extends StatelessWidget {
   final ValueChanged<String> onToggle;
   @override
   Widget build(BuildContext context) => MultiSelectCards(
-    title: 'What are you struggling with right now?',
+    title: 'Current challenges',
     selected: selected,
     onToggle: onToggle,
     options: const {

@@ -38,9 +38,19 @@ class GoogleSignInButton extends StatelessWidget {
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(Assets.svg.google, width: 24, height: 24),
+                SvgPicture.asset(
+                  Assets.svg.google,
+                  width: 24,
+                  height: 24,
+                  excludeFromSemantics: true,
+                ),
                 const SizedBox(width: 12),
-                const Text('Continue with Google'),
+                const Flexible(
+                  child: Text(
+                    'Continue with Google',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ],
             ),
     ),

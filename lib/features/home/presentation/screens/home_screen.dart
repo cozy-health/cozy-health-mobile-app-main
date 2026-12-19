@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/startup_cover.dart';
@@ -19,7 +21,7 @@ import '../../../../core/utils/motion.dart';
 import '../../../../core/widgets/sync_queue_badge.dart';
 import '../../../../core/widgets/background_restore_badge.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
-import 'package:cozy_health/core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/app_button.dart';
 
 import '../widgets/feature_tour.dart';
 import 'package:flutter/material.dart';
@@ -95,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen>
   late final Stream<List<MoodEntry>> _moodStream;
   DashboardData? _dashboard;
   bool _loadingDashboard = true;
+  bool _refreshingDashboard = false;
+  bool _dashboardRefreshFailed = false;
   late final StreakController _streakController;
   StreamSubscription<void>? _accountSubscription;
   int _dashboardRevision = 0;
@@ -112,6 +116,8 @@ class _HomeScreenState extends State<HomeScreen>
       setState(() {
         _dashboard = null;
         _loadingDashboard = false;
+        _refreshingDashboard = false;
+        _dashboardRefreshFailed = false;
       });
       unawaited(_loadDashboard());
     });
@@ -157,56 +163,44 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadDashboard() async {
+    if (_refreshingDashboard) return;
     final revision = ++_dashboardRevision;
-    if (DemoMode.instance.enabled) {
-      if (mounted) {
-        setState(() {
-          _dashboard = null;
-          _loadingDashboard = false;
-        });
-      }
-      StartupCover.ready(context);
-      return;
-    }
-    final cached = await _homeRepo.getCachedDashboard();
-    final offline =
-        cached ?? await _homeRepo.getCachedDashboard(allowStale: true);
-    if (!mounted || revision != _dashboardRevision) return;
-    setState(() {
-      _dashboard = offline;
-      _loadingDashboard = false;
-    });
-    StartupCover.retryWith(context, () => _loadDashboard());
-    StartupCover.ready(context);
-    if (!await AuthTokenService.hasToken()) {
-      if (mounted && revision == _dashboardRevision) {
-        setState(() => _loadingDashboard = false);
-      }
-      return;
-    }
+    setState(() => _refreshingDashboard = true);
     try {
+      if (DemoMode.instance.enabled) {
+        StartupCover.ready(context);
+        return;
+      }
+      final cached = await _homeRepo.getCachedDashboard();
+      final offline =
+          cached ?? await _homeRepo.getCachedDashboard(allowStale: true);
+      if (!mounted || revision != _dashboardRevision) return;
+      setState(() {
+        _dashboard = offline ?? _dashboard;
+        _loadingDashboard = false;
+      });
+      StartupCover.retryWith(context, _loadDashboard);
+      StartupCover.ready(context);
+      final hasToken = await AuthTokenService.hasToken();
+      if (!mounted || revision != _dashboardRevision || !hasToken) return;
+
       final fresh = await _homeRepo.fetchDashboard();
       if (mounted && revision == _dashboardRevision) {
         setState(() {
           _dashboard = fresh;
+          _dashboardRefreshFailed = false;
         });
       }
     } catch (_) {
-      if (mounted && revision == _dashboardRevision) {
-        if (_dashboard == null) {
-          AppSnackbar.show(
-            context,
-            AppSnackbar.fromLegacy(
-              content: Text(
-                'Could not refresh Home. Your saved moods are still available.',
-              ),
-            ),
-          );
-        }
+      if (mounted && revision == _dashboardRevision && _dashboard == null) {
+        setState(() => _dashboardRefreshFailed = true);
       }
     } finally {
       if (mounted && revision == _dashboardRevision) {
-        setState(() => _loadingDashboard = false);
+        setState(() {
+          _loadingDashboard = false;
+          _refreshingDashboard = false;
+        });
       }
     }
   }
@@ -278,62 +272,98 @@ class _HomeScreenState extends State<HomeScreen>
                         day.day == today.day;
                   });
 
-              return FeatureTour(
-                targets: widget.tourTargets,
-                child: _DashboardScope(
-                  data: _dashboard,
-                  child: Semantics(
-                    label:
-                        'Home dashboard loaded. $streak day streak. ${recentEntries.length} recent entries.',
-                    child: RefreshIndicator.adaptive(
-                      onRefresh: () async {
-                        if (!DemoMode.instance.enabled) {
-                          await UserDataFetcher().fetchAll();
-                        }
-                        await _loadDashboard();
-                        await _streakController.refresh();
-                      },
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          context.cozyColors.wellness.page,
-                          context.cozyColors.wellness.page,
-                          context.cozyColors.wellness.page,
-                          wellnessFloatingClearance(context),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _GuestBanner(),
-                            const SyncQueueBadge(),
-                            const BackgroundRestoreBadge(),
-                            _AnimatedIn(
-                              controller: _entranceController,
-                              interval: const Interval(
-                                0,
-                                .35,
-                                curve: Curves.easeOutCubic,
+              return FadeIn(
+                child: FeatureTour(
+                  targets: widget.tourTargets,
+                  builder: (offer) => _DashboardScope(
+                    data: _dashboard,
+                    child: Semantics(
+                      label:
+                          'Home dashboard loaded. $streak day streak. ${recentEntries.length} recent entries.',
+                      child: RefreshIndicator.adaptive(
+                        onRefresh: () async {
+                          if (!DemoMode.instance.enabled) {
+                            await UserDataFetcher().fetchAll();
+                          }
+                          await _loadDashboard();
+                          await _streakController.refresh();
+                        },
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            context.cozyColors.wellness.page,
+                            context.cozyColors.wellness.page,
+                            context.cozyColors.wellness.page,
+                            wellnessFloatingClearance(context),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _GuestBanner(),
+                              const SyncQueueBadge(),
+                              const BackgroundRestoreBadge(),
+                              _AnimatedIn(
+                                controller: _entranceController,
+                                interval: const Interval(
+                                  0,
+                                  .35,
+                                  curve: Curves.easeOutCubic,
+                                ),
+                                child: const _Header(),
                               ),
-                              child: const _Header(),
-                            ),
-                            SizedBox(height: context.cozyColors.wellness.gap),
-                            _HomeDesignCards(
-                              moodSelector: _HomeEmotionStrip(
-                                key: widget.tourTargets?.hero,
+                              SizedBox(height: context.cozyColors.wellness.gap),
+                              if (_dashboardRefreshFailed) ...[
+                                WellnessPanel(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          "Couldn't refresh Home. Your saved moods are still available.",
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodyLarge,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        height:
+                                            context.cozyColors.wellness.small,
+                                      ),
+                                      AppButton(
+                                        text: 'Try again',
+                                        role: AppButtonRole.tertiary,
+                                        isLoading: _refreshingDashboard,
+                                        loadingText: 'Refreshing Home…',
+                                        onPressed: _loadDashboard,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: context.cozyColors.wellness.gap,
+                                ),
+                              ],
+                              _HomeDesignCards(
+                                moodSelector: _HomeEmotionStrip(
+                                  key: widget.tourTargets?.hero,
+                                ),
+                                reminderKey: _reminderTarget,
+                                notificationFocus: widget.notificationFocus,
+                                entries: entries,
+                                streak: streak,
+                                streakController: _streakController,
+                                tourOffer: offer,
+                                isEmpty: isEmpty,
+                                hasMoodToday: hasMoodToday,
+                                affirmation: AffirmationPanel(
+                                  compact: true,
+                                  controller: widget.affirmationController,
+                                ),
                               ),
-                              reminderKey: _reminderTarget,
-                              notificationFocus: widget.notificationFocus,
-                              entries: entries,
-                              streak: streak,
-                              streakController: _streakController,
-                              isEmpty: isEmpty,
-                              hasMoodToday: hasMoodToday,
-                              affirmation: AffirmationPanel(
-                                compact: true,
-                                controller: widget.affirmationController,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -367,42 +397,19 @@ class _GuestBanner extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.data != true) return const SizedBox.shrink();
 
+        final w = context.cozyColors.wellness;
         return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppSurface.tint(
-                context,
-                Theme.of(context).colorScheme.primary.withValues(alpha: .08),
+          padding: EdgeInsets.only(bottom: w.small),
+          child: Wrap(
+            spacing: w.contentGap,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Guest mode', style: Theme.of(context).textTheme.bodyMedium),
+              TextButton(
+                onPressed: () => context.go(AppRouter.createAccount),
+                child: const Text('Create account'),
               ),
-              borderRadius: BorderRadius.circular(12),
-              border: AppSurface.border(context),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 20,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    "You're browsing as a guest",
-                    style: AppTextStyles.body2.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.go(AppRouter.createAccount),
-                  child: Text('Create Account'),
-                ),
-              ],
-            ),
+            ],
           ),
         );
       },
@@ -448,6 +455,7 @@ class _HomeDesignCards extends StatelessWidget {
   const _HomeDesignCards({
     this.reminderKey,
     this.notificationFocus,
+    this.tourOffer,
     required this.entries,
     required this.streak,
     required this.streakController,
@@ -463,6 +471,7 @@ class _HomeDesignCards extends StatelessWidget {
   final Widget affirmation, moodSelector;
   final GlobalKey? reminderKey;
   final String? notificationFocus;
+  final Widget? tourOffer;
   @override
   Widget build(BuildContext context) {
     final t = context.cozyColors.wellness;
@@ -490,11 +499,17 @@ class _HomeDesignCards extends StatelessWidget {
               key: notificationFocus == 'affirmation' ? reminderKey : null,
               child: affirmation,
             ),
+            if (tourOffer case final offer?) ...[
+              SizedBox(height: t.gap),
+              offer,
+            ],
           ],
         ),
         trailing: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const PreferenceSuggestions(),
+            SizedBox(height: t.sectionSpacing),
             title('Your check-in rhythm'),
             HomeRhythmCard(
               key: notificationFocus == 'streak' ? reminderKey : null,
@@ -512,8 +527,6 @@ class _HomeDesignCards extends StatelessWidget {
                       ),
                     ),
             ),
-            SizedBox(height: t.sectionSpacing),
-            const PreferenceSuggestions(),
             SizedBox(height: t.sectionSpacing),
             title('A little more you-time'),
             const HomeFeatureCards(),
@@ -594,7 +607,7 @@ class _HomeSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      padding: const EdgeInsets.fromLTRB(pageGutter, 16, pageGutter, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -607,7 +620,7 @@ class _HomeSkeleton extends StatelessWidget {
               _SkeletonCircle(size: 40),
             ],
           ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           const _SkeletonBox(height: 140, radius: 20),
           SizedBox(height: 16),
           Row(
@@ -664,7 +677,7 @@ class _HomeErrorView extends StatelessWidget {
                         : AppColors.textMutedLight,
                   ),
                 ),
-                SizedBox(height: 28),
+                SizedBox(height: 24),
                 Text(
                   "We couldn't load\nyour home screen.",
                   textAlign: TextAlign.center,
@@ -684,7 +697,7 @@ class _HomeErrorView extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                SizedBox(height: 28),
+                SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -695,7 +708,7 @@ class _HomeErrorView extends StatelessWidget {
                       foregroundColor: AppColors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
                     child: Text('Try again'),
@@ -772,9 +785,9 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
                 const Text(
                   'We could not check your streak. Your saved mood check-ins are safe. Connect to the internet and try again.',
                 ),
+                const SizedBox(height: 12),
                 WellnessAction(
                   label: 'Try again',
-                  icon: Icons.refresh,
                   onPressed: _controller.refresh,
                 ),
               ],
@@ -789,11 +802,6 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(
-                Icons.local_fire_department_rounded,
-                size: t.streakIcon,
-                color: Theme.of(context).colorScheme.primary,
-              ),
               Text(
                 '$count ${count == 1 ? 'day' : 'days'}',
                 textAlign: TextAlign.center,
@@ -813,7 +821,6 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
                 SizedBox(height: t.small),
                 WellnessAction(
                   label: 'Refresh streak',
-                  icon: Icons.refresh,
                   onPressed: _controller.loading ? null : _controller.refresh,
                 ),
                 SizedBox(height: t.gap),
@@ -888,14 +895,12 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
               SizedBox(height: t.gap),
               WellnessAction(
                 label: 'Save a mood check-in',
-                icon: Icons.add_circle_outline,
                 filled: true,
                 onPressed: () => context.push(AppRouter.moodFeeling),
               ),
               SizedBox(height: t.small),
               WellnessAction(
                 label: 'View achievements',
-                icon: Icons.emoji_events_outlined,
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const AchievementsScreen(),
@@ -930,7 +935,7 @@ class InsightsScreen extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                SizedBox(height: 10),
+                SizedBox(height: 12),
                 Text(
                   'You felt calmer\nthan last week.',
                   textAlign: TextAlign.center,
@@ -944,7 +949,7 @@ class InsightsScreen extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           _WarmCard(
             color: Theme.of(context).colorScheme.surfaceContainer,
             child: Column(
@@ -957,7 +962,7 @@ class InsightsScreen extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                SizedBox(height: 18),
+                SizedBox(height: 16),
                 const _SimpleAreaChart(),
               ],
             ),
@@ -981,7 +986,7 @@ class InsightsScreen extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 28),
+          SizedBox(height: 24),
           Text(
             'What helped',
             style: AppTextStyles.heading2.copyWith(
@@ -1032,7 +1037,7 @@ class _DetailScaffold extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+          padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 24),
           child: Column(
             children: [
               Row(
@@ -1085,7 +1090,7 @@ class _BreakdownCard extends StatelessWidget {
                   : AppColors.textMutedLight,
             ),
           ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           Row(
             children: [
               if (mood != null && MoodArtwork.assetFor(mood!) != null) ...[
@@ -1128,7 +1133,7 @@ class _SimpleAreaChart extends StatelessWidget {
                     color: Theme.of(
                       context,
                     ).colorScheme.primary.withValues(alpha: .2 + value / 200),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),

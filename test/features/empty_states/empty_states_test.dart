@@ -314,7 +314,7 @@ void main() {
     await tester.tap(find.text('Monthly'));
     await tester.pumpAndSettle();
     expect(find.text('Average intensity'), findsOneWidget);
-    expect(find.text('5.0 / 10'), findsOneWidget);
+    expect(find.text('2.5 / 5'), findsOneWidget);
   });
 
   testWidgets('Journal invitation disappears when entry arrives', (
@@ -473,9 +473,10 @@ void main() {
     expect(find.text('Pick one to continue'), findsNothing);
   });
 
-  testWidgets('Legacy deletion screen shows Privacy requests', (tester) async {
+  testWidgets('Deletion screen offers both ways to confirm', (tester) async {
     await mount(tester, const AccountDeletionScreen());
-    expect(find.text('Privacy requests'), findsOneWidget);
+    expect(find.text('Delete my account'), findsOneWidget);
+    expect(find.text('Confirm with Google and delete'), findsOneWidget);
     expect(find.text('Account deleted.'), findsNothing);
   });
 

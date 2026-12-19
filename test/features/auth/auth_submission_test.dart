@@ -203,6 +203,20 @@ void main() {
           transport.finish();
           await tester.pumpAndSettle();
         }
+        final inlineError = switch (action) {
+          'registration' => "Couldn't create your account. Try again.",
+          'reset request' => "Couldn't send a reset code. Try again.",
+          'reset confirmation' => "Couldn't update your password. Try again.",
+          'login' => "Couldn't log in. Try again.",
+          _ => null,
+        };
+        if (inlineError != null) {
+          expect(
+            find.widgetWithText(InlineMessage, inlineError),
+            findsOneWidget,
+          );
+          expect(find.text("Let's try that again."), findsNothing);
+        }
         expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNotNull);
         invoke(tester.widget<AuthPrimaryButton>(button).onPressed!);
         await driveUntil(

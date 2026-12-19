@@ -366,7 +366,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                     : () => context.canPop()
                           ? context.pop()
                           : context.go('/wellness/packages'),
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(Icons.arrow_back, size: 18),
                 label: Text(
                   school ? 'Student verification' : 'Plans and pricing',
                 ),
@@ -422,6 +422,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                   const Text(
                     'Your application is awaiting review and cannot be edited.',
                   ),
+                  const SizedBox(height: 12),
                   WellnessAction(
                     label: 'Refresh application status',
                     onPressed: _busy || _loading ? null : _load,

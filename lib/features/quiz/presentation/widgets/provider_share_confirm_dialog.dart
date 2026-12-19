@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:flutter/material.dart';
 
 class ProviderShareConfirmDialog extends StatelessWidget {
@@ -14,7 +15,7 @@ class ProviderShareConfirmDialog extends StatelessWidget {
     builder: (_) => ProviderShareConfirmDialog(providerName: providerName),
   );
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => CozyDialog(
     scrollable: true,
     title: const Text('Share this assessment result?'),
     content: SingleChildScrollView(

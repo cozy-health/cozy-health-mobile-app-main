@@ -193,6 +193,7 @@ class _WellnessScreenState extends State<WellnessScreen> {
                             const Text('Three days within one week')
                           else if (row['activity'] == null)
                             Text('${row['duration_days']} days'),
+                          const SizedBox(height: 12),
                           if (row['enrolled'] != true)
                             FilledButton(
                               onPressed: busy

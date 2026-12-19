@@ -1,3 +1,5 @@
+import '../../../../core/data/mood_recording_catalog.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/chart_date_axis.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +30,7 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 800),
     );
     _chartAnimation = CurvedAnimation(
       parent: _controller,
@@ -72,11 +74,14 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
           'Activity & mood',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -114,8 +119,9 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
                             ),
                             DataCell(
                               Text(
-                                (entry.value['avg_intensity'] as num)
-                                    .toStringAsFixed(1),
+                                moodAverageToDisplay(
+                                  entry.value['avg_intensity'] as num,
+                                ).toStringAsFixed(1),
                               ),
                             ),
                           ],

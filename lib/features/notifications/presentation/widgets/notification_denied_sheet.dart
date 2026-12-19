@@ -19,12 +19,6 @@ class NotificationDeniedSheet extends StatelessWidget {
     return WellnessSheet(
       title: 'Notifications are turned off.',
       children: [
-        Icon(
-          Icons.notifications_off_outlined,
-          size: w.streakIcon,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        SizedBox(height: w.gap),
         const Text(
           'To receive reminders, turn them on in your device settings. You can change your reminder choices in Cozy at any time.',
         ),

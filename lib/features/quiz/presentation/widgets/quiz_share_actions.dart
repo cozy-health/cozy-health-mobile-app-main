@@ -1,3 +1,4 @@
+import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'dart:io';
 import 'dart:ui';
@@ -48,7 +49,7 @@ class _QuizShareActionsState extends State<QuizShareActions>
   Future<bool> _confirm(String title, String text) async =>
       await showDialog<bool>(
             context: context,
-            builder: (context) => AlertDialog(
+            builder: (context) => CozyDialog(
               scrollable: true,
               title: Text(title),
               content: Text(text),
@@ -70,7 +71,7 @@ class _QuizShareActionsState extends State<QuizShareActions>
     final controller = TextEditingController();
     final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => CozyDialog(
         scrollable: true,
         title: Text(title),
         content: TextField(controller: controller, autofocus: true),
@@ -308,12 +309,14 @@ class _QuizShareActionsState extends State<QuizShareActions>
                 ? 'This result could not be validated. Start a new assessment or delete this saved result.'
                 : 'Connect to validate and share this result.',
           ),
+        const SizedBox(height: 12),
         if (_message != null) Text(_message!),
         if (_busy) const LinearProgressIndicator(),
         OutlinedButton(
           onPressed: enabled ? () => _run(_friend) : null,
           child: const Text('Share with friend'),
         ),
+        const SizedBox(height: 12),
         OutlinedButton(
           onPressed: enabled ? () => _run(_invite) : null,
           child: const Text('Invite a friend with a link'),
@@ -333,6 +336,7 @@ class _QuizShareActionsState extends State<QuizShareActions>
             onPressed: () => context.push('/my-provider'),
             child: const Text('Link a provider'),
           ),
+        const SizedBox(height: 12),
         OutlinedButton(
           onPressed: enabled ? () => _run(_pdf) : null,
           child: const Text('Export PDF'),

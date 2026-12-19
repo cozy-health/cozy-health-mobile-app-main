@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:cozy_health/core/artwork/content_artwork.dart';
@@ -79,7 +80,6 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
 
     // For body text, using a serif fallback
     final serifStyle = TextStyle(
-      fontFamily: 'Georgia', // standard serif
       fontSize: 18,
       fontWeight: FontWeight.w400,
       height: 1.6,
@@ -150,7 +150,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                 child: SingleChildScrollView(
                   controller: _scrollController,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
+                    horizontal: pageGutter,
                     vertical: 16,
                   ),
                   child: Column(
@@ -194,7 +194,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                           style: AppTextStyles.body2.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w500,
-                            fontSize: 13,
+                            fontSize: 14,
                           ),
                         ),
                       ),

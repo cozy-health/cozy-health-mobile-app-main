@@ -1,7 +1,8 @@
+import '../../../auth/presentation/widgets/auth_ui.dart';
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/api/api_client.dart';
@@ -22,7 +23,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _confirmController = TextEditingController();
 
   final _owner = LocalDbService().activeUserId;
-  double _strength = 0;
   bool _isLoading = false;
 
   @override
@@ -33,11 +33,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
-  void _onNewPasswordChanged(String value) {
-    setState(() {
-      _strength = (value.length / 12).clamp(0.0, 1.0);
-    });
-  }
+  void _onNewPasswordChanged(String value) => setState(() {});
 
   Future<void> _save() async {
     if (_owner != LocalDbService().activeUserId) return;
@@ -95,17 +91,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           onPressed: () => context.pop(),
           tooltip: 'Back',
         ),
-        title: Text(
-          'Change Password',
-          style: AppTextStyles.heading2.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
+        title: const Text('Change password'),
         centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: pageGutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -123,37 +114,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 onChanged: _onNewPasswordChanged,
               ),
               SizedBox(height: 12),
-              // Strength bar
-              Row(
-                children: [
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: _strength,
-                      backgroundColor: AppColors.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        _strength < 0.3
-                            ? AppColors.danger
-                            : (_strength < 0.7
-                                  ? AppColors.warmOrange
-                                  : Theme.of(context).colorScheme.primary),
-                      ),
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  SizedBox(width: 16),
-                  Text(
-                    _strength < 0.3
-                        ? 'Weak'
-                        : (_strength < 0.7 ? 'Fair' : 'Strong'),
-                    style: AppTextStyles.body2.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.textMutedDark
-                          : AppColors.textMutedLight,
-                    ),
-                  ),
-                ],
-              ),
+              PasswordStrengthBar(password: _newController.text),
               SizedBox(height: 24),
               _FormField(
                 label: 'Confirm New Password',

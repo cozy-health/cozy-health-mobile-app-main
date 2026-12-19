@@ -65,116 +65,123 @@ void main() {
 
   for (final dark in [false, true]) {
     for (final width in [360.0, 390.0, 430.0]) {
-      testWidgets('Glass silhouette ${width.toInt()} dark=$dark', (
-        tester,
-      ) async {
-        final theme = (dark ? AppTheme.dark : AppTheme.light);
-        final fontTheme = theme.copyWith(
-          textTheme: theme.textTheme.copyWith(
-            bodyMedium: theme.textTheme.bodyMedium!.copyWith(
-              fontFamily: 'Outfit',
+      testWidgets(
+        'Glass silhouette ${width.toInt()} dark=$dark',
+        (tester) async {
+          final theme = (dark ? AppTheme.dark : AppTheme.light);
+          final fontTheme = theme.copyWith(
+            textTheme: theme.textTheme.copyWith(
+              bodyMedium: theme.textTheme.bodyMedium!.copyWith(
+                fontFamily: 'Outfit',
+              ),
             ),
-          ),
-        );
-        final current = ValueNotifier(0);
-        addTearDown(current.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: fontTheme,
-            home: Center(
-              child: RepaintBoundary(
-                key: surfaceCaptureKey,
-                child: SizedBox(
-                  width: width,
-                  height: 184,
-                  child: Scaffold(
-                    extendBody: true,
-                    body: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 58),
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Your check-in rhythm',
-                                  style: fontTheme.textTheme.bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600),
-                                ),
-                                Text(
-                                  'Small steps. Your pace.',
-                                  style: fontTheme.textTheme.bodyMedium,
-                                ),
-                              ],
+          );
+          final current = ValueNotifier(0);
+          addTearDown(current.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: fontTheme,
+              home: Center(
+                child: RepaintBoundary(
+                  key: surfaceCaptureKey,
+                  child: SizedBox(
+                    width: width,
+                    height: 184,
+                    child: Scaffold(
+                      extendBody: true,
+                      body: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 58),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Your check-in rhythm',
+                                    style: fontTheme.textTheme.bodyMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    'Small steps. Your pace.',
+                                    style: fontTheme.textTheme.bodyMedium,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    bottomNavigationBar: ValueListenableBuilder<int>(
-                      valueListenable: current,
-                      builder: (context, selected, _) =>
-                          CustomBottomNavigationBar(
-                            currentIndex: selected,
-                            onTap: (index) => current.value = index,
-                          ),
+                      bottomNavigationBar: ValueListenableBuilder<int>(
+                        valueListenable: current,
+                        builder: (context, selected, _) =>
+                            CustomBottomNavigationBar(
+                              currentIndex: selected,
+                              onTap: (index) => current.value = index,
+                            ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final bar = find.byKey(const ValueKey('cozy-glass-navigation'));
-        final lens = find.byKey(const ValueKey('cozy-glass-selection-lens'));
-        if (!getExpectedGlass()) {
-          expect(bar, findsNothing);
-          return;
-        }
-        void checkLens() {
-          final outer = tester.getRect(bar);
-          final inner = tester.getRect(lens);
-          final path = const StadiumBorder().getOuterPath(outer.deflate(2));
-          final lensPath = const StadiumBorder().getOuterPath(inner);
-          for (final metric in lensPath.computeMetrics()) {
-            for (var i = 0; i < 64; i++) {
-              expect(
-                path.contains(
-                  metric.getTangentForOffset(metric.length * i / 64)!.position,
-                ),
-                isTrue,
-              );
-            }
-          }
-          expect(inner.top - outer.top, glass.lensInset);
-          expect(outer.bottom - inner.bottom, glass.lensInset);
-        }
-
-        for (final index in [0, 2, 4]) {
-          final tab = find.text(labels[index]);
-          final target = find.ancestor(
-            of: tab,
-            matching: find.byType(AppPressable),
           );
-          expect(tester.getSize(target).shortestSide, greaterThanOrEqualTo(48));
-          await tester.tap(tab);
-          await tester.pump();
-          await tester.pump(glass.lensDuration * .5);
-          checkLens();
           await tester.pumpAndSettle();
-          checkLens();
-          await captureSurface(
-            tester,
-            'glass-${dark ? 'dark' : 'light'}-${width.toInt()}-${labels[index]}',
-          );
-        }
-        expect(tester.takeException(), isNull);
-      }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+          final bar = find.byKey(const ValueKey('cozy-glass-navigation'));
+          final lens = find.byKey(const ValueKey('cozy-glass-selection-lens'));
+          if (!getExpectedGlass()) {
+            expect(bar, findsNothing);
+            return;
+          }
+          void checkLens() {
+            final outer = tester.getRect(bar);
+            final inner = tester.getRect(lens);
+            final path = const StadiumBorder().getOuterPath(outer.deflate(2));
+            final lensPath = const StadiumBorder().getOuterPath(inner);
+            for (final metric in lensPath.computeMetrics()) {
+              for (var i = 0; i < 64; i++) {
+                expect(
+                  path.contains(
+                    metric
+                        .getTangentForOffset(metric.length * i / 64)!
+                        .position,
+                  ),
+                  isTrue,
+                );
+              }
+            }
+            expect(inner.top - outer.top, glass.lensInset);
+            expect(outer.bottom - inner.bottom, glass.lensInset);
+          }
+
+          for (final index in [0, 2, 4]) {
+            final tab = find.text(labels[index]);
+            final target = find.ancestor(
+              of: tab,
+              matching: find.byType(AppPressable),
+            );
+            expect(
+              tester.getSize(target).shortestSide,
+              greaterThanOrEqualTo(48),
+            );
+            await tester.tap(tab);
+            await tester.pump();
+            await tester.pump(glass.lensDuration * .5);
+            checkLens();
+            await tester.pumpAndSettle();
+            checkLens();
+            await captureSurface(
+              tester,
+              'glass-${dark ? 'dark' : 'light'}-${width.toInt()}-${labels[index]}',
+            );
+          }
+          expect(tester.takeException(), isNull);
+        },
+        variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+      );
     }
   }
 
@@ -276,7 +283,10 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     await mount(tester, stock, 430);
     final stockWidths = measure(Theme.of(tester.element(nav)));
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(
+      find.byType(BackdropFilter),
+      getExpectedGlass() ? findsOneWidget : findsNothing,
+    );
 
     await mount(tester, outfit, 430);
     final context = tester.element(nav);
@@ -293,8 +303,8 @@ void main() {
     for (final label in labels) {
       expect(
         stockWidths[label],
-        closeTo(ahemWidths[label]!, .01),
-        reason: 'The stock test font matches Ahem for $label.',
+        closeTo(measure(mountedOutfit)[label]!, .01),
+        reason: 'The app theme already uses Outfit for $label.',
       );
     }
 

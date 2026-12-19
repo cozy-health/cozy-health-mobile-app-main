@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -120,61 +121,67 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         MediaQuery.highContrastOf(context),
       ),
       appBar: AppBar(title: const Text('Member profile')),
-      body: ListView(
-        padding: EdgeInsets.all(w.page),
-        children: [
-          WellnessPanel(
-            tinted: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.person_outline_rounded,
-                  size: 48,
-                  color: wellnessAccentInk(
-                    context,
-                    background: w.accentPanel(t.colorScheme),
+      body: FadeIn(
+        loading: _loading,
+        child: ListView(
+          padding: EdgeInsets.all(w.page),
+          children: [
+            WellnessPanel(
+              tinted: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.person_outline_rounded,
+                    size: 48,
+                    color: wellnessAccentInk(
+                      context,
+                      background: w.accentPanel(t.colorScheme),
+                    ),
                   ),
-                ),
-                SizedBox(height: w.contentGap),
-                Text(username, style: t.textTheme.headlineSmall),
-                SizedBox(height: w.small),
-                const Text('Community member'),
-              ],
+                  SizedBox(height: w.contentGap),
+                  Text(username, style: t.textTheme.headlineSmall),
+                  SizedBox(height: w.small),
+                  const Text('Community member'),
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: w.sectionSpacing),
-          Text('Public posts', style: t.textTheme.titleLarge),
-          SizedBox(height: w.small),
-          const Text('Only public, non-anonymous posts appear here.'),
-          SizedBox(height: w.gap),
-          if (widget.extra['authorId'] != null &&
-              widget.extra['authorId'].toString() != _owner)
+            SizedBox(height: w.sectionSpacing),
+            Text('Public posts', style: t.textTheme.titleLarge),
+            SizedBox(height: w.small),
+            const Text('Only public, non-anonymous posts appear here.'),
+            SizedBox(height: w.gap),
+            if (widget.extra['authorId'] != null &&
+                widget.extra['authorId'].toString() != _owner)
+              const SizedBox(height: 12),
             WellnessAction(
               label: _blocking ? 'Blocking…' : 'Block member',
               onPressed: _blocking ? null : _block,
             ),
-          SizedBox(height: w.contentGap),
-          if (_loading)
-            const ScreenSkeleton()
-          else if (_error != null) ...[
-            Text(_error!),
-            TextButton(onPressed: _load, child: const Text('Retry')),
-          ] else if (_posts.isEmpty)
-            const Text('No public posts to show.')
-          else
-            for (final post in _posts)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: PostCard(
-                  post: post,
-                  onTap: () =>
-                      context.push(AppRouter.postDetail, extra: {'post': post}),
-                  onAvatarTap: () {},
-                  onLongPress: () => PostActions.show(context, post),
+            SizedBox(height: w.contentGap),
+            if (_loading)
+              const ScreenSkeleton()
+            else if (_error != null) ...[
+              Text(_error!),
+              TextButton(onPressed: _load, child: const Text('Retry')),
+            ] else if (_posts.isEmpty)
+              const Text('No public posts to show.')
+            else
+              for (final post in _posts)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: PostCard(
+                    post: post,
+                    onTap: () => context.push(
+                      AppRouter.postDetail,
+                      extra: {'post': post},
+                    ),
+                    onAvatarTap: () {},
+                    onLongPress: () => PostActions.show(context, post),
+                  ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
     );
   }

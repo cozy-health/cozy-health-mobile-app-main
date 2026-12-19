@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/plan_access_prompt.dart';
@@ -518,76 +519,81 @@ class _ProviderScreenState extends State<ProviderScreen>
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 5.w),
-          child: _loading
-              ? ScreenSkeleton()
-              : SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      3.sh,
-                      _header(context),
-                      5.sh,
-
-                      Text(
-                        'Care Provider',
-                        style: AppTextStyles.heading1.copyWith(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-
-                      2.sh,
-
-                      Text(
-                        _hasProvider
-                            ? 'Your therapist is connected to your account.'
-                            : _hasPendingProvider
-                            ? (_provider?['verification_actor'] == 'provider'
-                                  ? 'Your provider will enter the emailed code in their dashboard to connect.'
-                                  : 'Enter the verification code to complete your existing request.')
-                            : 'Add your personal therapist by entering their email address.',
-                        style: AppTextStyles.body1.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                      ),
-
-                      3.sh,
-
-                      if (_error != null) ...[
-                        FriendlyError(
-                          title: 'Something needs another look.',
-                          message: _error!,
-                          onRetry: _retry,
-                          failureCount: _failures,
-                        ),
+          child: FadeIn(
+            loading: _loading,
+            child: _loading
+                ? ScreenSkeleton()
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         3.sh,
-                      ],
-                      if (_hasProvider)
-                        _therapistCard()
-                      else if (_hasPendingProvider)
-                        _pendingVerification()
-                      else
-                        _addTherapistForm(),
+                        _header(context),
+                        5.sh,
 
-                      if (_hasProvider &&
-                          _replacement != null &&
-                          _provider?['link_id'] is int)
-                        ProviderReplacementPanel(
-                          key: ValueKey(
-                            'provider-replacement-${_provider!['link_id']}',
+                        Text(
+                          'Care Provider',
+                          style: AppTextStyles.heading1.copyWith(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
-                          originalLinkId: _provider!['link_id'] as int,
-                          state: _replacement!,
-                          service: _settingsService,
-                          onChanged: _loadProvider,
                         ),
 
-                      4.sh,
-                    ],
+                        2.sh,
+
+                        Text(
+                          _hasProvider
+                              ? 'Your therapist is connected to your account.'
+                              : _hasPendingProvider
+                              ? (_provider?['verification_actor'] == 'provider'
+                                    ? 'Your provider will enter the emailed code in their dashboard to connect.'
+                                    : 'Enter the verification code to complete your existing request.')
+                              : 'Add your personal therapist by entering their email address.',
+                          style: AppTextStyles.body1.copyWith(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                        ),
+
+                        3.sh,
+
+                        if (_error != null) ...[
+                          FriendlyError(
+                            title: 'Something needs another look.',
+                            message: _error!,
+                            onRetry: _retry,
+                            failureCount: _failures,
+                          ),
+                          3.sh,
+                        ],
+                        if (_hasProvider)
+                          _therapistCard()
+                        else if (_hasPendingProvider)
+                          _pendingVerification()
+                        else
+                          _addTherapistForm(),
+
+                        if (_hasProvider &&
+                            _replacement != null &&
+                            _provider?['link_id'] is int)
+                          ProviderReplacementPanel(
+                            key: ValueKey(
+                              'provider-replacement-${_provider!['link_id']}',
+                            ),
+                            originalLinkId: _provider!['link_id'] as int,
+                            state: _replacement!,
+                            service: _settingsService,
+                            onChanged: _loadProvider,
+                          ),
+
+                        4.sh,
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -601,7 +607,7 @@ class _ProviderScreenState extends State<ProviderScreen>
           child: Row(
             children: [
               Icon(
-                Icons.chevron_left,
+                Icons.arrow_back,
                 size: 22,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -619,7 +625,7 @@ class _ProviderScreenState extends State<ProviderScreen>
             child: Text(
               'Provider',
               style: AppTextStyles.heading2.copyWith(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
@@ -661,6 +667,7 @@ class _ProviderScreenState extends State<ProviderScreen>
 
         _invitationChoices(),
         2.sh,
+        const SizedBox(height: 12),
         AppButton(
           isLoading: _sending,
           text: _sending ? 'Sending...' : 'Send invitation',
@@ -930,15 +937,13 @@ class _ProviderScreenState extends State<ProviderScreen>
           Wrap(
             spacing: 8,
             children: [
-              TextButton.icon(
+              TextButton(
                 onPressed: _sending ? null : _copyInvitationCode,
-                icon: const Icon(Icons.copy_outlined),
-                label: const Text('Copy code'),
+                child: const Text('Copy code'),
               ),
-              TextButton.icon(
+              TextButton(
                 onPressed: _sending ? null : _shareInvitation,
-                icon: const Icon(Icons.share_outlined),
-                label: const Text('Share invitation'),
+                child: const Text('Share invitation'),
               ),
             ],
           ),
@@ -980,6 +985,7 @@ class _ProviderScreenState extends State<ProviderScreen>
               : _editProviderEmail,
           child: const Text('Wrong provider email?'),
         ),
+        const SizedBox(height: 12),
         AppButton(
           text: 'Cancel request',
           isLoading: _removing,
@@ -1006,7 +1012,7 @@ class _ProviderScreenState extends State<ProviderScreen>
           decoration: BoxDecoration(
             border: AppSurface.border(context),
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1075,7 +1081,7 @@ class _ProviderScreenState extends State<ProviderScreen>
           decoration: BoxDecoration(
             border: AppSurface.border(context),
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             children: [

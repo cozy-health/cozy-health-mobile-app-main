@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       title: Text(widget.feedback ? 'Share feedback' : 'Report a problem'),
     ),
     body: ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(pageGutter),
       children: [
         DropdownButtonFormField<String>(
           isExpanded: true,

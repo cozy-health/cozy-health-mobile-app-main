@@ -1,3 +1,4 @@
+import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:cozy_health/core/widgets/security_blur.dart';
 import 'package:flutter/material.dart';
@@ -87,7 +88,6 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
     final timestamp = DateTime.tryParse(event['created_at']?.toString() ?? '');
     final practice = provider['practice']?.toString();
     return ListTile(
-      leading: const Icon(Icons.history),
       title: Text(provider['name']?.toString() ?? 'Provider'),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,45 +116,48 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
       body: SafeArea(
         child: RefreshIndicator.adaptive(
           onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              if (_loading && _events.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: ScreenSkeleton(),
-                ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Text(_error!),
-                      TextButton(
-                        onPressed: _loading ? null : _load,
-                        child: const Text('Retry'),
-                      ),
-                    ],
+          child: FadeIn(
+            loading: _loading && _events.isEmpty,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                if (_loading && _events.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: ScreenSkeleton(),
                   ),
-                ),
-              if (!_loading && _error == null && _events.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                    'No provider has accessed your data yet.',
-                    textAlign: TextAlign.center,
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Text(_error!),
+                        TextButton(
+                          onPressed: _loading ? null : _load,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              for (final event in _events) _event(event),
-              if (_nextPage != null)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: OutlinedButton(
-                    onPressed: _loading ? null : () => _load(more: true),
-                    child: Text(_loading ? 'Loading...' : 'Load more'),
+                if (!_loading && _error == null && _events.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'No provider has accessed your data yet.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-            ],
+                for (final event in _events) _event(event),
+                if (_nextPage != null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: OutlinedButton(
+                      onPressed: _loading ? null : () => _load(more: true),
+                      child: Text(_loading ? 'Loading...' : 'Load more'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

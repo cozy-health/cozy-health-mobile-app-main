@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/services/local_db_service.dart';
@@ -63,7 +64,7 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Email verification')),
     body: ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(pageGutter),
       children: [
         Text(
           LocalDbService().getUserProfile()?.email ??
@@ -81,6 +82,7 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
             maxLength: 6,
             decoration: const InputDecoration(labelText: 'Verification code'),
           ),
+        const SizedBox(height: 12),
         if (!_verified)
           FilledButton(
             onPressed: _busy ? null : () => _request(_codeSent),

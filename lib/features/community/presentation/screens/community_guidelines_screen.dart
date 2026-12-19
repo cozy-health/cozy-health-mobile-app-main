@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -19,11 +20,14 @@ class CommunityGuidelinesScreen extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text('Guidelines', style: context.communityHeading3),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -46,43 +50,36 @@ class CommunityGuidelinesScreen extends StatelessWidget {
 
               _buildGuideline(
                 context,
-                '💛',
                 'Be kind.',
                 'Everyone here is going through something. Assume good intent. Speak to people the way you\'d want to be spoken to on your hardest day.',
               ),
               _buildGuideline(
                 context,
-                '🤝',
                 'Be honest.',
                 'Share what\'s real for you. You don\'t have to perform wellness or hide struggle. Both are welcome.',
               ),
               _buildGuideline(
                 context,
-                '🛡',
                 'Be safe.',
                 'Don\'t encourage harm — to yourself or others. If you\'re in crisis, we have support for you. If someone else is, help them find it.',
               ),
               _buildGuideline(
                 context,
-                '🔒',
                 'Be private.',
                 'What\'s shared here stays here. Don\'t screenshot, share, or repost. Don\'t share anyone\'s personal information.',
               ),
               _buildGuideline(
                 context,
-                '📍',
                 'Be here.',
-                'This isn\'t a place to sell, promote, recruit, or recruit for anything. It\'s a place to be human with other humans.',
+                'This isn\'t a place to sell, promote, or recruit for anything. It\'s a place to be human with other humans.',
               ),
               _buildGuideline(
                 context,
-                '🎁',
                 'Be generous.',
                 'If you have the energy, support someone. A kind reply goes further than you think.',
               ),
               _buildGuideline(
                 context,
-                '⏳',
                 'Be patient.',
                 'Moderators are human. Reports take time to process. We get to them.',
               ),
@@ -181,12 +178,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGuideline(
-    BuildContext context,
-    String icon,
-    String title,
-    String body,
-  ) {
+  Widget _buildGuideline(BuildContext context, String title, String body) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -198,13 +190,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(icon, style: TextStyle(fontSize: 24)),
-              SizedBox(width: 12),
-              Expanded(child: Text(title, style: context.communityHeading3)),
-            ],
-          ),
+          Text(title, style: context.communityHeading3),
           SizedBox(height: 12),
           Text(
             body,

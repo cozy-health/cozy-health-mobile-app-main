@@ -13,7 +13,8 @@ import '../widgets/post_card.dart';
 import '../../../notifications/presentation/widgets/notification_bell.dart';
 
 class CommunityHubScreen extends StatefulWidget {
-  const CommunityHubScreen({super.key, this.posts});
+  const CommunityHubScreen({super.key, this.posts, this.initialTopic});
+  final String? initialTopic;
   final List<Map<String, dynamic>>? posts;
   @override
   State<CommunityHubScreen> createState() => _CommunityHubScreenState();
@@ -21,7 +22,7 @@ class CommunityHubScreen extends StatefulWidget {
 
 class _CommunityHubScreenState extends State<CommunityHubScreen> {
   late final CommunityRepository _repository;
-  String _filter = 'All';
+  late String _filter = widget.initialTopic ?? 'All';
   bool _groups = false;
   static const _topics = [
     'All',
@@ -111,6 +112,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                       const Text(
                         'Community participation is restricted. You can still read, report, block and appeal.',
                       ),
+                      const SizedBox(height: 12),
                       WellnessAction(
                         label: 'Moderation decisions and appeals',
                         onPressed: () => context.push('/community/moderation'),
@@ -145,7 +147,6 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     else ...[
                       WellnessAction(
                         label: 'Create a post',
-                        icon: Icons.add_rounded,
                         filled: true,
                         onPressed: CommunityModerationState.instance.restricted
                             ? null
@@ -205,6 +206,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                       if (_repository.error != null &&
                           widget.posts == null) ...[
                         Text(_repository.error!),
+                        const SizedBox(height: 12),
                         WellnessAction(
                           label: 'Retry community',
                           onPressed: _repository.load,

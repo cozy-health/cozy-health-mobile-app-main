@@ -1,3 +1,5 @@
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
@@ -84,7 +86,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   Future<void> _clear() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => CozyDialog(
         title: const Text('Delete all saved conversations?'),
         content: const Text(
           'This removes conversations saved on this device and queues their deletion for your account. This cannot be undone.',
@@ -113,7 +115,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     return AssistantSubScaffold(
       title: '',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
           Text(
             'Cozy settings',
@@ -123,7 +125,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           SettingsSection(
             title: 'Voice',
             children: [
@@ -168,7 +170,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
             ],
           ),
           SettingsSection(
-            title: 'Voice',
+            title: 'Input',
             children: [
               SettingSwitch(
                 title: 'Voice input',
@@ -245,7 +247,7 @@ class SettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -256,7 +258,7 @@ class SettingsSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ...children.expand((child) => [child, const SizedBox(height: 10)]),
+          ...children.expand((child) => [child, const SizedBox(height: 12)]),
         ],
       ),
     );

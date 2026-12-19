@@ -111,7 +111,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
       children: [
         if (widget.compact || label != 'Your affirmation') ...[
           Text(
-            widget.compact ? 'A REMINDER FOR TODAY' : label,
+            widget.compact ? 'TODAY’S AFFIRMATION' : label,
             style: widget.compact
                 ? Theme.of(context).textTheme.labelMedium
                 : Theme.of(context).textTheme.labelLarge,

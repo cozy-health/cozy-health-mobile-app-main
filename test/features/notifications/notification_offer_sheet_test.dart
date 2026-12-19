@@ -114,7 +114,12 @@ void main() {
       scale: 2,
     );
     expect(tester.takeException(), isNull);
+    expect(enable.hitTestable(), findsNothing);
+    await tester.ensureVisible(enable);
+    await tester.pumpAndSettle();
     expect(enable.hitTestable(), findsOneWidget);
+    await tester.ensureVisible(decline);
+    await tester.pumpAndSettle();
     expect(decline.hitTestable(), findsOneWidget);
     expect(tester.getSize(enable).height, greaterThanOrEqualTo(48));
     expect(tester.getSize(decline).height, greaterThanOrEqualTo(48));

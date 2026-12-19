@@ -133,59 +133,58 @@ class _NotificationPermissionSheetState
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
+    final inlineActions =
+        MediaQuery.textScalerOf(context).scale(w.label) > w.label + w.tight ||
+        MediaQuery.sizeOf(context).height < w.touch * 10;
+
+    final actions = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          key: const ValueKey('reminder-enable'),
+          text: busy
+              ? 'Enabling\u2026'
+              : (_denied ? 'Open Settings' : 'Yes, remind me'),
+          onPressed: busy ? null : (_denied ? _openSettings : _enable),
+        ),
+        SizedBox(height: w.small),
+        WellnessAction(
+          key: const ValueKey('reminder-decline'),
+          label: 'Not now',
+          onPressed: busy ? null : () => Navigator.pop(context, false),
+        ),
+      ],
+    );
     return WellnessSheet(
       title: 'Can we send you gentle reminders?',
       busy: busy,
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppButton(
-            key: const ValueKey('reminder-enable'),
-            text: busy
-                ? 'Enabling\u2026'
-                : (_denied ? 'Open Settings' : 'Yes, remind me'),
-            onPressed: busy ? null : (_denied ? _openSettings : _enable),
-          ),
-          SizedBox(height: w.small),
-          WellnessAction(
-            key: const ValueKey('reminder-decline'),
-            label: 'Not now',
-            onPressed: busy ? null : () => Navigator.pop(context, false),
-          ),
-        ],
-      ),
+      footer: inlineActions ? null : actions,
       children: [
+        const Text('Mood check-in reminders are included. Choose any extras.'),
+        SizedBox(height: w.gap),
+        Text('Included', style: Theme.of(context).textTheme.labelLarge),
+        SizedBox(height: w.tight),
         const Text(
-          'Choose the reminders you want. Mood check-ins are included.',
+          'Mood check-in reminder when today’s check-in is missing.',
+          key: ValueKey('reminder-mood'),
         ),
         SizedBox(height: w.gap),
-        const WellnessSheetOption(
-          key: ValueKey('reminder-mood'),
-          label: 'Mood check-in',
-          subtitle: 'Included when today’s check-in is missing.',
-          icon: Icons.favorite_border,
-          selected: true,
-          onPressed: null,
-        ),
         WellnessSheetOption(
           key: const ValueKey('reminder-journal'),
           label: 'Journal prompts',
-          icon: Icons.auto_stories_outlined,
           selected: journal,
           onPressed: busy ? null : () => setState(() => journal = !journal),
         ),
         WellnessSheetOption(
           key: const ValueKey('reminder-streak'),
           label: 'Streak reminders',
-          icon: Icons.local_fire_department_outlined,
           selected: streak,
           onPressed: busy ? null : () => setState(() => streak = !streak),
         ),
         WellnessSheetOption(
           key: const ValueKey('reminder-affirmation'),
           label: 'Affirmations',
-          icon: Icons.auto_awesome_outlined,
           selected: affirmation,
           onPressed: busy
               ? null
@@ -197,6 +196,7 @@ class _NotificationPermissionSheetState
         ),
         if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
         SizedBox(height: w.small),
+        if (inlineActions) actions,
       ],
     );
   }

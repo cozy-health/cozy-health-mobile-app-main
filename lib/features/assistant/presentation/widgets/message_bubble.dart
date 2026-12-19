@@ -40,7 +40,7 @@ class MessageBubble extends StatelessWidget {
                 opacity: message.status == MessageStatus.sending ? .65 : 1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 16,
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
@@ -85,7 +85,7 @@ class MessageBubble extends StatelessWidget {
           ],
         ),
         if (message.status == MessageStatus.failed && onRetry != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
             child: ActionChip(label: const Text('Retry'), onPressed: onRetry),

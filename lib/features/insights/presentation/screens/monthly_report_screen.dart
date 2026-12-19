@@ -1,3 +1,4 @@
+import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +24,7 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
       'Cozy Health — ${DateFormat.yMMMM().format(_month)}\n'
       'Based on records saved on this device.\n'
       'Check-ins: ${LocalInsights.moods(month: true, period: _month).length}\n'
-      'Average intensity: ${LocalInsights.averageText(month: true, period: _month)}\n'
+      'Average intensity: ${LocalInsights.averageText(month: true, period: _month)} / 5\n'
       'Longest streak: ${LocalInsights.longestStreak(period: _month)} days\n'
       'Common triggers: ${LocalInsights.topTriggers(period: _month)}';
   Future<void> _shareSummary() async {
@@ -74,11 +75,14 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
           'Monthly report',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: pageGutter,
+            vertical: 16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -292,13 +296,11 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
 
               AppButton(
                 text: 'Share monthly summary',
-                trailingIcon: Icons.description_outlined,
                 onPressed: _shareSummary,
               ),
               SizedBox(height: 16),
               AppButton(
                 text: 'Copy monthly summary',
-                trailingIcon: Icons.download_outlined,
                 isOutlined: true,
                 onPressed: _copySummary,
               ),
