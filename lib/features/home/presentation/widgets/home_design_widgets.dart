@@ -340,16 +340,9 @@ class HomeFeatureCards extends StatelessWidget {
                   height: t.tileHeight,
                   width: double.infinity,
                   child: journal
-                      ? FractionallySizedBox(
-                          heightFactor: .7,
-                          child: SvgPicture.asset(
-                            'assets/svg/journal_nav.svg',
-                            colorFilter: ColorFilter.mode(
-                              theme.colorScheme.primary,
-                              BlendMode.srcIn,
-                            ),
-                            excludeFromSemantics: true,
-                          ),
+                      ? SvgPicture.asset(
+                          'assets/svg/journaling.svg',
+                          excludeFromSemantics: true,
                         )
                       : Image.asset(
                           'assets/png/home_quiz_brain.png',

@@ -25,11 +25,7 @@ class SafetyHelpAction extends StatelessWidget {
       label: label,
       onPressed: () => context.push(AppRouter.crisisHub),
       child: providerNote
-          ? Align(
-              alignment: AlignmentDirectional.centerStart,
-              heightFactor: 1,
-              child: text,
-            )
+          ? _note(context, text)
           : SizedBox(
               width: context.cozyColors.recording.touch,
               height: context.cozyColors.recording.touch,
@@ -39,6 +35,28 @@ class SafetyHelpAction extends StatelessWidget {
                 child: FittedBox(fit: BoxFit.scaleDown, child: text),
               ),
             ),
+    );
+  }
+
+  /// The warning and the way to help, in one box.
+  Widget _note(BuildContext context, Widget text) {
+    final theme = Theme.of(context), c = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: c.primary.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.shield_outlined, size: 18, color: c.primary),
+          const SizedBox(width: 10),
+          Expanded(child: text),
+          const SizedBox(width: 10),
+          Text('Help', style: theme.textTheme.labelLarge),
+          const Icon(Icons.chevron_right, size: 18),
+        ],
+      ),
     );
   }
 }

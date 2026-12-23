@@ -260,6 +260,8 @@ void main() {
   testWidgets(
     'main tabs load on first visit and retain inactive state without ticking',
     (tester) async {
+      final settings = await LocalDbService().settingsBox();
+      await tester.runAsync(() => settings.put('has_seen_tour', true));
       await mount(
         tester,
         const MainScreen(),
@@ -669,12 +671,10 @@ void main() {
         GlassTokens().height + GlassTokens().margins.vertical + 24,
       );
       expect(
-        tester.widget<AnimatedPositionedDirectional>(lens).duration,
+        tester.widget<AnimatedContainer>(lens).duration,
         Duration.zero,
       );
-      final initialLensStart = tester
-          .widget<AnimatedPositionedDirectional>(lens)
-          .start!;
+      final initialLensStart = tester.getRect(lens).left;
       final nav = tester.widget<CustomBottomNavigationBar>(navigation);
       expect(
         tester.widget<AppPressable>(find.byKey(nav.providerTourKey!)).label,
@@ -758,7 +758,7 @@ void main() {
       await checkTabKeyboardGeometry('Home');
       await select('Activity');
       expect(
-        tester.widget<AnimatedPositionedDirectional>(lens).start,
+        tester.getRect(lens).left,
         greaterThan(initialLensStart),
       );
       expect(

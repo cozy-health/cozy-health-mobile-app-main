@@ -86,14 +86,13 @@ void main() {
           ),
           child: FeatureTour(
             targets: targets,
-            builder: (offer) => Scaffold(
+            child: Scaffold(
               body: Column(
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
                       child: Column(
                         children: [
-                          if (offer != null) offer,
                           SizedBox(
                             key: targets.hero,
                             width: 300,
@@ -171,44 +170,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Unseen tour offers an optional introduction on first Home', (
-    tester,
-  ) async {
-    await tester.runAsync(() => settings.put('has_seen_tour', false));
+  testWidgets('Tour starts by itself on first Home', (tester) async {
     await mount(tester);
-    expect(find.text('A quick introduction'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Show me'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text("Log how you're feeling"), findsOneWidget);
+    expect(find.text('Tour 1 of 5'), findsOneWidget);
   });
 
-  testWidgets('Existing account without a tour flag is never offered a tour', (
+  testWidgets('A fresh install shows the tour with no account flags', (
     tester,
   ) async {
     await tester.runAsync(() => settings.delete('new_account_tour_pending'));
     await mount(tester);
-    expect(find.text('A quick introduction'), findsNothing);
+    expect(find.text("Log how you're feeling"), findsOneWidget);
   });
 
-  testWidgets('Seen tour shows no offer or coach marks', (tester) async {
+  testWidgets('Seen tour never returns', (tester) async {
     await tester.runAsync(() => settings.put('has_seen_tour', true));
     await mount(tester);
-    expect(find.text('A quick introduction'), findsNothing);
     expect(find.text("Log how you're feeling"), findsNothing);
   });
 
-  testWidgets('Declining introduction persists has_seen_tour', (tester) async {
+  testWidgets('Skipping the tour persists has_seen_tour', (tester) async {
     await mount(tester);
-    await tap(tester, 'Skip');
-    await flush(tester);
-    expect(settings.get('has_seen_tour'), isTrue);
-    expect(find.text('A quick introduction'), findsNothing);
-  });
-
-  testWidgets('Skipping coach marks persists has_seen_tour', (tester) async {
-    await mount(tester);
-    await tap(tester, 'Show me');
-    expect(find.text("Log how you're feeling"), findsOneWidget);
     await tap(tester, 'Skip tour');
     await flush(tester);
     expect(settings.get('has_seen_tour'), isTrue);
@@ -219,7 +202,6 @@ void main() {
     tester,
   ) async {
     await mount(tester);
-    await tap(tester, 'Show me');
     final messages = [
       "Log how you're feeling",
       'Keep a private journal',
@@ -239,18 +221,17 @@ void main() {
 
   testWidgets('Completed tour stays hidden on next visit', (tester) async {
     await mount(tester);
-    await tap(tester, 'Skip');
+    await tap(tester, 'Skip tour');
     await flush(tester);
     await tester.pumpWidget(const SizedBox.shrink());
     await mount(tester);
-    expect(find.text('A quick introduction'), findsNothing);
+    expect(find.text("Log how you're feeling"), findsNothing);
   });
 
   testWidgets('Card entrance settles without repeating animation', (
     tester,
   ) async {
     await mount(tester, reduceMotion: false);
-    await tap(tester, 'Show me');
     expect(find.text("Log how you're feeling"), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tap(tester, 'Skip tour');
@@ -259,7 +240,6 @@ void main() {
 
   testWidgets('Disposing active tour removes its overlay', (tester) async {
     await mount(tester);
-    await tap(tester, 'Show me');
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: Text('Another screen'))),
     );
@@ -276,7 +256,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await mount(tester, textScale: 2);
-    await tap(tester, 'Show me');
     expect(find.text("Log how you're feeling"), findsOneWidget);
     await tap(tester, 'Skip tour');
     await flush(tester);
@@ -302,8 +281,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('A quick introduction'), findsOneWidget);
-    await tap(tester, 'Show me');
     for (final message in [
       "Log how you're feeling",
       'Keep a private journal',

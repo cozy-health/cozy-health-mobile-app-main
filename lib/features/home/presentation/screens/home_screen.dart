@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen>
               return FadeIn(
                 child: FeatureTour(
                   targets: widget.tourTargets,
-                  builder: (offer) => _DashboardScope(
+                  child: _DashboardScope(
                     data: _dashboard,
                     child: Semantics(
                       label:
@@ -356,7 +356,6 @@ class _HomeScreenState extends State<HomeScreen>
                                 entries: entries,
                                 streak: streak,
                                 streakController: _streakController,
-                                tourOffer: offer,
                                 isEmpty: isEmpty,
                                 hasMoodToday: hasMoodToday,
                                 affirmation: AffirmationPanel(
@@ -457,7 +456,6 @@ class _HomeDesignCards extends StatelessWidget {
   const _HomeDesignCards({
     this.reminderKey,
     this.notificationFocus,
-    this.tourOffer,
     required this.entries,
     required this.streak,
     required this.streakController,
@@ -473,7 +471,6 @@ class _HomeDesignCards extends StatelessWidget {
   final Widget affirmation, moodSelector;
   final GlobalKey? reminderKey;
   final String? notificationFocus;
-  final Widget? tourOffer;
   @override
   Widget build(BuildContext context) {
     final t = context.cozyColors.wellness;
@@ -501,10 +498,6 @@ class _HomeDesignCards extends StatelessWidget {
               key: notificationFocus == 'affirmation' ? reminderKey : null,
               child: affirmation,
             ),
-            if (tourOffer case final offer?) ...[
-              SizedBox(height: t.gap),
-              offer,
-            ],
           ],
         ),
         trailing: Column(

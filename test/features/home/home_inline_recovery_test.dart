@@ -77,6 +77,8 @@ void main() {
     await local.clearAllUserData();
     await GuestSessionService().enterGuestSession();
     await local.clearAllUserData();
+    // The first-run tour would cover Home; it has its own tests.
+    await (await local.settingsBox()).put('has_seen_tour', true);
   });
 
   tearDownAll(() async {

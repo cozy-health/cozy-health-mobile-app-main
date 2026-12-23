@@ -96,7 +96,7 @@ jobs:
           echo "COZY_ANDROID_DEVELOPMENT_KEYSTORE=$COZY_ANDROID_DEVELOPMENT_KEYSTORE" >> "$GITHUB_ENV"
 
       - name: Build debug APK
-        run: flutter build apk --debug --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file=push-defines.json --dart-define=COZY_ENVIRONMENT=production --dart-define=INTERNAL_TEST_BUILD=false --dart-define="BUILD_SHA=$GITHUB_SHA" --dart-define="BUILD_RUN_ID=$GITHUB_RUN_ID"
+        run: flutter build apk --debug --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file=push-defines.json --dart-define=PLAN_PREVIEW=true --dart-define=COZY_ENVIRONMENT=production --dart-define=INTERNAL_TEST_BUILD=false --dart-define="BUILD_SHA=$GITHUB_SHA" --dart-define="BUILD_RUN_ID=$GITHUB_RUN_ID"
 
       - name: Record APK checksum and certificate
         env:

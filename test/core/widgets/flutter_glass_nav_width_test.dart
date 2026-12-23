@@ -36,9 +36,9 @@ void main() {
       return a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
     }
 
-    expect(glass.lensInset, greaterThanOrEqualTo(4));
+    expect(glass.lensWidth, lessThanOrEqualTo(glass.minimumTabWidth));
     expect(glass.radius, glass.height / 2);
-    expect((glass.height - glass.lensHeight) / 2, glass.lensInset);
+    expect(glass.lensHeight, lessThan(glass.height));
     for (final brightness in Brightness.values) {
       for (final backdrop in [Colors.black, Colors.white]) {
         for (final selected in [false, true]) {
@@ -153,8 +153,9 @@ void main() {
                 );
               }
             }
-            expect(inner.top - outer.top, glass.lensInset);
-            expect(outer.bottom - inner.bottom, glass.lensInset);
+            expect(inner.width, closeTo(glass.lensWidth, .001));
+            expect(inner.height, closeTo(glass.lensHeight, .001));
+            expect(inner.center.dy, lessThan(outer.center.dy));
           }
 
           for (final index in [0, 2, 4]) {
