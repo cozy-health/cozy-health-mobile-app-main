@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class HomeQuizCard extends StatelessWidget {
   const HomeQuizCard({super.key});
@@ -64,7 +65,7 @@ class HomeQuizCard extends StatelessWidget {
                 child: Text(
                   'Start Assessment',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.primary,
+                    color: wellnessAccentInk(context),
                   ),
                 ),
               ),

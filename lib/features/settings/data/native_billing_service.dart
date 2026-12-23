@@ -8,6 +8,8 @@ import '../../../core/services/age_eligibility_service.dart';
 import '../../../core/services/network_status.dart';
 import '../../../core/storage/token_storage.dart';
 
+enum PurchaseProblem { notStarted, notCompleted }
+
 class NativeBillingService extends ChangeNotifier {
   NativeBillingService._();
   static final instance = NativeBillingService._();
@@ -61,6 +63,8 @@ class NativeBillingService extends ChangeNotifier {
       studentReverificationRequired = false;
       busy = false;
       message = null;
+      problem = null;
+      _attempt = null;
       notifyListeners();
     });
     if (kIsWeb ||
@@ -155,6 +159,24 @@ class NativeBillingService extends ChangeNotifier {
     notifyListeners();
   }
 
+  ProductDetails? _attempt;
+
+  /// Set when a purchase the person started did not go through.
+  ({PurchaseProblem kind, ProductDetails product})? problem;
+
+  void _fail(PurchaseProblem kind) {
+    final product = _attempt;
+    _attempt = null;
+    if (product != null) problem = (kind: kind, product: product);
+  }
+
+  /// Hands the problem to one screen, so it is shown once.
+  ({PurchaseProblem kind, ProductDetails product})? takeProblem() {
+    final value = problem;
+    problem = null;
+    return value;
+  }
+
   Future<void> purchase(ProductDetails product) async {
     if (!await _ageAllowsStore()) return;
     if (!enabled ||
@@ -177,6 +199,8 @@ class NativeBillingService extends ChangeNotifier {
         return;
       }
     }
+    _attempt = product;
+    problem = null;
     final owner = _owner, token = _token, accountToken = _accountToken;
     if (accountToken == null) return;
     final info = catalog[product.id];
@@ -216,12 +240,14 @@ class NativeBillingService extends ChangeNotifier {
       if (!started && owner == _owner && token == _token) {
         busy = false;
         message = 'Purchase did not start. No paid access was granted.';
+        _fail(PurchaseProblem.notStarted);
         notifyListeners();
       }
     } catch (_) {
       if (owner != _owner || token != _token) return;
       busy = false;
       message = 'Purchase could not start. No entitlement was granted.';
+      _fail(PurchaseProblem.notStarted);
       notifyListeners();
     }
   }
@@ -282,6 +308,7 @@ class NativeBillingService extends ChangeNotifier {
         busy = false;
         message =
             'Purchase cancelled or unsuccessful. No paid access was granted.';
+        _fail(PurchaseProblem.notCompleted);
         notifyListeners();
         continue;
       }

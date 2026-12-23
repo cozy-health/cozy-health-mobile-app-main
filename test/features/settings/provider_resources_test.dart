@@ -200,7 +200,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(service.pages, isEmpty);
-    await tester.tap(find.byKey(const ValueKey('provider-tab-2')));
+    await tester.tap(find.byKey(const ValueKey('provider-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Resources from'));
     await tester.pumpAndSettle();
     expect(service.pages, [1]);
     expect(find.text('Breathing 1'), findsOneWidget);

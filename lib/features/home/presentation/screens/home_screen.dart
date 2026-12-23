@@ -25,6 +25,8 @@ import '../../../../core/widgets/app_button.dart';
 
 import '../widgets/feature_tour.dart';
 import 'package:flutter/material.dart';
+import 'package:cozy_health/core/models/streak_progress.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../widgets/preference_suggestions.dart';
 import '../../../../core/widgets/affirmation_panel.dart';
@@ -564,8 +566,8 @@ class _Header extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppPressable(
-              label: 'Open profile',
-              onPressed: () => context.push(AppRouter.editProfile),
+              label: 'Open settings',
+              onPressed: () => context.push(AppRouter.settings),
               child: Center(child: ProfileAvatar(profile: profile, size: 40)),
             ),
             SizedBox(width: context.cozyColors.wellness.small),
@@ -593,6 +595,20 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
+            IconButton(
+              key: const ValueKey('home-settings'),
+              tooltip: 'Settings',
+              onPressed: () => context.push(AppRouter.settings),
+              icon: const Icon(Icons.settings_outlined),
+              style: IconButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+            ),
+            SizedBox(width: context.cozyColors.wellness.tight),
             const NotificationBell(),
           ],
         );
@@ -797,15 +813,49 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
               bank = progress.restDays,
               run = progress.earningProgress;
           final today = DateTime.parse(progress.localDate);
-          final completed = progress.completedDates,
-              protected = progress.protectedDates;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                '$count ${count == 1 ? 'day' : 'days'}',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineLarge,
+              Center(
+                child: Container(
+                  width: 196,
+                  height: 196,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: AppColors.crisisHeart.withValues(alpha: .12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: SvgPicture.asset(
+                    'assets/svg/streak_flame.svg',
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              MergeSemantics(
+                child: Column(
+                  children: [
+                    Text(
+                      '$count',
+                      style: Theme.of(context).textTheme.displayMedium
+                          ?.copyWith(
+                            fontSize: 72,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFFF9A5C)
+                                : const Color(0xFFC2410C),
+                          ),
+                    ),
+                    Text(
+                      count == 1 ? 'day in a row' : 'days in a row',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineSmall?.copyWith(fontSize: 24),
+                    ),
+                  ],
+                ),
               ),
               SizedBox(height: t.gap),
               if (_controller.offline ||
@@ -825,8 +875,20 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
                 ),
                 SizedBox(height: t.gap),
               ],
-              const Text(
-                'One saved mood check-in completes your day. Your streak stays with you on every plan.',
+              WellnessPanel(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 6; i >= 0; i--)
+                      Expanded(
+                        child: _StreakDay(
+                          today: today,
+                          daysAgo: i,
+                          progress: progress,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               SizedBox(height: t.gap),
               WellnessPanel(
@@ -839,62 +901,28 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
                     ),
                     SizedBox(height: t.small),
                     const Text(
-                      'A rest day is used automatically when you miss a day. It protects your number without adding a check-in.',
+                      'A rest day is used automatically when you miss a day.',
                     ),
                     SizedBox(height: t.small),
-                    Text(
-                      '$run of 7 uninterrupted check-in days toward your next rest day.',
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        minHeight: 10,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: .12),
+                        value: run / 7,
+                        semanticsLabel: 'Progress toward your next rest day',
+                      ),
                     ),
+                    SizedBox(height: t.small),
+                    Text('$run of 7 check-in days toward your next rest day'),
                   ],
                 ),
               ),
               SizedBox(height: t.gap),
-              Text(
-                'Your last 7 days',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              for (var i = 6; i >= 0; i--)
-                Builder(
-                  builder: (context) {
-                    // UTC arithmetic preserves calendar labels across device DST changes.
-                    final day = DateTime.utc(
-                      today.year,
-                      today.month,
-                      today.day,
-                    ).subtract(Duration(days: i));
-                    final date = day.toIso8601String().substring(0, 10);
-                    final active = completed.contains(date),
-                        rested = protected.contains(date);
-                    final label = active
-                        ? progress.pendingDates.contains(date)
-                              ? 'Check-in waiting to sync'
-                              : 'Check-in saved'
-                        : rested
-                        ? 'Rest day used'
-                        : i == 0
-                        ? 'Still time to check in'
-                        : 'No check-in';
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: t.small),
-                      child: Row(
-                        children: [
-                          Icon(
-                            active
-                                ? Icons.check_circle_outline
-                                : rested
-                                ? Icons.nightlight_outlined
-                                : Icons.radio_button_unchecked,
-                          ),
-                          SizedBox(width: t.small),
-                          Expanded(child: Text('$date · $label')),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              SizedBox(height: t.gap),
               WellnessAction(
-                label: 'Save a mood check-in',
+                label: 'Check in today',
                 filled: true,
                 onPressed: () => context.push(AppRouter.moodFeeling),
               ),
@@ -910,6 +938,74 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _StreakDay extends StatelessWidget {
+  const _StreakDay({
+    required this.today,
+    required this.daysAgo,
+    required this.progress,
+  });
+  final DateTime today;
+  final int daysAgo;
+  final StreakProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // UTC arithmetic preserves calendar labels across device DST changes.
+    final day = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(Duration(days: daysAgo));
+    final date = day.toIso8601String().substring(0, 10);
+    final active = progress.completedDates.contains(date);
+    final rested = progress.protectedDates.contains(date);
+    final label = active
+        ? progress.pendingDates.contains(date)
+              ? 'Check-in waiting to sync'
+              : 'Check-in saved'
+        : rested
+        ? 'Rest day used'
+        : daysAgo == 0
+        ? 'Still time to check in'
+        : 'No check-in';
+    return Semantics(
+      label: '$date · $label',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? AppColors.crisisHeart : null,
+              border: Border.all(
+                width: 2,
+                color: active || daysAgo == 0
+                    ? AppColors.crisisHeart
+                    : theme.colorScheme.outlineVariant,
+              ),
+            ),
+            child: active
+                ? const Icon(Icons.check_rounded, size: 20, color: Colors.black)
+                : rested
+                ? const Icon(Icons.nightlight_outlined, size: 18)
+                : null,
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            child: Text(
+              'MTWTFSS'[day.weekday - 1],
+              style: theme.textTheme.labelMedium,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1042,18 +1138,16 @@ class _DetailScaffold extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(
+                  IconButton.outlined(
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back),
                   ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       title,
-                      textAlign: TextAlign.right,
-                      style: AppTextStyles.heading2.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                 ],

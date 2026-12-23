@@ -1,6 +1,5 @@
+import 'package:cozy_health/core/widgets/wellness_panel.dart';
 import '../../../../core/theme/app_spacing.dart';
-import 'package:cozy_health/core/artwork/content_artwork.dart';
-import 'package:cozy_health/core/widgets/illustration_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -21,59 +20,42 @@ class QuizDetailScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(pageGutter),
           children: [
-            Text(title, style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 12),
-            Text(
-              assessment != null
-                  ? assessment.questionTimeframe
-                  : 'Take a moment to reflect',
-              style: Theme.of(context).textTheme.titleMedium,
+            WellnessPanel(
+              tinted: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineMedium?.copyWith(fontSize: 26),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${assessment?.minutes ?? 3} minutes · ${assessment?.questions.length ?? 3} questions',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 20,
-              runSpacing: 8,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text('${assessment?.minutes ?? 3} minutes'),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '${assessment?.questions.length ?? 3} questions',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            IllustrationPlate(
-              height: 239,
-              asset: ContentArtwork.assessment(assessment?.id),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              assessment != null
-                  ? assessment.questionTimeframe
-                  : 'Take a few minutes to reflect on how you are feeling.',
-              style: Theme.of(context).textTheme.bodyLarge,
+            WellnessPanel(
+              child: Text(
+                assessment != null
+                    ? assessment.questionTimeframe
+                    : 'Take a few minutes to reflect on how you are feeling.',
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
             ),
             const SizedBox(height: 12),
             const Text(
               'This is not a diagnosis. Talk to a professional for clinical evaluation.',
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
             FilledButton(
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size.fromHeight(60),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),

@@ -21,7 +21,13 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        title: const Text('Settings'),
+        title: Text(
+          'Settings',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontSize: 26,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         centerTitle: false,
       ),
       body: SafeArea(
@@ -45,7 +51,6 @@ class SettingsScreen extends StatelessWidget {
                     icon: Icons.favorite_outline,
                     label: 'Next of kin',
                     subtitle: 'Set up or contact someone you trust',
-                    emphasisColor: AppColors.crisisPrimary,
                     onTap: () => context.push(AppRouter.crisisContact),
                   ),
                   _SettingsRow(
@@ -78,19 +83,9 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.appearanceSettings),
                   ),
                   _SettingsRow(
-                    icon: Icons.language,
-                    label: 'Language',
-                    onTap: () => context.push(AppRouter.languageSettings),
-                  ),
-                  _SettingsRow(
                     icon: Icons.accessibility_new,
                     label: 'Accessibility',
                     onTap: () => context.push(AppRouter.accessibilitySettings),
-                  ),
-                  _SettingsRow(
-                    icon: Icons.timer_outlined,
-                    label: 'Digital wellbeing',
-                    onTap: () => context.push(AppRouter.digitalWellbeing),
                   ),
                 ],
               ),
@@ -120,11 +115,6 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => context.push(AppRouter.activeSessions),
                   ),
                   _SettingsRow(
-                    icon: Icons.link,
-                    label: 'Connected apps',
-                    onTap: () => context.push(AppRouter.connectedApps),
-                  ),
-                  _SettingsRow(
                     icon: Icons.medical_services_outlined,
                     label: 'My provider',
                     subtitle: 'Manage your therapist connection',
@@ -141,11 +131,6 @@ class SettingsScreen extends StatelessWidget {
                     icon: Icons.task_alt,
                     label: 'Cozy Challenges',
                     onTap: () => context.push(AppRouter.wellnessChallenges),
-                  ),
-                  _SettingsRow(
-                    icon: Icons.inventory_2_outlined,
-                    label: 'Cozy Packages',
-                    onTap: () => context.push(AppRouter.wellnessPackages),
                   ),
                   _SettingsRow(
                     icon: Icons.credit_card,
@@ -291,7 +276,7 @@ class _SettingsSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             side: MediaQuery.highContrastOf(context)
                 ? BorderSide(color: colorScheme.outline)
-                : BorderSide.none,
+                : BorderSide(color: colorScheme.outlineVariant),
           ),
           clipBehavior: Clip.antiAlias,
           borderOnForeground: true,
@@ -338,10 +323,6 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = emphasisColor ?? Theme.of(context).colorScheme.onSurface;
-    final iconColor =
-        emphasisColor ??
-        Theme.of(context).textTheme.bodyMedium?.color ??
-        AppColors.textMuted;
 
     return Material(
       color: Colors.transparent,
@@ -352,8 +333,22 @@ class _SettingsRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 24, color: iconColor),
-              SizedBox(width: 16),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: emphasisColor ?? Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              SizedBox(width: 14),
               Expanded(
                 child: subtitle == null
                     ? Text(

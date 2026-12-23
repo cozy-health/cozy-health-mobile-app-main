@@ -196,7 +196,12 @@ void main() {
         find.byKey(const ValueKey('privacy-password')),
         'fixture-password',
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('privacy-submit')));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('privacy-submit')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('privacy-submit')));
       await tester.pumpAndSettle();
       expect(posts, 0);

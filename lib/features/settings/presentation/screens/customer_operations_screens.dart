@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import '../../../../core/routing/app_router.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/motion_widgets.dart';
@@ -15,7 +16,7 @@ import '../../../../core/widgets/security_blur.dart';
 import '../../data/customer_operations.dart';
 
 class _Action extends StatelessWidget {
-  const _Action(this.label, this.onPressed, {super.key});
+  const _Action(this.label, this.onPressed);
   final String label;
   final VoidCallback? onPressed;
   @override
@@ -82,19 +83,12 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
   @override
   Widget build(BuildContext context) => SecurityBlur(
     child: SettingsReferenceScaffold(
-      appBar: AppBar(title: const Text('My support conversations')),
+      appBar: AppBar(title: const Text('Support conversations')),
       body: FadeIn(
         loading: _items == null && _error == null,
         child: ListView(
           padding: EdgeInsets.all(context.cozyColors.wellness.page),
           children: [
-            const WellnessPanel(
-              tinted: true,
-              child: Text(
-                'Support messages are not read in real time. If you feel unsafe, reach someone you trust.',
-              ),
-            ),
-            const SizedBox(height: 12),
             if (_error != null)
               WellnessPanel(
                 child: Column(
@@ -128,30 +122,30 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
               for (final item in page.items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: WellnessPanel(
-                    child: ListTile(
-                      key: ValueKey('support-case-${item.id}'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(item.subject),
-                      subtitle: Text(item.status),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SupportConversationScreen(
-                              id: item.id,
-                              repository: _repository,
-                            ),
+                  child: _CaseCard(
+                    item,
+                    onOpen: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SupportConversationScreen(
+                            id: item.id,
+                            repository: _repository,
                           ),
-                        );
-                        if (mounted && _repository.current) _refresh();
-                      },
-                    ),
+                        ),
+                      );
+                      if (mounted && _repository.current) _refresh();
+                    },
                   ),
                 ),
+              const SizedBox(height: 4),
+              const _BluePanel(
+                icon: Icons.shield_outlined,
+                title: 'Not read in real time',
+                text: 'If you feel unsafe, reach someone you trust.',
+              ),
               const SizedBox(height: 12),
               AppButton(
-                text: 'Contact support',
+                text: 'Contact us',
                 onPressed: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -162,32 +156,33 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
                 },
               ),
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: _Action(
-                    'Previous page',
-                    _items != null && _page > 1
-                        ? () {
-                            _page--;
-                            _refresh();
-                          }
-                        : null,
+            if (_page > 1 || (_items?.lastPage ?? 1) > 1)
+              Row(
+                children: [
+                  Expanded(
+                    child: _Action(
+                      'Previous page',
+                      _items != null && _page > 1
+                          ? () {
+                              _page--;
+                              _refresh();
+                            }
+                          : null,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _Action(
-                    'Next page',
-                    _items != null && _page < (_items?.lastPage ?? 1)
-                        ? () {
-                            _page++;
-                            _refresh();
-                          }
-                        : null,
+                  Expanded(
+                    child: _Action(
+                      'Next page',
+                      _items != null && _page < (_items?.lastPage ?? 1)
+                          ? () {
+                              _page++;
+                              _refresh();
+                            }
+                          : null,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
@@ -506,10 +501,11 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
       _value.clear();
       _confirmed = false;
       _payloadKey = null;
-      setState(
-        () => _notice =
-            'Request received for review. Your account has not been deleted or changed by submitting this request.',
-      );
+      setState(() {
+        _list = true;
+        _notice =
+            'Request received for review. Your account has not been deleted or changed by submitting this request.';
+      });
       await _refresh();
     } catch (_) {
       if (mounted) {
@@ -562,197 +558,401 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
     }
   }
 
+  bool _list = false;
+
+  static String _name(String kind) => switch (kind) {
+    'export' => 'Account data export',
+    'correction' => 'Profile correction',
+    'deletion' => 'Account deletion',
+    _ => kind,
+  };
+
+  Widget _passwordField() => TextField(
+    key: const ValueKey('privacy-password'),
+    controller: _password,
+    enabled: !_busy,
+    obscureText: true,
+    enableSuggestions: false,
+    autocorrect: false,
+    decoration: const InputDecoration(labelText: 'Current password'),
+    onChanged: (_) => setState(() {}),
+  );
+
   @override
   Widget build(BuildContext context) => SecurityBlur(
-    child: SettingsReferenceScaffold(
-      appBar: AppBar(
-        title: Text(_exportOnly ? 'Export your data' : 'Privacy requests'),
+    child: PopScope(
+      canPop: !_list,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) setState(() => _list = false);
+      },
+      child: SettingsReferenceScaffold(
+        appBar: AppBar(
+          title: Text(_list ? 'Your requests' : 'Privacy request'),
+          leading: _list
+              ? BackButton(onPressed: () => setState(() => _list = false))
+              : null,
+        ),
+        body: ListView(
+          key: ValueKey(_list),
+          padding: EdgeInsets.all(context.cozyColors.wellness.page),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          children: [
+            if (_busy) const LinearProgressIndicator(),
+            if (_list && _error != null) _OperationNotice(_error!, error: true),
+            if (_notice != null) _OperationNotice(_notice!),
+            if (_busy || _error != null || _notice != null)
+              const SizedBox(height: 12),
+            ...(_list ? _requests() : _form()),
+          ],
+        ),
       ),
-      body: ListView(
-        padding: EdgeInsets.all(context.cozyColors.wellness.page),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          Text(
-            _exportOnly
-                ? 'Request an archive of your account data. You can check its status and download it here once it is ready.'
-                : 'Request an account-data export or a profile correction. These requests are reviewed. Your current password and verified email confirm your identity.',
+    ),
+  );
+
+  List<Widget> _form() => [
+    Text(_name(_kind), style: Theme.of(context).textTheme.headlineSmall),
+    const SizedBox(height: 8),
+    const Text(
+      'We review each request. Your password and verified email confirm it is you.',
+    ),
+    const SizedBox(height: 16),
+    if (!_exportOnly)
+      DropdownButtonFormField<String>(
+        initialValue: _kind,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Request type'),
+        items: const [
+          DropdownMenuItem(value: 'export', child: Text('Account-data export')),
+          DropdownMenuItem(
+            value: 'correction',
+            child: Text('Profile correction'),
           ),
-          if (_busy) const LinearProgressIndicator(),
-          if (_error != null) _OperationNotice(_error!, error: true),
-          if (_notice != null) _OperationNotice(_notice!),
-          const SizedBox(height: 12),
-          if (!_exportOnly)
-            DropdownButtonFormField<String>(
-              initialValue: _kind,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Request type'),
-              items: const [
-                DropdownMenuItem(
-                  value: 'export',
-                  child: Text('Account-data export'),
-                ),
-                DropdownMenuItem(
-                  value: 'correction',
-                  child: Text('Profile correction'),
-                ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) {
-                      if (value != null) {
-                        setState(() {
-                          _kind = value;
-                          _confirmed = false;
-                        });
+        ],
+        onChanged: _busy
+            ? null
+            : (value) {
+                if (value != null) {
+                  setState(() {
+                    _kind = value;
+                    _confirmed = false;
+                  });
+                }
+              },
+      ),
+    if (_kind == 'correction') ...[
+      DropdownButtonFormField<String>(
+        initialValue: _field,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Profile field'),
+        items: const [
+          DropdownMenuItem(value: 'name', child: Text('Name')),
+          DropdownMenuItem(value: 'username', child: Text('Username')),
+          DropdownMenuItem(value: 'bio', child: Text('Bio')),
+          DropdownMenuItem(value: 'timezone', child: Text('Timezone')),
+          DropdownMenuItem(value: 'country_code', child: Text('Country code')),
+        ],
+        onChanged: _busy
+            ? null
+            : (value) {
+                if (value != null) setState(() => _field = value);
+              },
+      ),
+      TextField(
+        controller: _value,
+        enabled: !_busy,
+        maxLength: 255,
+        decoration: const InputDecoration(labelText: 'Correct value'),
+        onChanged: (_) => setState(() {}),
+      ),
+    ],
+    if (!_exportOnly) const SizedBox(height: 12),
+    _passwordField(),
+    CheckboxListTile(
+      key: const ValueKey('privacy-confirm'),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: _confirmed,
+      onChanged: _busy
+          ? null
+          : (value) => setState(() => _confirmed = value == true),
+      title: Text(
+        _kind == 'export'
+            ? 'I want a copy of my account data'
+            : 'I want to correct my profile',
+      ),
+    ),
+    const SizedBox(height: 8),
+    const _BluePanel(
+      icon: Icons.download_rounded,
+      title: 'What happens next',
+      text: 'We check your request. You can follow it under Your requests.',
+    ),
+    const SizedBox(height: 16),
+    // A failed request is explained beside the button that was pressed.
+    if (_error != null) ...[
+      _OperationNotice(_error!, error: true),
+      const SizedBox(height: 12),
+    ],
+    AppButton(
+      key: const ValueKey('privacy-submit'),
+      text: 'Send request',
+      onPressed:
+          !_busy &&
+              _confirmed &&
+              _password.text.isNotEmpty &&
+              (_kind != 'correction' || _value.text.trim().isNotEmpty)
+          ? _submit
+          : null,
+    ),
+    TextButton(
+      key: const ValueKey('privacy-list'),
+      onPressed: () => setState(() => _list = true),
+      child: const Text('Your requests'),
+    ),
+    if (_exportOnly)
+      TextButton(
+        onPressed: widget.onDeviceExport,
+        child: const Text('Export data saved on this device'),
+      )
+    else
+      TextButton(
+        onPressed: () => context.push(AppRouter.accountDeletion),
+        child: const Text('Looking to delete your account?'),
+      ),
+  ];
+
+  List<Widget> _requests() {
+    final requests = (_items?.items ?? const <CustomerPrivacyRequest>[])
+        .where((r) => !_exportOnly || r.kind == 'export')
+        .toList();
+    final ready = requests.any(
+      (r) => r.kind == 'export' && r.status == 'completed',
+    );
+    return [
+      if (_items != null && requests.isEmpty)
+        WellnessPanel(
+          child: Text(
+            _exportOnly
+                ? 'No export requests yet.'
+                : 'No privacy requests yet.',
+          ),
+        ),
+      if (ready) ...[_passwordField(), const SizedBox(height: 12)],
+      for (final request in requests)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _RequestCard(
+            request,
+            name: _name(request.kind),
+            onDownload:
+                request.kind == 'export' && request.status == 'completed'
+                ? (!_busy && _password.text.isNotEmpty
+                      ? () => _download(request)
+                      : null)
+                : null,
+          ),
+        ),
+      const _BluePanel(
+        icon: Icons.lock_outline,
+        title: 'Requests are reviewed',
+        text: 'You do not need to send it again.',
+      ),
+      const SizedBox(height: 16),
+      AppButton(
+        text: 'Refresh',
+        role: AppButtonRole.secondary,
+        onPressed: _busy ? null : _refresh,
+      ),
+      if (_page > 1 || (_items?.lastPage ?? 1) > 1)
+        Row(
+          children: [
+            Expanded(
+              child: _Action(
+                'Previous page',
+                !_busy && _page > 1
+                    ? () {
+                        _page--;
+                        _refresh();
                       }
-                    },
+                    : null,
+              ),
             ),
-          if (_kind == 'correction') ...[
-            DropdownButtonFormField<String>(
-              initialValue: _field,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Profile field'),
-              items: const [
-                DropdownMenuItem(value: 'name', child: Text('Name')),
-                DropdownMenuItem(value: 'username', child: Text('Username')),
-                DropdownMenuItem(value: 'bio', child: Text('Bio')),
-                DropdownMenuItem(value: 'timezone', child: Text('Timezone')),
-                DropdownMenuItem(
-                  value: 'country_code',
-                  child: Text('Country code'),
-                ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) {
-                      if (value != null) setState(() => _field = value);
-                    },
-            ),
-            TextField(
-              controller: _value,
-              enabled: !_busy,
-              maxLength: 255,
-              decoration: const InputDecoration(labelText: 'Correct value'),
-              onChanged: (_) => setState(() {}),
+            Expanded(
+              child: _Action(
+                'Next page',
+                !_busy && _page < (_items?.lastPage ?? 1)
+                    ? () {
+                        _page++;
+                        _refresh();
+                      }
+                    : null,
+              ),
             ),
           ],
-          TextField(
-            key: const ValueKey('privacy-password'),
-            controller: _password,
-            enabled: !_busy,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Current password'),
-            onChanged: (_) => setState(() {}),
+        ),
+    ];
+  }
+}
+
+/// A quiet explanation in a tinted block.
+class _BluePanel extends StatelessWidget {
+  const _BluePanel({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+  final IconData icon;
+  final String title, text;
+
+  @override
+  Widget build(BuildContext context) => WellnessPanel(
+    tinted: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            child: Icon(icon, size: 36, color: wellnessAccentInk(context)),
           ),
-          _Action(
-            _confirmed
-                ? 'Confirmed: request $_kind'
-                : 'Confirm I want to request $_kind',
-            _busy ? null : () => setState(() => _confirmed = !_confirmed),
-            key: const ValueKey('privacy-confirm'),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 12),
-          AppButton(
-            text: _exportOnly
-                ? 'Request account archive'
-                : 'Submit privacy request',
-            onPressed:
-                !_busy &&
-                    _confirmed &&
-                    _password.text.isNotEmpty &&
-                    (_kind != 'correction' || _value.text.trim().isNotEmpty)
-                ? _submit
-                : null,
-            key: const ValueKey('privacy-submit'),
-          ),
-          if (!_exportOnly)
-            TextButton(
-              onPressed: () => context.push(AppRouter.accountDeletion),
-              child: const Text('Looking to delete your account?'),
-            ),
-          const Divider(),
-          Text('Your requests', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          if (_items?.items.isEmpty == true)
-            WellnessPanel(
-              child: Text(
-                _exportOnly
-                    ? 'No export requests yet.'
-                    : 'No privacy requests yet.',
-              ),
-            ),
-          for (final request in _items?.items ?? <CustomerPrivacyRequest>[])
-            if (!_exportOnly || request.kind == 'export')
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: context.cozyColors.wellness.small,
-                ),
-                child: WellnessPanel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${request.kind} · ${request.status}',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      if (request.outcome != null) Text(request.outcome!),
-                      if (request.kind == 'export' &&
-                          request.status == 'completed') ...[
-                        const SizedBox(height: 8),
-                        AppButton(
-                          text: 'Download approved export',
-                          onPressed: !_busy && _password.text.isNotEmpty
-                              ? () => _download(request)
-                              : null,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-          const SizedBox(height: 8),
-          AppButton(
-            text: _exportOnly
-                ? 'Refresh export status'
-                : 'Refresh privacy requests',
-            role: AppButtonRole.secondary,
-            onPressed: _busy ? null : _refresh,
-          ),
-          if (_exportOnly)
-            TextButton(
-              onPressed: widget.onDeviceExport,
-              child: const Text('Export data saved on this device'),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: _Action(
-                  'Previous page',
-                  !_busy && _page > 1
-                      ? () {
-                          _page--;
-                          _refresh();
-                        }
-                      : null,
-                ),
-              ),
-              Expanded(
-                child: _Action(
-                  'Next page',
-                  !_busy && _items != null && _page < (_items?.lastPage ?? 1)
-                      ? () {
-                          _page++;
-                          _refresh();
-                        }
-                      : null,
-                ),
-              ),
-            ],
-          ),
+          Text(text, textAlign: TextAlign.center),
         ],
       ),
     ),
   );
+}
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: 28,
+    backgroundColor: context.cozyColors.wellness.accentPanel(
+      Theme.of(context).colorScheme,
+    ),
+    child: Icon(icon, color: wellnessAccentInk(context)),
+  );
+}
+
+class _CaseCard extends StatelessWidget {
+  const _CaseCard(this.item, {required this.onOpen});
+  final SupportCase item;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = item.updatedAt;
+    final status = item.status.isEmpty
+        ? ''
+        : '${item.status[0].toUpperCase()}${item.status.substring(1).replaceAll('_', ' ')}';
+    return WellnessPanel(
+      child: ListTile(
+        key: ValueKey('support-case-${item.id}'),
+        contentPadding: EdgeInsets.zero,
+        leading: const _RoundIcon(Icons.chat_bubble_outline_rounded),
+        title: Text(item.subject),
+        subtitle: Text(
+          [
+            status,
+            if (date != null) DateFormat('d MMMM').format(date.toLocal()),
+          ].join(' · '),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onOpen,
+      ),
+    );
+  }
+}
+
+/// Sent, in review, answered. A stopped request says so in words.
+class _RequestCard extends StatelessWidget {
+  const _RequestCard(this.request, {required this.name, this.onDownload});
+  final CustomerPrivacyRequest request;
+  final String name;
+  final VoidCallback? onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), colors = theme.colorScheme;
+    final step = switch (request.status) {
+      'pending' => 1,
+      'processing' || 'held' => 2,
+      _ => 3,
+    };
+    final date = request.createdAt;
+    return WellnessPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const _RoundIcon(Icons.download_rounded),
+            title: Text(name),
+            subtitle: date == null
+                ? null
+                : Text('Sent ${DateFormat('d MMMM').format(date.toLocal())}'),
+          ),
+          for (final (number, title, detail) in [
+            (1, 'Sent', 'We have your request.'),
+            (
+              2,
+              'In review',
+              request.status == 'held'
+                  ? 'On hold. We need more time to check it.'
+                  : 'Our team is checking it.',
+            ),
+            (
+              3,
+              switch (request.status) {
+                'declined' => 'Declined',
+                'failed' => 'Could not be completed',
+                _ => 'Answered',
+              },
+              request.outcome ?? 'The result shows here.',
+            ),
+          ])
+            Semantics(
+              label: number <= step ? 'Reached' : 'Not reached yet',
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: number <= step
+                      ? colors.primary
+                      : colors.outlineVariant,
+                  child: CircleAvatar(
+                    radius: number <= step ? 18 : 16,
+                    backgroundColor: number <= step
+                        ? colors.primary
+                        : colors.surface,
+                    child: Text(
+                      '$number',
+                      style: TextStyle(
+                        color: number <= step
+                            ? colors.onPrimary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                title: Text(title),
+                subtitle: Text(detail),
+              ),
+            ),
+          if (request.kind == 'export' && request.status == 'completed')
+            AppButton(text: 'Download approved export', onPressed: onDownload),
+        ],
+      ),
+    );
+  }
 }

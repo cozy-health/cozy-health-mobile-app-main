@@ -102,12 +102,9 @@ void main() {
       await tester.scrollUntilVisible(likes, 250);
       expect(tester.widget<SwitchListTile>(likes).value, isTrue);
       expect(tester.widget<SwitchListTile>(likes).onChanged, isNotNull);
-      final phone = find.widgetWithText(
-        SwitchListTile,
-        'Community phone alerts',
-      );
+      final phone = find.widgetWithText(SwitchListTile, 'Phone alerts');
       await tester.ensureVisible(phone);
-      expect(tester.widget<SwitchListTile>(phone).onChanged, isNull);
+      expect(tester.widget<SwitchListTile>(phone).value, isFalse);
       await tester.ensureVisible(likes);
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
@@ -260,7 +257,7 @@ void main() {
       }
     });
     await show(tester, const AchievementsScreen());
-    expect(find.textContaining('2 of 5 milestones earned.'), findsOneWidget);
+    expect(find.textContaining('2 of 5 trophies earned.'), findsOneWidget);
     expect(
       tester
           .widget<AchievementContent>(find.byType(AchievementContent))
@@ -276,7 +273,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => local.moodBox.clear());
     await show(tester, const AchievementsScreen());
-    expect(find.textContaining('2 of 5 milestones earned.'), findsOneWidget);
+    expect(find.textContaining('2 of 5 trophies earned.'), findsOneWidget);
     final snapshot = tester
         .widget<AchievementContent>(find.byType(AchievementContent))
         .snapshot;

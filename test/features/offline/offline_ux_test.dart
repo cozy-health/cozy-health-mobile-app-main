@@ -152,7 +152,10 @@ void main() {
     );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Saved locally — will sync when online'), findsOneWidget);
+    expect(
+      find.text('Saved on this phone. It will sync later.'),
+      findsOneWidget,
+    );
   });
   testWidgets('acknowledged save uses Saved', (tester) async {
     await tester.pumpWidget(

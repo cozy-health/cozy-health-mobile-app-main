@@ -1,3 +1,4 @@
+import '../../../../core/widgets/state_art.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/services/network_status.dart';
 import 'package:flutter/material.dart';
@@ -137,15 +138,18 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: w.gap),
       child: WellnessPanel(
-        tinted: status == 'assigned',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
           children: [
+            Text(
+              'From ${provider['name'] ?? 'your provider'}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             Text(
               resource['title']?.toString() ?? 'Resource',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text('From ${provider['name'] ?? 'your provider'}'),
             if (provider['practice'] != null)
               Text(provider['practice'].toString()),
             Text(
@@ -166,10 +170,14 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
                     'declined': 'Declined',
                   }[status] ??
                   status,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: wellnessAccentInk(context),
+              ),
             ),
             if (url != null && url.isNotEmpty)
               WellnessAction(
                 label: 'Open resource',
+                filled: true,
                 onPressed: _offline ? null : () => _open(url),
               ),
             if (status == 'assigned')
@@ -178,7 +186,6 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
                 children: [
                   WellnessAction(
                     label: 'Mark complete',
-                    filled: true,
                     onPressed: _offline || _updating != null
                         ? null
                         : () => _update(item, 'completed'),
@@ -215,8 +222,17 @@ class _ProviderResourcesScreenState extends State<ProviderResourcesScreen> {
       if (_loading && _items.isEmpty) const ScreenSkeleton(),
       if (!_loading && _error == null && _items.isEmpty)
         const Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('Resources assigned by your provider will appear here.'),
+          padding: EdgeInsets.symmetric(vertical: 60),
+          child: Column(
+            children: [
+              StateArt(icon: Icons.description_outlined),
+              SizedBox(height: 20),
+              Text(
+                'Resources assigned by your provider will appear here.',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ..._items.map(_card),
       if (_page < _lastPage && _items.isNotEmpty)

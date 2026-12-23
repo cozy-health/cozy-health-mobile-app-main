@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/models/reminder_settings.dart';
 import '../../data/profile_repository.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class ReminderTimesScreen extends StatefulWidget {
   const ReminderTimesScreen({super.key});
@@ -88,14 +89,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-          tooltip: 'Back',
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
       ),
       body: SafeArea(
         child: Column(
@@ -178,9 +172,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
                                       _selectedTime.format(context),
                                       style: AppTextStyles.heading1.copyWith(
                                         fontSize: 48,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
+                                        color: wellnessAccentInk(context),
                                       ),
                                     ),
                                   ),
@@ -188,7 +180,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
                                 SizedBox(width: 12),
                                 Icon(
                                   Icons.edit,
-                                  color: Theme.of(context).colorScheme.primary,
+                                  color: wellnessAccentInk(context),
                                   size: 24,
                                 ),
                               ],

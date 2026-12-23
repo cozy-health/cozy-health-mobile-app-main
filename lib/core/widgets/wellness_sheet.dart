@@ -3,6 +3,7 @@ import '../storage/token_storage.dart';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import '../theme/cozy_colors.dart';
 import '../utils/haptics.dart';
 import 'app_pressable.dart';
@@ -113,6 +114,7 @@ class WellnessSheet extends StatelessWidget {
     required this.children,
     this.onClose,
     this.closeIcon = Icons.close_rounded,
+    this.showClose = true,
     this.busy = false,
     this.controller,
     this.footer,
@@ -123,6 +125,7 @@ class WellnessSheet extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onClose;
   final IconData closeIcon;
+  final bool showClose;
   final bool busy;
   @override
   Widget build(BuildContext context) {
@@ -173,22 +176,24 @@ class WellnessSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(width: w.small),
-                  Tooltip(
-                    message: 'Close',
-                    excludeFromSemantics: true,
-                    child: AppPressable(
-                      key: const ValueKey('wellness-sheet-close'),
-                      label: 'Close $title',
-                      onPressed: busy
-                          ? null
-                          : onClose ?? () => Navigator.pop(context),
-                      child: SizedBox.square(
-                        dimension: w.touch,
-                        child: Icon(closeIcon, color: c.onSurface),
+                  if (showClose) ...[
+                    SizedBox(width: w.small),
+                    Tooltip(
+                      message: 'Close',
+                      excludeFromSemantics: true,
+                      child: AppPressable(
+                        key: const ValueKey('wellness-sheet-close'),
+                        label: 'Close $title',
+                        onPressed: busy
+                            ? null
+                            : onClose ?? () => Navigator.pop(context),
+                        child: SizedBox.square(
+                          dimension: w.touch,
+                          child: Icon(closeIcon, color: c.onSurface),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             );
@@ -314,6 +319,9 @@ class WellnessSheetOption extends StatelessWidget {
               if (selected == true) ...[
                 SizedBox(width: w.small),
                 Icon(Icons.check_rounded, color: ink),
+              ] else if (selected == null) ...[
+                SizedBox(width: w.small),
+                Icon(Icons.chevron_right_rounded, color: c.onSurfaceVariant),
               ],
             ],
           ),
@@ -334,21 +342,22 @@ class WellnessDestructiveAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme, w = context.cozyColors.wellness;
-    final foreground = context.cozyColors.recording.controlColor(
-      c.onError,
-      c.error,
-      c.error.computeLuminance() > .179 ? Colors.black : Colors.white,
-    );
+    // White on red reads the same in light and dark.
+    final highContrast = MediaQuery.highContrastOf(context);
+    final fill = highContrast ? c.error : AppColors.crisisDanger;
+    final foreground = highContrast ? c.onError : Colors.white;
     return AppPressable(
       label: label,
       onPressed: onPressed,
       child: Container(
         alignment: Alignment.center,
-        constraints: BoxConstraints(minHeight: w.touch),
+        constraints: const BoxConstraints(minHeight: 56),
         padding: EdgeInsets.all(w.contentGap),
         decoration: BoxDecoration(
-          color: onPressed == null ? c.surface : c.error,
-          border: Border.all(color: c.outlineVariant),
+          color: onPressed == null ? c.surface : fill,
+          border: onPressed == null || highContrast
+              ? Border.all(color: c.outlineVariant)
+              : null,
           borderRadius: BorderRadius.circular(w.tileRadius),
         ),
         child: Text(
@@ -369,6 +378,7 @@ Future<bool> confirmWellnessAction(
   required String message,
   required String action,
   String cancel = 'Cancel',
+  bool destructive = true,
   void Function(Route<dynamic>?)? onRoute,
 }) async {
   AppHaptics.medium();
@@ -388,7 +398,8 @@ Future<bool> confirmWellnessAction(
                 child: Text(cancel),
               ),
               CupertinoDialogAction(
-                isDestructiveAction: true,
+                isDestructiveAction: destructive,
+                isDefaultAction: !destructive,
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(action),
               ),
@@ -405,17 +416,25 @@ Future<bool> confirmWellnessAction(
       onRoute?.call(ModalRoute.of(context));
       return WellnessSheet(
         title: title,
+        showClose: false,
         children: [
           Text(message),
           SizedBox(height: context.cozyColors.wellness.gap),
+          if (destructive)
+            WellnessDestructiveAction(
+              label: action,
+              onPressed: () => Navigator.pop(context, true),
+            )
+          else
+            WellnessAction(
+              label: action,
+              filled: true,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          SizedBox(height: context.cozyColors.wellness.small),
           WellnessAction(
             label: cancel,
             onPressed: () => Navigator.pop(context, false),
-          ),
-          SizedBox(height: context.cozyColors.wellness.small),
-          WellnessDestructiveAction(
-            label: action,
-            onPressed: () => Navigator.pop(context, true),
           ),
         ],
       );

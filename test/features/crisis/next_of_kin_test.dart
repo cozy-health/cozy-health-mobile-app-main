@@ -178,7 +178,9 @@ void main() {
       expect(find.text('Sign in to save a contact'), findsNothing);
       await tap(tester, 'Save next of kin');
       expect(find.text('Sign in to save a contact'), findsOneWidget);
-      await tap(tester, 'Cancel');
+      // Signing in deletes nothing, so it must not look like a warning.
+      expect(find.byType(WellnessDestructiveAction), findsNothing);
+      await tap(tester, 'Not now');
       expect(repo.saves, 0);
     },
   );

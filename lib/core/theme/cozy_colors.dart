@@ -14,12 +14,12 @@ class CozyColors extends ThemeExtension<CozyColors> {
     required this.triggerHigh,
     this.recording = const MoodRecordingTokens(),
     this.recordingCategoryFills = const [
-      Color(0xFFF3F9F5),
-      Color(0xFFFEF6F1),
-      Color(0xFFF6F8FB),
-      Color(0xFFFCF7F6),
-      Color(0xFFF6E3E7),
-      Color(0xFFEDF7F8),
+      Color(0xFFF3F7FD),
+      Color(0xFFF3F7FD),
+      Color(0xFFF3F7FD),
+      Color(0xFFF3F7FD),
+      Color(0xFFF3F7FD),
+      Color(0xFFF3F7FD),
     ],
   });
   final Color crisis,
@@ -44,12 +44,12 @@ class CozyColors extends ThemeExtension<CozyColors> {
   );
   static const dark = CozyColors(
     recordingCategoryFills: [
-      Color(0xFF17251E),
-      Color(0xFF2B211B),
-      Color(0xFF1D2430),
-      Color(0xFF292122),
-      Color(0xFF302027),
-      Color(0xFF19292C),
+      Color(0xFF1B222E),
+      Color(0xFF1B222E),
+      Color(0xFF1B222E),
+      Color(0xFF1B222E),
+      Color(0xFF1B222E),
+      Color(0xFF1B222E),
     ],
     crisis: AppColors.crisisPrimary,
     calendarBg: AppColors.accentPeachDark,
@@ -162,13 +162,14 @@ class MoodRecordingTokens {
   double get pressScale => .98;
   Duration get pressDuration => const Duration(milliseconds: 90);
   Duration get transitionDuration => const Duration(milliseconds: 200);
+  // Blue only: one ink for every group, readable on light and dark.
   List<Color> get categoryInks => const [
-    Color(0xFF00A642),
-    Color(0xFFF25C05),
-    Color(0xFF0460D8),
-    Color(0xFFF97066),
-    Color(0xFFF04D6E),
-    Color(0xFF00A0A6),
+    Color(0xFF2572E0),
+    Color(0xFF2572E0),
+    Color(0xFF2572E0),
+    Color(0xFF2572E0),
+    Color(0xFF2572E0),
+    Color(0xFF2572E0),
   ];
 }
 

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../data/auth_service.dart';
@@ -252,7 +253,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
         if (didPop) unawaited(_model.cancel());
       },
       child: AuthScaffold(
-        eyebrow: emailStep ? 'ONE SMALL STEP' : null,
         title: emailStep
             ? 'Check your email.'
             : widget.settings
@@ -278,17 +278,13 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               _model.secondsLeft > 0
                   ? 'Check expires in ${_model.secondsLeft ~/ 60}m ${_model.secondsLeft % 60}s.'
                   : 'This check has expired. Start sign-in again.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 16),
             if (challenge.method == 'email') ...[
-              Text(
-                delivery == 'queued'
-                    ? 'A code is queued for email delivery. Check your inbox and spam folder.'
-                    : delivery == 'failed' || delivery == 'unavailable'
-                    ? 'The email could not be queued. You can retry sending after the cooldown.'
-                    : 'Use the latest code from your email.',
-              ),
-              const SizedBox(height: 16),
               Text(
                 'Six-digit email code',
                 style: Theme.of(context).textTheme.labelLarge,
@@ -298,6 +294,18 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                 key: const ValueKey('protection-email-code'),
                 controller: _code,
                 enabled: enabled,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                delivery == 'queued'
+                    ? 'A code is queued for email delivery. Check your inbox and spam folder.'
+                    : delivery == 'failed' || delivery == 'unavailable'
+                    ? 'The email could not be queued. You can retry sending after the cooldown.'
+                    : 'Use the latest code from your email.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ] else ...[
               const Text('Answer the two questions you previously chose.'),
@@ -314,26 +322,31 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               ],
             ],
             const SizedBox(height: 16),
-            WellnessAction(
+            AuthPrimaryButton(
               key: const ValueKey('protection-verify'),
-              label: 'Verify and continue',
+              text: 'Verify and continue',
               onPressed: enabled && _model.secondsLeft > 0 ? _verify : null,
-              filled: true,
             ),
             const SizedBox(height: 8),
-            WellnessAction(
-              key: const ValueKey('protection-resend'),
-              label: _model.resendSeconds > 0
-                  ? 'Send email code in ${_model.resendSeconds}s'
-                  : challenge.method == 'questions'
-                  ? 'Use an email code instead'
-                  : 'Resend email code',
-              onPressed: _model.canResend
-                  ? () {
-                      _clearSecrets();
-                      unawaited(_model.resend());
-                    }
-                  : null,
+            Center(
+              child: TextButton(
+                key: const ValueKey('protection-resend'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: _model.canResend
+                    ? () {
+                        _clearSecrets();
+                        unawaited(_model.resend());
+                      }
+                    : null,
+                child: Text(
+                  _model.resendSeconds > 0
+                      ? 'Send email code in ${_model.resendSeconds}s'
+                      : challenge.method == 'questions'
+                      ? 'Use an email code instead'
+                      : 'Resend email code',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
           ],
           if (step == ProtectionStep.preferences) ...[
@@ -387,6 +400,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
             WellnessAction(
               key: const ValueKey('protection-save'),
               label: 'Save sign-in protection',
+              filled: true,
               onPressed: enabled && _model.hasTicket ? _save : null,
             ),
             if (!_model.hasTicket)
@@ -409,8 +423,38 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               'Changing this setting requires your current password and a fresh email code.',
             ),
             const SizedBox(height: 16),
+            for (final (number, title, detail) in const [
+              (1, 'New device, or 14 days away', 'We ask for a second step.'),
+              (
+                2,
+                'Check your email',
+                'We send a six-digit code, or ask your questions.',
+              ),
+              (3, 'Enter the code', 'Then you are in.'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: WellnessPanel(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: context.cozyColors.wellness.accentPanel(
+                        Theme.of(context).colorScheme,
+                      ),
+                      child: Text(
+                        '$number',
+                        style: TextStyle(color: wellnessAccentInk(context)),
+                      ),
+                    ),
+                    title: Text(title),
+                    subtitle: Text(detail),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
             WellnessAction(
               label: 'Confirm identity',
+              filled: true,
               onPressed: enabled ? _identity : null,
             ),
           ],
@@ -421,6 +465,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
             const SizedBox(height: 12),
             WellnessAction(
               label: 'Continue with saved protection',
+              filled: true,
               onPressed: enabled ? _model.continueSaved : null,
             ),
             const SizedBox(height: 12),
@@ -431,23 +476,43 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
           ],
           if (step == ProtectionStep.held)
             const Text(
-              'Sign-in protection setup is not available in this development build yet. This screen has not changed your protection settings.',
+              'Sign-in protection setup is not available yet. This screen has not changed your protection settings.',
             ),
           if ((step == ProtectionStep.loading && !_model.busy) ||
-              step == ProtectionStep.held)
+              step == ProtectionStep.held) ...[
             const SizedBox(height: 12),
-          WellnessAction(
-            label: 'Retry loading',
-            onPressed: enabled ? _model.loadPreferences : null,
-          ),
+            WellnessAction(
+              label: 'Retry loading',
+              filled: true,
+              onPressed: enabled ? _model.loadPreferences : null,
+            ),
+          ],
           if (step == ProtectionStep.done && widget.settings)
             const Text('Your sign-in protection setting is saved.'),
           const SizedBox(height: 16),
-          WellnessAction(
-            label: widget.settings ? 'Back to settings' : 'Start sign-in again',
-            onPressed: !_model.busy ? _leave : null,
-            icon: Icons.arrow_back,
-          ),
+          if (widget.settings)
+            WellnessAction(
+              label: 'Back to settings',
+              onPressed: !_model.busy ? _leave : null,
+              icon: Icons.arrow_back,
+            )
+          else
+            Center(
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: wellnessAccentInk(
+                    context,
+                    background: context.cozyColors.wellness.canvas(
+                      Theme.of(context).brightness,
+                      MediaQuery.highContrastOf(context),
+                    ),
+                  ),
+                ),
+                onPressed: !_model.busy ? _leave : null,
+                child: const Text('Start sign-in again'),
+              ),
+            ),
         ],
       ),
     );

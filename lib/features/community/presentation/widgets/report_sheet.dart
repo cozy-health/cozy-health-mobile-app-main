@@ -1,3 +1,4 @@
+import '../../../../core/widgets/state_art.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
@@ -91,18 +92,16 @@ class _ReportSheetState extends State<ReportSheet> {
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
     return WellnessSheet(
-      title: 'Report a post',
+      title: 'Report post',
       busy: _sending,
       children: [
-        const Text(
-          'Choose a reason. Your report is sent privately to moderators.',
-        ),
+        const Text('Choose a reason. Only moderators see your report.'),
         SizedBox(height: w.gap),
         for (final reason in _reasons)
           WellnessSheetOption(
             key: ValueKey('report-reason-${_reasons.indexOf(reason)}'),
             label: reason,
-            icon: Icons.radio_button_unchecked,
+            icon: Icons.shield_outlined,
             selected: _selectedReason == reason,
             onPressed: _sending || !_current
                 ? null
@@ -141,3 +140,33 @@ class _ReportSheetState extends State<ReportSheet> {
     );
   }
 }
+
+/// Confirms a report reached the moderators.
+Future<void> showReportReceived(BuildContext context) =>
+    showWellnessSheet<void>(
+      context: context,
+      builder: (context) => WellnessSheet(
+        title: '',
+        showClose: false,
+        children: [
+          const Center(child: StateArt(icon: Icons.check_rounded)),
+          const SizedBox(height: 20),
+          Text(
+            'Report received',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'A person will review it. This can take time.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          WellnessAction(
+            label: 'Done',
+            filled: true,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );

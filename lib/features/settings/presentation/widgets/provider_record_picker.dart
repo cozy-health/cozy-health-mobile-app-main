@@ -102,32 +102,30 @@ class _ProviderRecordPickerState extends State<ProviderRecordPicker> {
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
     return WellnessSheet(
-      title: 'Select ${widget.title}',
+      title: 'Choose ${widget.title}',
       children: [
-        Text('${widget.selected.length} of 10 records selected'),
+        const Text('You see it before it is sent.'),
         SizedBox(height: w.gap),
         if (_rows.isEmpty && !_busy && _error == null)
           const Text('No records available for sharing.'),
-        for (final row in _rows) ...[
-          SharedRecordCard(record: row, preview: true),
-          const SizedBox(height: 12),
-          WellnessAction(
-            label:
-                widget.selected.any(
-                  (r) => r['id'] == row['id'] && r['type'] == row['type'],
-                )
-                ? 'Already selected'
-                : 'Select record',
-            onPressed:
-                !widget.isCurrent() ||
-                    widget.selected.any(
-                      (r) => r['id'] == row['id'] && r['type'] == row['type'],
-                    )
-                ? null
-                : () => Navigator.pop(context, row),
+        for (final row in _rows)
+          Builder(
+            builder: (_) {
+              final added = widget.selected.any(
+                (r) => r['id'] == row['id'] && r['type'] == row['type'],
+              );
+              return WellnessSheetOption(
+                label: sharedRecordTitle(row),
+                subtitle: added
+                    ? 'Already added'
+                    : sharedRecordDay(row) ?? 'Date not available',
+                selected: added ? true : null,
+                onPressed: added || !widget.isCurrent()
+                    ? null
+                    : () => Navigator.pop(context, row),
+              );
+            },
           ),
-          SizedBox(height: w.gap),
-        ],
         if (_busy) const Center(child: CircularProgressIndicator()),
         if (_error != null) ...[
           Semantics(liveRegion: true, child: Text(_error!)),
@@ -139,6 +137,10 @@ class _ProviderRecordPickerState extends State<ProviderRecordPicker> {
         ],
         if (_page < _last && !_busy && widget.isCurrent())
           WellnessAction(label: 'Load more records', onPressed: _load),
+        WellnessAction(
+          label: 'Cancel',
+          onPressed: () => Navigator.pop(context),
+        ),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import '../../../notifications/presentation/widgets/notification_bell.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -89,11 +90,30 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       wellnessFloatingClearance(context),
                     ),
                     children: [
-                      Text(
-                        'Your activity',
-                        style: t.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Your activity',
+                                  style: t.textTheme.headlineMedium?.copyWith(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  _range(s.start, s.end),
+                                  style: t.textTheme.bodySmall?.copyWith(
+                                    color: c.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const NotificationBell(),
+                        ],
                       ),
                       SizedBox(height: w.contentGap),
                       WellnessSegments(
@@ -103,31 +123,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
                         keyPrefix: 'activity-period',
                       ),
                       SizedBox(height: w.contentGap),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _range(s.start, s.end),
-                              style: t.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Flexible(
-                            child: Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: TextButton(
-                                onPressed: () =>
-                                    context.push(AppRouter.moodHistory),
-                                child: const Text(
-                                  'Mood history',
-                                  textAlign: TextAlign.end,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
                       if (loading)
                         const Padding(
                           padding: EdgeInsets.all(24),
@@ -162,9 +157,23 @@ class _ActivityScreenState extends State<ActivityScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'AVERAGE INTENSITY',
-                                    style: t.textTheme.labelMedium,
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'Average intensity',
+                                          style: t.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: c.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            context.push(AppRouter.moodHistory),
+                                        child: const Text('Mood history'),
+                                      ),
+                                    ],
                                   ),
                                   SizedBox(height: w.small),
                                   Wrap(
@@ -179,7 +188,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                               fontWeight: FontWeight.w600,
                                             ),
                                       ),
-                                      if (s.average != null) const Text('/ 5'),
+                                      if (s.average != null)
+                                        const Text('out of 5'),
                                     ],
                                   ),
                                   if (s.average == null ||
@@ -218,13 +228,19 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                         runSpacing: w.small,
                                         children: [
                                           if (s.average != null)
-                                            _legend('This period', false),
-                                          _legend('Previous period', true),
+                                            _legend(
+                                              _period == 0
+                                                  ? 'This week'
+                                                  : 'This period',
+                                              false,
+                                            ),
+                                          _legend(
+                                            _period == 0
+                                                ? 'Last week'
+                                                : 'Previous period',
+                                            true,
+                                          ),
                                         ],
-                                      ),
-                                      Text(
-                                        'Compared with ${_range(activityDateOffset(s.start, -s.days), s.start)}',
-                                        style: t.textTheme.bodySmall,
                                       ),
                                     ],
                                     TextButton(
@@ -247,10 +263,6 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                         ),
                                       ),
                                   ],
-                                  Text(
-                                    'Intensity measures strength, from 1 to 5. Gaps mean no check-in.',
-                                    style: t.textTheme.bodySmall,
-                                  ),
                                   if (!loading && s.average == null) ...[
                                     SizedBox(height: w.contentGap),
                                     WellnessAction(

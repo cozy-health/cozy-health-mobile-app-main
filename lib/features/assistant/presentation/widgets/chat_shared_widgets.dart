@@ -2,6 +2,7 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class AssistantSubScaffold extends StatelessWidget {
   const AssistantSubScaffold({
@@ -167,7 +168,7 @@ class CozyCharacterState extends State<CozyCharacter>
           child: Icon(
             Icons.favorite_rounded,
             size: widget.size * .42,
-            color: Theme.of(context).colorScheme.primary,
+            color: wellnessAccentInk(context),
           ),
         ),
       ),

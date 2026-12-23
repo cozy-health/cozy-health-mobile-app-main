@@ -16,6 +16,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
   final GlobalKey? providerTourKey;
+  final GlobalKey? journalTourKey;
   final bool showProvider;
   final bool rail;
   final Widget? railHeader;
@@ -28,6 +29,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
     required this.currentIndex,
     required this.onTap,
     this.providerTourKey,
+    this.journalTourKey,
     this.showProvider = true,
     this.rail = false,
     this.railHeader,
@@ -54,7 +56,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
     'Activity',
     if (showProvider) 'Provider',
     'Community',
-    'Settings',
+    'Journal',
   ];
 
   static TextStyle _glassLabelStyle(BuildContext context) {
@@ -151,6 +153,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         selected: widget.currentIndex,
         onSelect: widget.onTap,
         providerTourKey: widget.providerTourKey,
+        journalTourKey: widget.journalTourKey,
         top: widget.top,
         dockAction: widget.dockAction,
       );
@@ -160,7 +163,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       Assets.svg.activity,
       if (widget.showProvider) Assets.svg.community,
       Assets.svg.community,
-      Assets.svg.settings,
+      'assets/svg/journal_nav.svg',
     ];
     if (widget.rail) {
       return Container(
@@ -457,7 +460,11 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         : CustomBottomNavigationBar._glassLabelStyle(context);
 
     return AppPressable(
-      key: index == 2 ? widget.providerTourKey : null,
+      key: switch (index) {
+        2 => widget.providerTourKey,
+        4 => widget.journalTourKey,
+        _ => null,
+      },
       selected: isSelected,
       label: label,
       onPressed: () => widget.onTap(index),
@@ -514,6 +521,7 @@ class _NativeTabBar extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.providerTourKey,
+    required this.journalTourKey,
     required this.top,
     required this.dockAction,
   });
@@ -522,6 +530,7 @@ class _NativeTabBar extends StatefulWidget {
   final int selected;
   final void Function(int) onSelect;
   final GlobalKey? providerTourKey;
+  final GlobalKey? journalTourKey;
   final bool top;
   final Widget? dockAction;
 
@@ -607,28 +616,32 @@ class _NativeTabBarState extends State<_NativeTabBar> {
                       creationParams: _configuration,
                       creationParamsCodec: const StandardMessageCodec(),
                     ),
-                    if (widget.providerTourKey != null &&
-                        widget.destinations.contains(2))
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final width =
-                              constraints.maxWidth / widget.destinations.length;
-                          final index = widget.destinations.indexOf(2);
-                          return Stack(
-                            children: [
-                              PositionedDirectional(
-                                start: width * index,
-                                width: width,
-                                top: 0,
-                                bottom: 0,
-                                child: IgnorePointer(
-                                  child: SizedBox(key: widget.providerTourKey),
+                    for (final (tab, tourKey) in [
+                      (2, widget.providerTourKey),
+                      (4, widget.journalTourKey),
+                    ])
+                      if (tourKey != null && widget.destinations.contains(tab))
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final width =
+                                constraints.maxWidth /
+                                widget.destinations.length;
+                            final index = widget.destinations.indexOf(tab);
+                            return Stack(
+                              children: [
+                                PositionedDirectional(
+                                  start: width * index,
+                                  width: width,
+                                  top: 0,
+                                  bottom: 0,
+                                  child: IgnorePointer(
+                                    child: SizedBox(key: tourKey),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
+                              ],
+                            );
+                          },
+                        ),
                   ],
                 ),
               ),

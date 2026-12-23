@@ -276,10 +276,10 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Shared by Taylor'), findsOneWidget);
       expect(find.text('Feeling calm'), findsOneWidget);
       expect(find.textContaining('2026-10-17'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('provider-tab-1')));
+      // Shared records now live on the provider's profile.
+      await tester.tap(find.byKey(const ValueKey('provider-profile')));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
@@ -287,7 +287,6 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Shared by Taylor'), findsOneWidget);
       expect(find.text('Feeling calm'), findsOneWidget);
       expect(find.textContaining('2026-10-17'), findsNothing);
       await tester.runAsync(() => tester.pumpWidget(const SizedBox()));
@@ -411,35 +410,31 @@ void main() {
         ),
       );
       await drive();
-      await tester.tap(find.bySemanticsLabel('Choose provider, Dr. Avery'));
+      await tester.tap(find.byTooltip('Provider options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Switch provider'));
       await tester.pumpAndSettle();
       expect(find.text('Choose a provider'), findsOneWidget);
       await capture('provider-chooser-light-blue');
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel('Choose provider, Dr. Avery'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('provider-tab-1')));
+      expect(find.text('Dr. Avery'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('provider-profile')));
       await tester.pumpAndSettle();
       expect(
         find.text('No records shared in this conversation yet.'),
         findsOneWidget,
       );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Share a record'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mood check-in').last);
       await drive();
       expect(find.text('Feeling calm'), findsOneWidget);
-      await tester.tap(find.text('Select record'));
+      await tester.tap(find.text('Feeling calm'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('provider-message-input')),
-        findsOneWidget,
-      );
-      await tester.tap(find.bySemanticsLabel(RegExp('Preview ')));
-      await tester.pumpAndSettle();
+      expect(find.text('Send'), findsOneWidget);
       expect(find.text('Record preview'), findsOneWidget);
       expect(find.text('Feeling calm'), findsOneWidget);
       await capture('record-preview-light-blue');

@@ -11,7 +11,20 @@ const buttonShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(16)),
 );
 
-Widget _backIcon(BuildContext context) => const Icon(Icons.arrow_back);
+Widget _backIcon(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return Container(
+    width: 40,
+    height: 40,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: colors.surface,
+      shape: BoxShape.circle,
+      border: Border.all(color: colors.outlineVariant),
+    ),
+    child: Icon(Icons.arrow_back, size: 20, color: colors.onSurface),
+  );
+}
 
 /// One back arrow on every platform. Constant, so rebuilding the theme does
 /// not count as a change and start a theme animation.
@@ -32,6 +45,11 @@ class AppTheme {
     final onAccent = accent.computeLuminance() > .179
         ? Colors.black
         : Colors.white;
+    // Deep accents are hard to read as text on the dark background.
+    final linkInk =
+        theme.brightness == Brightness.dark && accent.computeLuminance() < .25
+        ? Color.lerp(accent, Colors.white, .42)!
+        : accent;
     return theme.copyWith(
       primaryColor: accent,
       cupertinoOverrideTheme: CupertinoThemeData(
@@ -56,29 +74,32 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style:
             theme.textButtonTheme.style?.copyWith(
-              foregroundColor: WidgetStateProperty.all(accent),
+              foregroundColor: WidgetStateProperty.all(linkInk),
             ) ??
-            TextButton.styleFrom(foregroundColor: accent),
+            TextButton.styleFrom(foregroundColor: linkInk),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style:
             theme.outlinedButtonTheme.style?.copyWith(
-              foregroundColor: WidgetStateProperty.all(accent),
-              side: WidgetStateProperty.all(BorderSide(color: accent)),
+              foregroundColor: WidgetStateProperty.all(linkInk),
+              side: WidgetStateProperty.all(BorderSide(color: linkInk)),
             ) ??
             OutlinedButton.styleFrom(
-              foregroundColor: accent,
-              side: BorderSide(color: accent),
+              foregroundColor: linkInk,
+              side: BorderSide(color: linkInk),
             ),
       ),
       switchTheme: theme.switchTheme.copyWith(
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return accent;
-          return null;
+          return theme.brightness == Brightness.dark
+              ? const Color(0xFF4A4A4A)
+              : const Color(0xFFCFCDC6);
         }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return onAccent;
-          return null;
+          return Colors.white;
         }),
       ),
       checkboxTheme: theme.checkboxTheme.copyWith(
@@ -110,7 +131,12 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: accent, width: 2),
         ),
-        floatingLabelStyle: TextStyle(color: accent),
+        // Lighter in the dark theme, so the small label stays readable.
+        floatingLabelStyle: TextStyle(
+          color: theme.brightness == Brightness.dark
+              ? Color.lerp(accent, Colors.white, .42)
+              : accent,
+        ),
       ),
       textSelectionTheme: theme.textSelectionTheme.copyWith(
         cursorColor: accent,
@@ -152,6 +178,8 @@ class AppTheme {
               : AppColors.dialogLight);
     return base.copyWith(
       appBarTheme: base.appBarTheme.copyWith(
+        // Puts the round back button on the page margin, as on the board.
+        leadingWidth: 64,
         titleTextStyle: AppTextStyles.heading2.copyWith(
           color: scheme.onSurface,
         ),
@@ -390,6 +418,7 @@ class AppTheme {
             (states) =>
                 states.contains(WidgetState.selected) ? onPrimary : foreground,
           ),
+          trackOutlineColor: WidgetStateProperty.all(foreground),
         ),
         floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
           backgroundColor: primary,
@@ -453,13 +482,13 @@ class AppTheme {
         inverseSurface: AppColors.surfaceDark,
         onInverseSurface: AppColors.textDark,
         surfaceTint: Colors.transparent,
-        error: AppColors.danger,
+        error: AppColors.crisisDanger,
         onPrimary: Colors.white,
         onSurface: AppColors.textLight,
         onSurfaceVariant: AppColors.textMutedLight,
         outline: AppColors.borderStrongLight,
         outlineVariant: AppColors.borderLight,
-        onError: Colors.black,
+        onError: Colors.white,
       ),
       textTheme: AppTextStyles.getTextTheme(Brightness.light),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -565,7 +594,7 @@ class AppTheme {
         inverseSurface: AppColors.surfaceLight,
         onInverseSurface: AppColors.textLight,
         surfaceTint: Colors.transparent,
-        error: AppColors.danger,
+        error: AppColors.errorDark,
         onPrimary: Colors.white,
         onSurface: AppColors.textDark,
         onSurfaceVariant: AppColors.textMutedDark,

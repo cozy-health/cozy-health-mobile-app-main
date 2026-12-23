@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
-import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
-import '../../../../core/widgets/wellness_panel.dart';
 
 enum PostVisibility { public, followers, anonymous }
 
@@ -30,47 +28,43 @@ class VisibilitySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = context.cozyColors.wellness;
-    Widget option(String title, String subtitle, PostVisibility value) =>
-        WellnessSheetOption(
-          key: ValueKey('visibility-${value.name}'),
-          label: title,
-          subtitle: subtitle,
-          selected: currentVisibility == value,
-          onPressed: () {
-            onSelect(value);
-            Navigator.pop(context);
-          },
-        );
+    Widget option(
+      String title,
+      String subtitle,
+      IconData icon,
+      PostVisibility value,
+    ) => WellnessSheetOption(
+      key: ValueKey('visibility-${value.name}'),
+      label: title,
+      subtitle: subtitle,
+      icon: icon,
+      selected: currentVisibility == value,
+      onPressed: () {
+        onSelect(value);
+        Navigator.pop(context);
+      },
+    );
     return WellnessSheet(
-      title: 'Post visibility',
+      title: 'Who is posting?',
       children: [
-        const Text('Choose how your name appears on this post.'),
-        SizedBox(height: w.gap),
         option(
-          'Public',
+          'With your name',
           'Members can see this post with your name.',
+          Icons.person_outline_rounded,
           PostVisibility.public,
         ),
         if (DemoMode.instance.enabled)
           option(
             'Followers only',
             'Demo visibility only.',
+            Icons.group_outlined,
             PostVisibility.followers,
           ),
         option(
           'Anonymous',
-          'Members can see the post without your name.',
+          'Members see it without your name. Moderators can still identify you for safety.',
+          Icons.shield_outlined,
           PostVisibility.anonymous,
-        ),
-        SizedBox(height: w.contentGap),
-        const WellnessPanel(
-          child: Text('Moderators can still identify the author for safety.'),
-        ),
-        SizedBox(height: w.gap),
-        WellnessAction(
-          label: 'Cancel',
-          onPressed: () => Navigator.pop(context),
         ),
       ],
     );

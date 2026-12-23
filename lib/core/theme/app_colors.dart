@@ -89,22 +89,26 @@ class AppColors {
   static const Color moodLow = Color(0xFFF25C05);
 
   // Crisis theme
-  static const Color crisisBg = Color(0xFFFFFFFF);
+  static const Color crisisBg = Color(0xFFF9F8F3);
   static const Color crisisSurface = Color(0xFFFFFFFF);
   static const Color crisisText = Color(0xFF373737);
   static const Color crisisTextMuted = Color(0xFF737373);
-  static const Color crisisPrimary = Color(0xFFF25C05);
-  static const Color crisisPrimaryHover = Color(0xFFF25C05);
-  static const Color crisisSubtle = Color(0xFFFFFFFF);
-  static const Color crisisSafe = Color(0xFF00BC4C);
+  static const Color crisisPrimary = Color(0xFF005FD6);
+  static const Color crisisPrimaryHover = Color(0xFF005FD6);
+  static const Color crisisSubtle = Color(0xFFE3EEFC);
+  static const Color crisisSafe = Color(0xFF005FD6);
   static const Color crisisWarning = Color(0xFFF2CB05);
-  static const Color crisisDanger = Color(0xFFF25C05);
+  static const Color crisisDanger = Color(0xFFB3261E);
+  static const Color errorDark = Color(0xFFF2A19B);
+
+  /// The floating heart stays orange; the safety screens are blue.
+  static const Color crisisHeart = Color(0xFFF25C05);
   static const Color crisisTextOnDark = Color(0xFFFFFFFF);
-  static const Color crisisBgDark = Color(0xFF000000);
+  static const Color crisisBgDark = Color(0xFF0B0D0D);
   static const Color crisisSurfaceDark = Color(0xFF171717);
   static const Color crisisTextDark = Color(0xFFFAFAFA);
   static const Color crisisTextMutedDark = Color(0xFFB5B5B5);
-  static const Color crisisSubtleDark = Color(0xFF171717);
+  static const Color crisisSubtleDark = Color(0xFF1B222E);
   static const brandPalette = [primary, success, warmOrange, warmYellow];
   static Color resolveAccent(String? value) {
     final raw = value?.trim() ?? '';

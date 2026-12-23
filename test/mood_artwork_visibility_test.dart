@@ -31,9 +31,18 @@ MoodEntry _entry() => MoodEntry(
   updatedAt: DateTime(2026, 10, 22, 12),
 );
 
-const _groups = ['Work', 'School', 'Relationship', 'Sleep', 'Health', 'Life changes'];
+const _groups = [
+  'Work',
+  'School',
+  'Relationship',
+  'Sleep',
+  'Health',
+  'Life changes',
+];
 
-List<Map<String, dynamic>> _causeGroup(int index) => _rows('triggers').where((row) => row['group_name'] == _groups[index]).toList();
+List<Map<String, dynamic>> _causeGroup(int index) => _rows(
+  'triggers',
+).where((row) => row['group_name'] == _groups[index]).toList();
 
 const _accents = ['blue', 'green', 'orange', 'yellow'];
 

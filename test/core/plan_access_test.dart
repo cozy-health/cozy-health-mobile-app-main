@@ -228,6 +228,11 @@ void main() {
           find.text('Included with Premium and verified Student'),
           findsOneWidget,
         );
+        // The store answers after the page opens; wait for it before leaving.
+        await pumpUntilVisible(
+          tester,
+          find.text('Plans cannot be bought in the app right now.'),
+        );
         expect(find.text('View plans'), findsOneWidget);
         expect(find.text('Retry'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -304,6 +309,11 @@ void main() {
       expect(
         find.text('Included with Premium and verified Student'),
         findsOneWidget,
+      );
+      // The store answers after the page opens; wait for it before leaving.
+      await pumpUntilVisible(
+        tester,
+        find.text('Plans cannot be bought in the app right now.'),
       );
       await tester.scrollUntilVisible(find.text('View plans'), 150);
       expect(find.text('View plans'), findsOneWidget);

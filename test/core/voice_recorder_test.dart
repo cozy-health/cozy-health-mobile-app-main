@@ -188,8 +188,7 @@ void main() {
     await open(tester, journal: true, denied: true, confirm: (_) async {});
     expect(recorder.starts, 0);
     expect(find.text('Microphone access is needed to record.'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Discard recording'));
-    await tester.tap(find.byTooltip('Discard recording'));
+    await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
     await driveUntil(tester, () => recorder.cancels == 1);
     await tester.pumpAndSettle();
   });
@@ -203,8 +202,7 @@ void main() {
         saved = true;
       },
     );
-    await tester.ensureVisible(find.byTooltip('Discard recording'));
-    await tester.tap(find.byTooltip('Discard recording'));
+    await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
     await tester.pump();
     expect(
       find.text('Discard this recording? It has not been saved.'),
@@ -236,8 +234,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.byTooltip('Discard recording'));
-      await tester.tap(find.byTooltip('Discard recording'));
+      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
       await driveUntil(tester, () => recorder.cancels == 1);
       await tester.pumpAndSettle();
     },

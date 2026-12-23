@@ -47,38 +47,37 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets(
-    'confirmWellnessAction renders CupertinoAlertDialog on iOS',
-    (tester) async {
-      bool? confirmed;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () async {
-                  confirmed = await confirmWellnessAction(
-                    context,
-                    title: 'Log out?',
-                    message: 'Confirm sign out.',
-                    action: 'Log out',
-                  );
-                },
-                child: const Text('Open'),
-              ),
+  testWidgets('confirmWellnessAction renders CupertinoAlertDialog on iOS', (
+    tester,
+  ) async {
+    bool? confirmed;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                confirmed = await confirmWellnessAction(
+                  context,
+                  title: 'Log out?',
+                  message: 'Confirm sign out.',
+                  action: 'Log out',
+                );
+              },
+              child: const Text('Open'),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
-      await tester.tap(find.text('Log out'));
-      await tester.pumpAndSettle();
-      expect(confirmed, isTrue);
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    expect(confirmed, isTrue);
+  });
 
   testWidgets(
     'AppSnackbar keeps offline sync notice non-blocking and swipe-dismissible',
@@ -91,7 +90,9 @@ void main() {
               builder: (context) => TextButton(
                 onPressed: () => AppSnackbar.show(
                   context,
-                  AppSnackbar.success('Saved locally — will sync when online'),
+                  AppSnackbar.success(
+                    'Saved on this phone. It will sync later.',
+                  ),
                 ),
                 child: const Text('Notify'),
               ),

@@ -1,3 +1,6 @@
+import 'package:google_fonts/google_fonts.dart';
+import '../widgets/chart_date_axis.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
@@ -64,16 +67,12 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text(
           'Monthly report',
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: Theme.of(
+            context,
+          ).textTheme.headlineMedium?.copyWith(fontSize: 26),
         ),
         centerTitle: false,
       ),
@@ -87,8 +86,8 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Month selector
-              Wrap(
-                alignment: WrapAlignment.center,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
                     icon: Icon(
@@ -99,11 +98,17 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                       () => _month = DateTime(_month.year, _month.month - 1),
                     ),
                   ),
-                  Text(
-                    DateFormat('MMMM yyyy').format(_month),
-                    style: AppTextStyles.body1.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
+                  Flexible(
+                    child: Text(
+                      DateFormat('MMMM yyyy').format(_month),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        textStyle: AppTextStyles.body1.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -125,67 +130,67 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                   ),
                 ],
               ),
-              SizedBox(height: 24),
-
-              Text(
-                'Your month,\nat your pace.',
-                style: AppTextStyles.heading1.copyWith(
-                  fontSize: 24,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  height: 1.2,
-                ),
-              ),
-              SizedBox(height: 32),
+              SizedBox(height: 12),
 
               // Stats
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: AppSurface.border(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildStatRow(
-                      context,
-                      LocalInsights.moods(
-                        month: true,
-                        period: _month,
-                      ).length.toString(),
-                      'entries',
-                    ),
-                    SizedBox(height: 12),
-                    _buildStatRow(
-                      context,
-                      LocalInsights.averageText(month: true, period: _month),
-                      'avg intensity',
-                    ),
-                    SizedBox(height: 12),
-                    _buildStatRow(
-                      context,
-                      LocalInsights.averageSleep(
+              Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStatRow(
+                          context,
+                          LocalInsights.moods(
                             month: true,
                             period: _month,
-                          )?.toStringAsFixed(1) ??
-                          '\u2014',
-                      'avg sleep (1-5)',
-                    ),
-                    SizedBox(height: 12),
-                    _buildStatRow(
-                      context,
-                      '${LocalInsights.longestStreak(period: _month)}-day',
-                      'longest streak',
-                    ),
-                  ],
-                ),
+                          ).length.toString(),
+                          'entries',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildStatRow(
+                          context,
+                          LocalInsights.averageText(
+                            month: true,
+                            period: _month,
+                          ),
+                          'avg intensity',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStatRow(
+                          context,
+                          LocalInsights.averageSleep(
+                                month: true,
+                                period: _month,
+                              )?.toStringAsFixed(1) ??
+                              '\u2014',
+                          'avg sleep (1-5)',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildStatRow(
+                          context,
+                          '${LocalInsights.longestStreak(period: _month)}-day',
+                          'longest streak',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              SizedBox(height: 24),
+              SizedBox(height: 12),
 
               // Full width chart
               Container(
-                padding: EdgeInsets.all(20),
+                padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
@@ -196,9 +201,12 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                   children: [
                     Text(
                       'Mood trend over the month',
-                      style: AppTextStyles.body1.copyWith(
+                      style: GoogleFonts.outfit(
+                        textStyle: AppTextStyles.body1.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 16),
@@ -210,19 +218,28 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                       const Text('Log 3 moods to see trends'),
                     SizedBox(
                       height: 120,
-                      child: CustomPaint(
-                        size: const Size(double.infinity, double.infinity),
-                        painter: _MonthlyAreaChartPainter(_month),
+                      child: DrawIn(
+                        child: ChartScale(
+                          child: CustomPaint(
+                            size: const Size(double.infinity, double.infinity),
+                            painter: _MonthlyAreaChartPainter(
+                              _month,
+                              Theme.of(context).colorScheme.outlineVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    ChartDateAxis(days: _axis()),
                   ],
                 ),
               ),
-              SizedBox(height: 24),
+              SizedBox(height: 12),
 
               // Top Triggers
               Container(
-                padding: EdgeInsets.all(20),
+                padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
@@ -233,9 +250,12 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                   children: [
                     Text(
                       'Top triggers',
-                      style: AppTextStyles.body1.copyWith(
+                      style: GoogleFonts.outfit(
+                        textStyle: AppTextStyles.body1.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 8),
@@ -248,11 +268,11 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                   ],
                 ),
               ),
-              SizedBox(height: 24),
+              SizedBox(height: 12),
 
               // What helped
               Container(
-                padding: EdgeInsets.all(20),
+                padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
@@ -263,9 +283,12 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                   children: [
                     Text(
                       'What helped',
-                      style: AppTextStyles.body1.copyWith(
+                      style: GoogleFonts.outfit(
+                        textStyle: AppTextStyles.body1.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 8),
@@ -312,31 +335,56 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
     );
   }
 
+  /// First, middle and last logged days, so long month names never wrap.
+  List<String> _axis() {
+    final days = LocalInsights.daily(month: true, period: _month);
+    if (days.isEmpty) return const [];
+    return [
+      for (final index in {0, days.length ~/ 2, days.length - 1})
+        DateFormat(
+          'd MMM',
+        ).format(DateTime.parse(days[index]['day'] as String)),
+    ];
+  }
+
   Widget _buildStatRow(BuildContext context, String value, String label) {
-    return Wrap(
-      children: [
-        Text(
-          value,
-          style: AppTextStyles.body1.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurface,
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.outfit(
+              textStyle: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        SizedBox(width: 8),
-        Text(
-          label,
-          style: AppTextStyles.body1.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 class _MonthlyAreaChartPainter extends CustomPainter {
-  _MonthlyAreaChartPainter(this._month);
+  _MonthlyAreaChartPainter(this._month, this._grid);
   final DateTime _month;
+  final Color _grid;
   @override
   void paint(Canvas canvas, Size size) {
     final data = LocalInsights.daily(
@@ -349,44 +397,29 @@ class _MonthlyAreaChartPainter extends CustomPainter {
     final double pointWidth =
         size.width / (data.length > 1 ? data.length - 1 : 1);
 
-    final path = Path();
-    final areaPath = Path();
-
-    areaPath.moveTo(0, size.height);
-    path.moveTo(0, size.height - (data[0] / maxData) * size.height);
-    areaPath.lineTo(0, size.height - (data[0] / maxData) * size.height);
-
-    for (int i = 1; i < data.length; i++) {
-      final x = i * pointWidth;
-      final y = size.height - (data[i] / maxData) * size.height;
-
-      path.lineTo(x, y);
-      areaPath.lineTo(x, y);
+    final grid = Paint()
+      ..color = _grid
+      ..strokeWidth = 1;
+    for (var i = 1; i < 5; i++) {
+      final y = size.height * (i / 5);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
-
-    areaPath.lineTo(size.width, size.height);
-    areaPath.close();
-
-    // Fill gradient
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          AppColors.primary.withValues(alpha: 0.2),
-          AppColors.primary.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(areaPath, paint);
-
-    // Line
-    final linePaint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, linePaint);
+    final path = Path()
+      ..moveTo(0, size.height - (data[0] / maxData) * size.height);
+    for (int i = 1; i < data.length; i++) {
+      path.lineTo(
+        i * pointWidth,
+        size.height - (data[i] / maxData) * size.height,
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.primary
+        ..strokeWidth = 3
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
   }
 
   @override

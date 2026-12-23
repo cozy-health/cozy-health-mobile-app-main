@@ -137,7 +137,7 @@ class RecordingSummary extends StatelessWidget {
                   Text('${mood[0].toUpperCase()}${mood.substring(1)}'),
                 if (value != null)
                   Text(
-                    '${MoodIntensityLabels.values[moodIntensityToDisplay(value) - 1]} · ${moodIntensityToDisplay(value)}/5',
+                    '${MoodIntensityLabels.values[moodIntensityToDisplay(value) - 1]} · ${moodIntensityToDisplay(value)} out of 5',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
               ],
@@ -173,13 +173,13 @@ class RecordingChoice extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
     final artworkInk = t.categoryInks[category];
-    final fill = contrast
-        ? s.surface
-        : t.choiceSurface(
-            context.cozyColors.recordingCategoryFills[category],
+    final fill = selected && !contrast
+        ? t.choiceSurface(
+            context.cozyColors.wellness.accentPanel(s),
             artworkInk,
             s.surface,
-          );
+          )
+        : s.surface;
     final selectionInk = t.controlColor(
       artworkInk,
       fill,
@@ -201,7 +201,7 @@ class RecordingChoice extends StatelessWidget {
                 ? selectionInk
                 : contrast
                 ? s.outline
-                : Colors.transparent,
+                : s.outlineVariant,
             width: selected ? t.selectedBorder : t.border,
           ),
         ),
@@ -231,7 +231,7 @@ class RecordingChoice extends StatelessWidget {
               // The illustration retains its original size; only this redundant
               // selection marker is compacted.
               Icon(
-                Icons.check_circle,
+                Icons.check_rounded,
                 color: selectionInk,
                 size: MediaQuery.boldTextOf(context) ? t.large : t.iconSize,
               ),

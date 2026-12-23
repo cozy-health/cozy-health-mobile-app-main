@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import '../../../../core/models/quiz_attempt.dart';
 import '../../data/quiz_repository.dart';
 import '../../domain/clinical_assessment.dart';
 import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 
 class QuizSelectionScreen extends StatefulWidget {
   const QuizSelectionScreen({
@@ -43,21 +43,6 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
         onPressed: () =>
             context.canPop() ? context.pop() : context.go(AppRouter.home),
       ),
-      actions: [
-        IconButton(
-          tooltip: 'Shared with me',
-          onPressed: () => context.push('/quiz-shared'),
-          icon: const CozyToolbarSymbol(
-            name: 'tray',
-            fallback: Icons.inbox_outlined,
-          ),
-        ),
-        IconButton(
-          tooltip: 'Results history',
-          onPressed: () => context.push(AppRouter.quizHistory),
-          icon: const CozyToolbarSymbol(name: 'clock', fallback: Icons.history),
-        ),
-      ],
     ),
     body: FutureBuilder<List<ClinicalAssessment>>(
       future: _catalog,
@@ -136,24 +121,42 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
                         child: const Text('Retry'),
                       ),
                     ],
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final type in types)
-                          ChoiceChip(
-                            label: Text(type),
-                            selected: _category == type,
-                            onSelected: (_) => setState(() => _category = type),
-                          ),
-                      ],
-                    ),
-                    for (final a in assessments)
-                      Card(
+                    if (types.length > 2)
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final type in types)
+                            ChoiceChip(
+                              label: Text(type),
+                              selected: _category == type,
+                              onSelected: (_) =>
+                                  setState(() => _category = type),
+                            ),
+                        ],
+                      ),
+                    for (final a in assessments) ...[
+                      const SizedBox(height: 12),
+                      WellnessPanel(
                         child: ListTile(
-                          minVerticalPadding: 18,
-                          title: Text(a.title),
-                          subtitle: Text(
-                            '${a.questions.length} questions · ${a.minutes} min${completed.contains(a.id) ? ' · Completed' : ''}',
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            a.title,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a.questionTimeframe),
+                              Text(
+                                '${a.minutes} minutes · ${a.questions.length} questions${completed.contains(a.id) ? ' · Completed' : ''}',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                              ),
+                            ],
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push(
@@ -166,6 +169,49 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
                           ),
                         ),
                       ),
+                    ],
+                    const SizedBox(height: 20),
+                    WellnessPanel(
+                      child: Column(
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: .12),
+                              child: Icon(
+                                Icons.history,
+                                size: 18,
+                                color: wellnessAccentInk(context),
+                              ),
+                            ),
+                            title: const Text('Results history'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRouter.quizHistory),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: .12),
+                              child: Icon(
+                                Icons.inbox_outlined,
+                                size: 18,
+                                color: wellnessAccentInk(context),
+                              ),
+                            ),
+                            title: const Text('Shared with me'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push('/quiz-shared'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               );

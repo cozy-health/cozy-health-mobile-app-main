@@ -97,10 +97,20 @@ class PostCard extends StatelessWidget {
             ),
             if ((post['topic'] as String? ?? '').isNotEmpty) ...[
               SizedBox(height: w.contentGap),
-              Text(
-                post['topic'] as String,
-                style: t.textTheme.labelLarge?.copyWith(
-                  color: wellnessAccentInk(context),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: w.accentPanel(c),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  post['topic'] as String,
+                  style: t.textTheme.labelMedium?.copyWith(
+                    color: wellnessAccentInk(context),
+                  ),
                 ),
               ),
             ],
@@ -122,48 +132,71 @@ class PostCard extends StatelessWidget {
               ),
             AppPressable(
               onPressed: onTap,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    post['content'] as String? ?? '',
-                    maxLines: 6,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.textTheme.bodyLarge?.copyWith(height: 1.5),
-                  ),
-                  SizedBox(height: w.small),
-                  Text(
-                    'Read post',
-                    style: t.textTheme.labelLarge?.copyWith(
-                      color: wellnessAccentInk(context),
-                    ),
-                  ),
-                ],
+              child: Text(
+                post['content'] as String? ?? '',
+                maxLines: 6,
+                overflow: TextOverflow.ellipsis,
+                style: t.textTheme.bodyLarge?.copyWith(height: 1.5),
               ),
             ),
-            SizedBox(height: w.gap),
-            Wrap(
-              spacing: w.contentGap,
-              runSpacing: w.small,
+            SizedBox(height: w.small),
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.start,
               children: [
-                WellnessAction(
-                  label: '${post['likes'] ?? 0} likes',
-                  selected: post['isLiked'] == true,
-                  icon: post['isLiked'] == true
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  onPressed: CommunityModerationState.instance.restricted ? null : () =>
-                      CommunityLocalState.instance.toggleLike(post),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _count(
+                      context,
+                      label: '${post['likes'] ?? 0} likes',
+                      text: '${post['likes'] ?? 0}',
+                      icon: post['isLiked'] == true
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      selected: post['isLiked'] == true,
+                      onPressed: CommunityModerationState.instance.restricted
+                          ? null
+                          : () => CommunityLocalState.instance.toggleLike(post),
+                    ),
+                    _count(
+                      context,
+                      label: '${post['comments'] ?? 0} comments',
+                      text: '${post['comments'] ?? 0}',
+                      icon: Icons.chat_bubble_outline_rounded,
+                      onPressed: onTap,
+                    ),
+                  ],
                 ),
-                WellnessAction(
-                  label: '${post['comments'] ?? 0} comments',
-                  icon: Icons.chat_bubble_outline_rounded,
-                  onPressed: onTap,
-                ),
+                TextButton(onPressed: onTap, child: const Text('Read post')),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _count(
+    BuildContext context, {
+    required String label,
+    required String text,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    bool selected = false,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: label,
+      selected: selected,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(56, 48),
+          foregroundColor: selected ? colors.primary : colors.onSurfaceVariant,
+        ),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+        label: ExcludeSemantics(child: Text(text)),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/data/demo_mode.dart';
 import '../../data/community_repository.dart';
@@ -91,6 +92,12 @@ class _CommunitySearchScreenState extends State<CommunitySearchScreen> {
     }
   }
 
+  static const _noMatches = EmptyState(
+    icon: Icons.search,
+    title: 'No matches',
+    subtitle: 'Try a different word or topic.',
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context),
@@ -123,8 +130,7 @@ class _CommunitySearchScreenState extends State<CommunitySearchScreen> {
               onChanged: (_) => setState(() {}),
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
-                labelText: 'Search posts and groups',
-                prefixIcon: Icon(Icons.search_rounded),
+                hintText: 'Search posts and groups',
               ),
             ),
             SizedBox(height: w.gap),
@@ -145,7 +151,7 @@ class _CommunitySearchScreenState extends State<CommunitySearchScreen> {
                 'Type a word or topic to search community posts and groups.',
               )
             else if (_tab == 0) ...[
-              if (posts.isEmpty) const Text('No posts match your search.'),
+              if (posts.isEmpty) _noMatches,
               for (final p in posts)
                 Padding(
                   padding: EdgeInsets.only(bottom: w.gap),
@@ -168,7 +174,7 @@ class _CommunitySearchScreenState extends State<CommunitySearchScreen> {
                   ),
                 ),
             ] else ...[
-              if (groups.isEmpty) const Text('No groups match your search.'),
+              if (groups.isEmpty) _noMatches,
               for (final g in groups)
                 Padding(
                   padding: EdgeInsets.only(bottom: w.gap),

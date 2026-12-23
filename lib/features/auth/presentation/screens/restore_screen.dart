@@ -1,4 +1,3 @@
-import '../../../../core/theme/app_spacing.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +5,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/services/restore_service.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/blocking_layout.dart';
 
 class RestoreScreen extends StatefulWidget {
   const RestoreScreen({super.key, this.controller});
@@ -63,55 +63,66 @@ class _RestoreScreenState extends State<RestoreScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Welcome back'),
-          automaticallyImplyLeading: false,
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(pageGutter),
-            children: [
-              Text(
-                'Restoring your data... ${controller?.restored ?? 0} items',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              LinearProgressIndicator(value: controller?.progress ?? 0),
-              const SizedBox(height: 16),
-              if (controller == null || controller.busy)
-                Text(controller?.current ?? 'Getting ready'),
-              if (controller != null && !controller.busy) ...[
-                if (controller.failed.isNotEmpty) ...[
-                  Text(
-                    "Some items couldn't be restored. Restored ${controller.restored} items. Tap to retry the rest.",
-                  ),
-                  const SizedBox(height: 12),
-                  Text(controller.failed.join(', ')),
-                  const SizedBox(height: 12),
+        body: Builder(
+          builder: (context) {
+            final done = controller != null && !controller.busy;
+            final failed = done && controller.failed.isNotEmpty;
+            final restored = controller?.restored ?? 0;
+            return BlockingLayout(
+              title: failed
+                  ? 'Some items did not restore'
+                  : done
+                  ? 'Welcome back'
+                  : 'Restoring your data',
+              message: failed
+                  ? '$restored items are back. Still missing: ${controller.failed.join(', ')}.'
+                  : done
+                  ? '$restored items are back.'
+                  : controller?.current ?? 'Getting ready',
+              actions: [
+                if (failed)
                   AppButton(
                     text: 'Retry',
                     onPressed: () => controller.run(retryOnly: true),
                   ),
+                if (done)
+                  AppButton(
+                    text: failed
+                        ? 'Continue with restored data'
+                        : 'Continue to Home',
+                    role: failed
+                        ? AppButtonRole.tertiary
+                        : AppButtonRole.primary,
+                    onPressed: () => _continue(partial: failed),
+                  ),
+                TextButton(onPressed: _cancel, child: const Text('Cancel')),
+              ],
+              children: [
+                if (!done) ...[
+                  const SizedBox(height: 24),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      minHeight: 10,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: .12),
+                      value: controller?.progress ?? 0,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text('$restored items'),
                 ],
-                if (controller.unavailable.isNotEmpty) ...[
+                if (done && controller.unavailable.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   const Text(
-                    'Saved articles may not be available to download yet. Your next-of-kin contact is restored separately from your safety plan.',
+                    'Your next-of-kin contact is restored separately from your safety plan.',
+                    textAlign: TextAlign.center,
                   ),
                 ],
-                const SizedBox(height: 24),
-                AppButton(
-                  text: controller.failed.isEmpty
-                      ? 'Continue to Home'
-                      : 'Continue with restored data',
-                  onPressed: () =>
-                      _continue(partial: controller.failed.isNotEmpty),
-                ),
               ],
-              const SizedBox(height: 16),
-              TextButton(onPressed: _cancel, child: const Text('Cancel')),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

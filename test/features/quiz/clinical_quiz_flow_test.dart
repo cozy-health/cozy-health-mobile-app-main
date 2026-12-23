@@ -136,9 +136,7 @@ void main() {
           question++
         ) {
           expect(
-            find.text(
-              'Question ${question + 1} of ${assessment.questions.length}',
-            ),
+            find.text('${question + 1} of ${assessment.questions.length}'),
             findsOneWidget,
           );
           await tester.ensureVisible(find.text('Several days'));
@@ -201,6 +199,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Nearly every day'));
+    await tester.pump();
     await tester.tap(find.text('Nearly every day'));
     await tester.pump();
     await tester.tap(find.text('Next'));
@@ -210,6 +209,7 @@ void main() {
     expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
     for (var question = 0; question < 7; question++) {
       await tester.ensureVisible(find.text('Not at all'));
+      await tester.pump();
       await tester.tap(find.text('Not at all'));
       await tester.pump();
       await tester.runAsync(() async {

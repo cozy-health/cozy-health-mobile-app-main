@@ -5,6 +5,11 @@ import '../widgets/settings_reference_scaffold.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/friendly_error.dart';
+import '../../../../core/widgets/state_art.dart';
+import '../widgets/feature_paywall.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/models/subscription_status.dart';
 import '../../../../core/services/local_db_service.dart';
@@ -15,7 +20,7 @@ import '../widgets/store_plan_panel.dart';
 class CancelSubscriptionScreen extends StatefulWidget {
   const CancelSubscriptionScreen({
     super.key,
-    this.title = 'Subscription',
+    this.title = 'Cancel subscription',
     this.historyOnly = false,
     this.introduction =
         'Manage renewal and cancellation in the store account used to purchase. Deleting your Cozy Health account does not cancel store billing.',
@@ -62,8 +67,10 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
       child: ListView(
         padding: const EdgeInsets.all(pageGutter),
         children: [
-          Text(widget.introduction),
-          const SizedBox(height: 24),
+          if (widget.historyOnly) ...[
+            Text(widget.introduction),
+            const SizedBox(height: 24),
+          ],
           FutureBuilder<SubscriptionStatus?>(
             future: _subscription,
             builder: (context, snapshot) {
@@ -74,19 +81,17 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
                 return const ScreenSkeleton();
               }
               if (snapshot.hasError) {
-                return WellnessPanel(
-                  child: Column(
-                    children: [
-                      const Text('Could not load your subscription.'),
-                      TextButton(
-                        onPressed: _refresh,
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
+                return FriendlyError(
+                  title: 'Could not load your subscription.',
+                  onRetry: _refresh,
                 );
               }
               final subscription = snapshot.data;
+              if (subscription != null &&
+                  subscription.isStoreManaged &&
+                  !widget.historyOnly) {
+                return _StoreCancel(subscription);
+              }
               if (subscription != null && subscription.isStoreManaged) {
                 return StorePlanPanel(
                   subscription: subscription,
@@ -122,4 +127,60 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
       ),
     ),
   );
+}
+
+/// The store owns renewal, so this explains what happens and opens it.
+class _StoreCancel extends StatelessWidget {
+  const _StoreCancel(this.subscription);
+  final SubscriptionStatus subscription;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 40),
+        const Center(child: StateArt(icon: Icons.credit_card_outlined)),
+        const SizedBox(height: 20),
+        Text(
+          'Cancel in your store',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Your app store handles renewal. Cozy cannot cancel it for you.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 40),
+        WellnessPanel(
+          child: PaywallBenefits([
+            if (subscription.isActive && subscription.expiresAt != null)
+              '${subscription.tier} stays until ${DateFormat('d MMMM yyyy').format(subscription.expiresAt!.toLocal())}',
+            'Your journals and check-ins stay saved',
+            'Deleting your account does not stop billing',
+          ]),
+        ),
+        const SizedBox(height: 16),
+        AppButton(
+          key: const ValueKey('manage-store-subscription'),
+          text: 'Open store subscriptions',
+          onPressed: () => StorePlanPanel(
+            subscription: subscription,
+          ).openManagement(context),
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          text: 'Keep my plan',
+          role: AppButtonRole.tertiary,
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRouter.settings),
+        ),
+      ],
+    );
+  }
 }

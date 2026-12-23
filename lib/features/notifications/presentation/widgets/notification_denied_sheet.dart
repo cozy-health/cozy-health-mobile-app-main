@@ -1,3 +1,4 @@
+import '../../../../core/widgets/state_art.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -17,10 +18,13 @@ class NotificationDeniedSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
     return WellnessSheet(
-      title: 'Notifications are turned off.',
+      title: 'Notifications are turned off',
       children: [
+        const Center(child: StateArt(icon: Icons.notifications_none_rounded)),
+        SizedBox(height: w.gap),
         const Text(
           'To receive reminders, turn them on in your device settings. You can change your reminder choices in Cozy at any time.',
+          textAlign: TextAlign.center,
         ),
         SizedBox(height: w.section),
         WellnessAction(

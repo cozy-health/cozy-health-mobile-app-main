@@ -474,11 +474,11 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(find.text('Phone permission: Denied'), findsOneWidget);
+        expect(find.text('Phone alerts are off'), findsOneWidget);
         expect(find.text('Test mood'), findsOneWidget);
         expect(
           tester.getTopLeft(find.text('Test mood')).dy,
-          lessThan(tester.getTopLeft(find.text('Phone permission: Denied')).dy),
+          greaterThan(tester.getTopLeft(find.text('Phone alerts are off')).dy),
         );
         for (final category in ['mood', 'journal', 'streak', 'affirmation']) {
           await tester.ensureVisible(find.text('Test $category'));
@@ -1192,7 +1192,7 @@ void main() {
   );
   testWidgets('restore UI shows item count and progress', (tester) async {
     final router = await mount(tester, WidgetController());
-    expect(find.text('Restoring your data... 47 items'), findsOneWidget);
+    expect(find.text('47 items'), findsOneWidget);
     expect(
       tester
           .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))

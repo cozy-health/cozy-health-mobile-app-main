@@ -7,16 +7,47 @@ import '../../../core/services/local_db_service.dart';
 import '../../../core/services/network_status.dart';
 import 'wellness_progress.dart';
 
+/// A trophy that comes from finishing one challenge.
+class ChallengeTrophy {
+  const ChallengeTrophy({
+    required this.title,
+    required this.description,
+    required this.finished,
+    this.earned,
+  });
+  final String title, description;
+  final bool finished;
+
+  /// The day it was finished, once the server has kept it.
+  final DateTime? earned;
+}
+
+/// Whether every task of a challenge row from the server is done.
+bool challengeFinished(Map row) {
+  final done = row['completed_days'], tasks = row['tasks'];
+  return done is List &&
+      tasks is List &&
+      tasks.isNotEmpty &&
+      done.length >= tasks.length;
+}
+
 class AchievementSnapshot {
   const AchievementSnapshot({
     required this.progress,
     required this.awards,
     required this.localOnly,
     required this.remoteUnavailable,
+    this.challenges = const [],
   });
   final WellnessProgress progress;
   final Map<String, DateTime> awards;
   final bool localOnly, remoteUnavailable;
+  final List<ChallengeTrophy> challenges;
+
+  int get earnedCount =>
+      WellnessMilestone.catalog.where((m) => awards.containsKey(m.id)).length +
+      challenges.where((c) => c.finished).length;
+  int get total => WellnessMilestone.catalog.length + challenges.length;
 }
 
 class AchievementsRepository {
@@ -51,6 +82,7 @@ class AchievementsRepository {
       }
     }
     var unavailable = false;
+    var challengeRows = const <Map>[];
     if (!localOnly) {
       try {
         if (networkOffline.value == true) throw StateError('Offline');
@@ -67,6 +99,17 @@ class AchievementsRepository {
         }
       } catch (_) {
         if (!current()) rethrow;
+        unavailable = true;
+      }
+      try {
+        if (networkOffline.value == true) throw StateError('Offline');
+        final response = responseMap(await _api.get('/wellness/challenges'));
+        challengeRows = [
+          for (final row in response['data'] as List)
+            if (row is Map) row,
+        ];
+      } catch (_) {
+        // The other trophies still show without the challenge list.
         unavailable = true;
       }
     }
@@ -86,6 +129,17 @@ class AchievementsRepository {
       awards: awards,
       localOnly: localOnly,
       remoteUnavailable: unavailable,
+      challenges: [
+        for (final row in challengeRows)
+          ChallengeTrophy(
+            title: '${row['name'] ?? 'Challenge'}',
+            description: '${row['description'] ?? ''}',
+            finished:
+                challengeFinished(row) ||
+                awards.containsKey('challenge_${row['id']}'),
+            earned: awards['challenge_${row['id']}'],
+          ),
+      ],
     );
   }
 

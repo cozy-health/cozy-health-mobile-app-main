@@ -31,9 +31,10 @@ class _BreathingGlowState extends State<BreathingGlow>
       duration: widget.cycleDuration,
     )..repeat(reverse: true);
 
-    _opacity = Tween<double>(begin: 0.10, end: 0.22).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _opacity = Tween<double>(
+      begin: 0.10,
+      end: 0.22,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override

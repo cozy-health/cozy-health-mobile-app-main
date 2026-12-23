@@ -91,7 +91,7 @@ class CommunityRepository extends ChangeNotifier {
         ..addAll(rows.map(post));
     } catch (_) {
       if (!_disposed && epoch == _epoch) {
-        error = 'Community could not be loaded. It may not be available yet.';
+        error = 'Could not load posts.';
       }
     } finally {
       if (!_disposed && epoch == _epoch) {

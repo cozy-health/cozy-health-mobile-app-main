@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../data/profile_repository.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class LanguageSettingsScreen extends StatefulWidget {
   const LanguageSettingsScreen({super.key});
@@ -61,14 +62,7 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-          tooltip: 'Back',
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text(
           'Language',
           style: AppTextStyles.heading2.copyWith(
@@ -120,9 +114,7 @@ class _LanguageSettingsScreenState extends State<LanguageSettingsScreen> {
                                   if (isSelected)
                                     Icon(
                                       Icons.check,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
+                                      color: wellnessAccentInk(context),
                                     ),
                                 ],
                               ),

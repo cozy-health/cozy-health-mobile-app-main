@@ -1,5 +1,7 @@
+import '../../../../core/widgets/state_art.dart';
+import '../../../../core/widgets/blocking_layout.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/motion_widgets.dart';
-import '../../../../core/widgets/cozy_dialog.dart';
 import 'dart:async';
 import '../../../../core/storage/token_storage.dart';
 import 'emergency_email_panel.dart';
@@ -240,6 +242,8 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
         title: 'Sign in to save a contact',
         message: 'You can still share a help message as a guest.',
         action: 'Sign in',
+        destructive: false,
+        cancel: 'Not now',
       );
       if (signIn && mounted && _active) context.push(AppRouter.login);
       return;
@@ -279,20 +283,41 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
   }
 
   Future<bool> _confirm(String title, String action) async =>
-      await showDialog<bool>(
+      await showWellnessSheet<bool>(
         context: context,
-        builder: (context) => CozyDialog(
-          scrollable: true,
-          title: Text(title),
-          content: Text('${_contact!.name}\n${_contact!.phone}'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+        builder: (context) => WellnessSheet(
+          title: '',
+          showClose: false,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            FilledButton(
+            const SizedBox(height: 16),
+            WellnessPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _contact!.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_contact!.phone),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            WellnessAction(
+              label: action,
+              filled: true,
               onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
+            ),
+            const SizedBox(height: 8),
+            WellnessAction(
+              label: 'Cancel',
+              onPressed: () => Navigator.pop(context, false),
             ),
           ],
         ),
@@ -392,11 +417,16 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
     if (!_active) {
       return Scaffold(
         appBar: AppBar(title: const Text('Next of kin')),
-        body: const SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('Your account changed. Reopen this page to continue.'),
-          ),
+        body: BlockingLayout(
+          art: const StateArt(icon: Icons.person_outline),
+          title: 'Account changed',
+          message: 'Reopen this page to continue with your current account.',
+          actions: [
+            AppButton(
+              text: 'Go back',
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ],
         ),
       );
     }
@@ -416,7 +446,35 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       isOutlined: true,
       onPressed: () => setState(() => _showEmail = !_showEmail),
     );
+    final empty = contact == null && !_editing && !_loading && !_loadFailed;
     return Scaffold(
+      bottomNavigationBar: empty
+          ? SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  AppButton(text: 'Add someone you trust', onPressed: _edit),
+                  AppButton(
+                    text: 'Reach someone you trust',
+                    role: AppButtonRole.secondary,
+                    onPressed: () => NextOfKinPanel.shareHelpMessage(
+                      context,
+                      share: widget.share,
+                    ),
+                  ),
+                  if (!_guest)
+                    AppButton(
+                      key: const ValueKey('emergency-email-options'),
+                      text: 'Email contact options',
+                      role: AppButtonRole.tertiary,
+                      onPressed: () => setState(() => _showEmail = !_showEmail),
+                    ),
+                ],
+              ),
+            )
+          : null,
       appBar: AppBar(
         title: const Text('Next of kin'),
         automaticallyImplyLeading: !widget.setup,
@@ -458,7 +516,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                       if (!widget.setup)
                         Text(
                           'Reach someone you trust',
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                       const SizedBox(height: 12),
                       Text(
@@ -471,21 +529,6 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           'Only add someone who is okay being contacted.',
                         ),
                       const SizedBox(height: 12),
-                      if (contact == null && !_editing) ...[
-                        AppButton(
-                          text: 'Add someone you trust',
-                          onPressed: _edit,
-                        ),
-                        SizedBox(height: wellness.contentGap),
-                        AppButton(
-                          text: 'Reach someone you trust',
-                          isOutlined: true,
-                          onPressed: () => NextOfKinPanel.shareHelpMessage(
-                            context,
-                            share: widget.share,
-                          ),
-                        ),
-                      ],
                       if (_editing) ...[
                         if (!widget.setup)
                           Text(
@@ -686,7 +729,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                           !widget.setup &&
                           (_editing || contact == null || _review)) ...[
                         SizedBox(height: wellness.section),
-                        emailOptions,
+                        if (!empty) emailOptions,
                         if (_showEmail) const EmergencyEmailPanel(),
                       ],
                       if (widget.setup &&

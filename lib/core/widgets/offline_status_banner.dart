@@ -1,5 +1,5 @@
-import 'package:cozy_health/core/theme/app_surface.dart';
-import 'package:cozy_health/core/theme/app_colors.dart';
+import 'app_button.dart';
+import 'wellness_panel.dart';
 import 'package:flutter/material.dart';
 import '../services/network_status.dart';
 
@@ -18,7 +18,6 @@ class _OfflineStatusBannerState extends State<OfflineStatusBanner> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool?>(
     valueListenable: networkOffline,
     builder: (context, offline, _) {
-      final dark = Theme.of(context).brightness == Brightness.dark;
       final visible = offline == true && !_dismissed;
       final reduceMotion = MediaQuery.disableAnimationsOf(context);
       return AnimatedSwitcher(
@@ -42,57 +41,55 @@ class _OfflineStatusBannerState extends State<OfflineStatusBanner> {
             : Padding(
                 key: const ValueKey('home-offline'),
                 padding: const EdgeInsets.only(bottom: 16),
-                child: Material(
-                  color: dark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                  shape: AppSurface.shape(context, BorderRadius.circular(12)),
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.cloud_off,
-                          color: dark ? AppColors.warning : AppColors.warning,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            "You're offline. Changes will sync when you reconnect.",
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: dark
-                                      ? Theme.of(context).colorScheme.onSurface
-                                      : Theme.of(context).colorScheme.onSurface,
+                child: WellnessPanel(
+                  tinted: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_off,
+                            color: wellnessAccentInk(context),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'You are offline',
+                                  style: Theme.of(context).textTheme.titleSmall,
                                 ),
+                                Text(
+                                  'Changes will sync when you reconnect.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Semantics(
-                          label: 'Retry connection',
-                          button: true,
-                          child: IconButton(
-                            tooltip: Overlay.maybeOf(context) == null
-                                ? null
-                                : 'Retry connection',
-                            onPressed: widget.onRetry,
-                            icon: const Icon(Icons.refresh),
+                          Semantics(
+                            label: 'Dismiss offline banner',
+                            button: true,
+                            child: IconButton(
+                              tooltip: Overlay.maybeOf(context) == null
+                                  ? null
+                                  : 'Dismiss offline banner',
+                              onPressed: () =>
+                                  setState(() => _dismissed = true),
+                              icon: const Icon(Icons.close),
+                            ),
                           ),
-                        ),
-                        Semantics(
-                          label: 'Dismiss offline banner',
-                          button: true,
-                          child: IconButton(
-                            tooltip: Overlay.maybeOf(context) == null
-                                ? null
-                                : 'Dismiss offline banner',
-                            onPressed: () => setState(() => _dismissed = true),
-                            icon: const Icon(Icons.close),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      AppButton(
+                        key: const ValueKey('offline-retry'),
+                        text: 'Retry connection',
+                        role: AppButtonRole.secondary,
+                        onPressed: widget.onRetry,
+                      ),
+                    ],
                   ),
                 ),
               ),

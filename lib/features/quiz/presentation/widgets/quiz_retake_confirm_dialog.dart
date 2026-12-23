@@ -1,3 +1,4 @@
+import '../../../../../core/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/cozy_colors.dart';
 import '../../../../../core/widgets/wellness_sheet.dart';
@@ -18,7 +19,7 @@ class QuizRetakeConfirmDialog extends StatelessWidget {
     return WellnessSheet(
       title: 'Retake assessment?',
       children: [
-        const Text('You can start again or view your previous assessment.'),
+        const Text('Your earlier result stays saved.'),
         SizedBox(height: w.section),
         WellnessAction(
           key: const ValueKey('assessment-retake'),
@@ -27,9 +28,10 @@ class QuizRetakeConfirmDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, 'retake'),
         ),
         SizedBox(height: w.small),
-        WellnessAction(
+        AppButton(
           key: const ValueKey('assessment-view-previous'),
-          label: 'View previous',
+          text: 'View earlier result',
+          role: AppButtonRole.secondary,
           onPressed: () => Navigator.pop(context, 'view'),
         ),
         SizedBox(height: w.small),

@@ -3,8 +3,8 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../community_theme.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class DirectMessagesScreen extends StatefulWidget {
   final Map<String, dynamic> extra;
@@ -69,7 +69,9 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
             ListTile(
               title: Text(
                 'Report conversation',
-                style: context.communityBody1.copyWith(color: AppColors.danger),
+                style: context.communityBody1.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
               onTap: () => Navigator.pop(context),
             ),
@@ -99,13 +101,7 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
       appBar: AppBar(
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text('@$username', style: context.communityHeading3),
         centerTitle: false,
         actions: [
@@ -206,7 +202,7 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
                   IconButton(
                     icon: Icon(
                       Icons.arrow_upward,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: wellnessAccentInk(context),
                     ),
                     onPressed: _sendMessage,
                   ),

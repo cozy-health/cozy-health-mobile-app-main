@@ -120,43 +120,50 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         t.brightness,
         MediaQuery.highContrastOf(context),
       ),
-      appBar: AppBar(title: const Text('Member profile')),
+      appBar: AppBar(
+        title: const Text('Member'),
+        actions: [
+          PopupMenuButton<bool>(
+            tooltip: 'Member options',
+            icon: const Icon(Icons.more_horiz),
+            enabled: !_blocking,
+            onSelected: (_) => _block(),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: true, child: Text('Block member')),
+            ],
+          ),
+        ],
+      ),
       body: FadeIn(
         loading: _loading,
         child: ListView(
           padding: EdgeInsets.all(w.page),
           children: [
-            WellnessPanel(
-              tinted: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.person_outline_rounded,
-                    size: 48,
+            Center(
+              child: CircleAvatar(
+                radius: 40,
+                backgroundColor: w.accentPanel(t.colorScheme),
+                child: Text(
+                  username.characters.first.toUpperCase(),
+                  style: t.textTheme.headlineSmall?.copyWith(
                     color: wellnessAccentInk(
                       context,
                       background: w.accentPanel(t.colorScheme),
                     ),
                   ),
-                  SizedBox(height: w.contentGap),
-                  Text(username, style: t.textTheme.headlineSmall),
-                  SizedBox(height: w.small),
-                  const Text('Community member'),
-                ],
+                ),
               ),
             ),
-            SizedBox(height: w.sectionSpacing),
-            Text('Public posts', style: t.textTheme.titleLarge),
+            SizedBox(height: w.contentGap),
+            Text(
+              username,
+              textAlign: TextAlign.center,
+              style: t.textTheme.headlineSmall,
+            ),
             SizedBox(height: w.small),
-            const Text('Only public, non-anonymous posts appear here.'),
-            SizedBox(height: w.gap),
-            if (widget.extra['authorId'] != null &&
-                widget.extra['authorId'].toString() != _owner)
-              const SizedBox(height: 12),
-            WellnessAction(
-              label: _blocking ? 'Blocking…' : 'Block member',
-              onPressed: _blocking ? null : _block,
+            const Text(
+              'Only public posts with a name appear here.',
+              textAlign: TextAlign.center,
             ),
             SizedBox(height: w.contentGap),
             if (_loading)

@@ -2,6 +2,7 @@ import '../../../core/models/chat_conversation.dart';
 import '../../../core/models/chat_message.dart' as core;
 
 enum ChatRole { user, assistant, system }
+
 enum MessageStatus { sending, sent, failed }
 
 class Conversation {

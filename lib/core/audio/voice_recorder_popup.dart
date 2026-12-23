@@ -1,3 +1,4 @@
+import '../widgets/motion_widgets.dart';
 import '../widgets/wellness_sheet.dart';
 import '../widgets/plan_access_prompt.dart';
 import '../widgets/wellness_panel.dart';
@@ -386,29 +387,37 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
                 ],
               )
             : _awaitingMicConsent
-            ? WellnessAction(
-                label: 'Continue',
-                icon: Icons.mic_rounded,
-                filled: true,
-                onPressed: _busy ? null : _confirmMicrophoneAndStart,
+            ? SizedBox(
+                width: double.infinity,
+                child: WellnessAction(
+                  label: 'Continue',
+                  icon: Icons.mic_rounded,
+                  filled: true,
+                  onPressed: _busy ? null : _confirmMicrophoneAndStart,
+                ),
               )
             : _recording
             ? Tooltip(
                 message: 'Stop',
                 triggerMode: TooltipTriggerMode.manual,
-                child: WellnessAction(
-                  label: 'Stop',
-                  icon: Icons.stop_rounded,
-                  filled: true,
-                  onPressed: _busy ? null : _stop,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: WellnessAction(
+                    label: 'Stop',
+                    filled: true,
+                    onPressed: _busy ? null : _stop,
+                  ),
                 ),
               )
             : _path != null
-            ? WellnessAction(
-                key: const ValueKey('voice-confirm'),
-                label: widget.journal ? 'Save' : 'Send',
-                filled: true,
-                onPressed: _busy ? null : _confirm,
+            ? SizedBox(
+                width: double.infinity,
+                child: WellnessAction(
+                  key: const ValueKey('voice-confirm'),
+                  label: widget.journal ? 'Save' : 'Send',
+                  filled: true,
+                  onPressed: _busy ? null : _confirm,
+                ),
               )
             : null,
         children: [
@@ -431,22 +440,31 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
             ),
             SizedBox(height: w.contentGap),
           ],
-          Tooltip(
-            message: 'How is this saved?',
-            triggerMode: TooltipTriggerMode.manual,
-            child: WellnessAction(
-              label: 'How is this saved?',
-              onPressed: () => _explain(
-                'About this feature',
-                widget.journal
-                    ? 'Saved privately to your account when synced. Offline recordings stay on this device until uploaded. Your provider cannot hear your journal audio.'
-                    : 'Uploaded only when you tap Send, then available to you and your provider. Keep this card open to retry a failed send.',
-              ),
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_recording) ...[
+                  const RecordingPulse(),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: w.contentGap),
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          Text(time, style: Theme.of(context).textTheme.headlineLarge),
+          Center(
+            child: Text(
+              time,
+              style: Theme.of(
+                context,
+              ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
           SizedBox(height: w.contentGap),
           WellnessPanel(
             tinted: true,
@@ -464,8 +482,32 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
           Text(
             _path != null
                 ? 'Listen back. Send when you are ready.'
-                : 'A quiet space. A moment for your voice.',
+                : '5 minute limit',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (_error?.contains('Settings') == true) ...[
+            SizedBox(height: w.contentGap),
+            Center(
+              child: CircleAvatar(
+                radius: 36,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: .12),
+                child: Icon(
+                  Icons.mic_off_outlined,
+                  size: 32,
+                  color: wellnessAccentInk(context),
+                ),
+              ),
+            ),
+            SizedBox(height: w.small),
+            Text(
+              'Microphone is off',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ],
           if (_error != null) ...[
             SizedBox(height: w.small),
             Semantics(liveRegion: true, child: Text(_error!)),
@@ -477,26 +519,29 @@ class _RecorderState extends State<_Recorder> with WidgetsBindingObserver {
               semanticsLabel: 'Preparing voice recording',
             ),
           SizedBox(height: w.contentGap),
-          if (!_recording && !_awaitingMicConsent)
+          if (_path != null && !_recording)
             Tooltip(
               message: 'Record again',
               triggerMode: TooltipTriggerMode.manual,
-              child: WellnessAction(
-                label: 'Record again',
+              child: TextButton(
                 onPressed: _busy ? null : _start,
+                child: const Text('Record again'),
               ),
             ),
-          SizedBox(height: w.small),
-          Tooltip(
-            message: 'Discard recording',
-            triggerMode: TooltipTriggerMode.manual,
-            child: WellnessAction(
-              label: 'Discard recording',
-              onPressed: _busy ? null : _requestDiscard,
+          if (!_recording)
+            Tooltip(
+              message: 'How is this saved?',
+              triggerMode: TooltipTriggerMode.manual,
+              child: TextButton(
+                onPressed: () => _explain(
+                  'About this feature',
+                  widget.journal
+                      ? 'Saved privately to your account when synced. Offline recordings stay on this device until uploaded. Your provider cannot hear your journal audio.'
+                      : 'Uploaded only when you tap Send, then available to you and your provider. Keep this card open to retry a failed send.',
+                ),
+                child: const Text('How is this saved?'),
+              ),
             ),
-          ),
-          SizedBox(height: w.small),
-          const Text('5 minute limit'),
         ],
       ),
     );

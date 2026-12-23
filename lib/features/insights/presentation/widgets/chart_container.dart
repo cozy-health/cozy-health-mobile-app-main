@@ -1,6 +1,5 @@
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import 'data_table_view.dart';
 
 class ChartContainer extends StatelessWidget {
@@ -15,7 +14,7 @@ class ChartContainer extends StatelessWidget {
   const ChartContainer({
     super.key,
     required this.chart,
-    this.height = 240,
+    this.height = 190,
     this.title,
     this.legend,
     required this.accessibleLabel,
@@ -28,7 +27,7 @@ class ChartContainer extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: AppSurface.border(context),
       ),
       child: Column(
@@ -47,50 +46,21 @@ class ChartContainer extends StatelessWidget {
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
               child: legend!,
             ),
-          const Divider(height: 1),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => DataTableView(
-                      title: title ?? 'Data table',
-                      columns: tableColumns,
-                      rows: tableRows,
-                    ),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => DataTableView(
+                    title: title ?? 'Data table',
+                    columns: tableColumns,
+                    rows: tableRows,
                   ),
-                );
-              },
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Read as table',
-                        style: AppTextStyles.body2.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ],
                 ),
               ),
+              child: const Text('Read as table'),
             ),
           ),
+          const SizedBox(height: 8),
         ],
       ),
     );

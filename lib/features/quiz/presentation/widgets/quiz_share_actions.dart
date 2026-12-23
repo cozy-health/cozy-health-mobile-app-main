@@ -1,7 +1,7 @@
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'dart:io';
-import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -296,6 +296,27 @@ class _QuizShareActionsState extends State<QuizShareActions>
     );
   }
 
+  Widget _row(String label, VoidCallback? onTap, {bool destructive = false}) =>
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        enabled: onTap != null,
+        title: Text(
+          label,
+          style: destructive && onTap != null
+              ? TextStyle(color: Theme.of(context).colorScheme.error)
+              : null,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        shape: destructive
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+        onTap: onTap,
+      );
+
   @override
   Widget build(BuildContext context) {
     final enabled = widget.attempt.isValidated && !_busy && isQuizSessionActive;
@@ -312,52 +333,42 @@ class _QuizShareActionsState extends State<QuizShareActions>
         const SizedBox(height: 12),
         if (_message != null) Text(_message!),
         if (_busy) const LinearProgressIndicator(),
-        OutlinedButton(
-          onPressed: enabled ? () => _run(_friend) : null,
-          child: const Text('Share with friend'),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: enabled ? () => _run(_invite) : null,
-          child: const Text('Invite a friend with a link'),
-        ),
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(
-            sigmaX: linked ? 0 : 1.5,
-            sigmaY: linked ? 0 : 1.5,
+        WellnessPanel(
+          child: Column(
+            children: [
+              if (linked)
+                _row(
+                  'Share with provider',
+                  enabled ? () => _run(_providerShare) : null,
+                )
+              else
+                _row('Link a provider', () => context.push('/my-provider')),
+              _row('Share with friend', enabled ? () => _run(_friend) : null),
+              _row(
+                'Invite a friend with a link',
+                enabled ? () => _run(_invite) : null,
+              ),
+              _row('Export PDF', enabled ? () => _run(_pdf) : null),
+              _row('Manage sharing', !_busy ? () => _run(_grants) : null),
+              _row(
+                'Delete result',
+                !_busy
+                    ? () => _run(() async {
+                        if (await _confirm(
+                          'Delete result?',
+                          'Remove this result from your history and revoke shared access? Downloaded PDFs cannot be removed.',
+                        )) {
+                          await QuizRepository().deleteAttempt(
+                            widget.attempt.id,
+                          );
+                          if (context.mounted) context.pop();
+                        }
+                      })
+                    : null,
+                destructive: true,
+              ),
+            ],
           ),
-          child: OutlinedButton(
-            onPressed: enabled && linked ? () => _run(_providerShare) : null,
-            child: const Text('Share with provider'),
-          ),
-        ),
-        if (!linked)
-          TextButton(
-            onPressed: () => context.push('/my-provider'),
-            child: const Text('Link a provider'),
-          ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: enabled ? () => _run(_pdf) : null,
-          child: const Text('Export PDF'),
-        ),
-        TextButton(
-          onPressed: !_busy ? () => _run(_grants) : null,
-          child: const Text('Manage sharing'),
-        ),
-        TextButton(
-          onPressed: !_busy
-              ? () => _run(() async {
-                  if (await _confirm(
-                    'Delete result?',
-                    'Remove this result from your history and revoke shared access? Downloaded PDFs cannot be removed.',
-                  )) {
-                    await QuizRepository().deleteAttempt(widget.attempt.id);
-                    if (context.mounted) context.pop();
-                  }
-                })
-              : null,
-          child: const Text('Delete result'),
         ),
       ],
     );

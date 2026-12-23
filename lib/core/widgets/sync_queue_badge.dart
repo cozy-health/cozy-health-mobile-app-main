@@ -1,3 +1,5 @@
+import 'wellness_panel.dart';
+import 'wellness_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
@@ -23,12 +25,8 @@ class SyncQueueBadge extends StatelessWidget {
         return TextButton.icon(
           icon: const Icon(Icons.cloud_upload_outlined, size: 18),
           label: Text('${items.length} pending'),
-          onPressed: () => showModalBottomSheet<void>(
+          onPressed: () => showWellnessSheet<void>(
             context: context,
-            sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-                ? AnimationStyle.noAnimation
-                : null,
-            isScrollControlled: true,
             builder: (_) => const _QueueSheet(),
           ),
         );
@@ -87,56 +85,71 @@ class _QueueSheetState extends State<_QueueSheet> {
       }[type] ??
       'Saved change';
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: StreamBuilder<List<SyncItem>>(
-        stream: LocalDbService().watchPendingItems(),
-        initialData: LocalDbService().pendingItems,
-        builder: (context, snapshot) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Waiting to sync',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 240,
-              child: ListView(
+  Widget build(BuildContext context) => StreamBuilder<List<SyncItem>>(
+    stream: LocalDbService().watchPendingItems(),
+    initialData: LocalDbService().pendingItems,
+    builder: (context, snapshot) => WellnessSheet(
+      title: 'Waiting to sync',
+      showClose: false,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppButton(
+            text: 'Retry sync',
+            isLoading: _retrying,
+            onPressed: _retrying ? null : _retry,
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+      children: [
+        const Text('Saved on this phone. It uploads when you reconnect.'),
+        const SizedBox(height: 16),
+        for (final item in snapshot.data ?? <SyncItem>[])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: WellnessPanel(
+              child: Row(
                 children: [
-                  for (final item in snapshot.data ?? <SyncItem>[])
-                    ListTile(
-                      title: Text(_label(item.type)),
-                      subtitle: Text(
-                        '${_failureLabel(item.lastErrorCode) ?? (item.action == 'delete' ? 'Removal pending' : 'Saved on this device')}'
-                        '${LocalDbService.syncDiagnosticsEnabled ? '\nOperation: ${item.id}\nType: ${item.type} · ${item.action}\nRetries: ${item.retryCount} · Error: ${item.lastErrorCode ?? 'none'}\nCreated: ${item.createdAt.toIso8601String()}\nNext retry: ${item.nextRetryAt?.toIso8601String() ?? 'ready'}' : ''}',
-                      ),
+                  Icon(switch (item.type) {
+                    'mood_entry' => Icons.check_circle_outline_rounded,
+                    'journal_entry' => Icons.article_outlined,
+                    'safety_plan' => Icons.shield_outlined,
+                    _ => Icons.cloud_upload_outlined,
+                  }, color: wellnessAccentInk(context)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _label(item.type),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          '${_failureLabel(item.lastErrorCode) ?? (item.action == 'delete' ? 'Removal pending' : 'Waiting for a connection')}'
+                          '${LocalDbService.syncDiagnosticsEnabled ? '\nOperation: ${item.id}\nType: ${item.type} · ${item.action}\nRetries: ${item.retryCount} · Error: ${item.lastErrorCode ?? 'none'}\nCreated: ${item.createdAt.toIso8601String()}\nNext retry: ${item.nextRetryAt?.toIso8601String() ?? 'ready'}' : ''}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
+                  ),
                 ],
               ),
             ),
-            AppButton(
-              text: 'Retry sync',
-              isLoading: _retrying,
-              onPressed: _retrying ? null : _retry,
+          ),
+        if (LocalDbService.syncDiagnosticsEnabled)
+          TextButton(
+            onPressed: () => Clipboard.setData(
+              ClipboardData(text: jsonEncode(LocalDbService().syncDiagnostics)),
             ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
-            ),
-            if (LocalDbService.syncDiagnosticsEnabled)
-              TextButton(
-                onPressed: () => Clipboard.setData(
-                  ClipboardData(
-                    text: jsonEncode(LocalDbService().syncDiagnostics),
-                  ),
-                ),
-                child: const Text('Copy sync diagnostics (no saved content)'),
-              ),
-          ],
-        ),
-      ),
+            child: const Text('Copy sync diagnostics (no saved content)'),
+          ),
+      ],
     ),
   );
 

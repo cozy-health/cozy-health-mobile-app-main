@@ -48,10 +48,12 @@ class SupportCase {
       status = _text(row, 'status'),
       message = row['message'] as String? ?? '',
       version = row['version'] as int? ?? 0,
+      updatedAt = DateTime.tryParse('${row['updated_at'] ?? ''}'),
       messages = (row['messages'] as List? ?? [])
           .map((value) => SupportReply.fromJson(_object(value)))
           .toList();
   final int id, version;
+  final DateTime? updatedAt;
   final String subject, status, message;
   final List<SupportReply> messages;
 }
@@ -61,8 +63,10 @@ class CustomerPrivacyRequest {
     : id = _text(row, 'id'),
       kind = _text(row, 'kind'),
       status = _text(row, 'status'),
+      createdAt = DateTime.tryParse('${row['created_at'] ?? ''}'),
       outcome = row['outcome'] as String?;
   final String id, kind, status;
+  final DateTime? createdAt;
   final String? outcome;
 }
 

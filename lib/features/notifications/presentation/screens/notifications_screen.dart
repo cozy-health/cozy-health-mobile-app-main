@@ -15,6 +15,7 @@ import '../../../../core/models/app_notification.dart';
 import '../../data/notification_repository.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -60,32 +61,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           'Notifications',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        leading: BackButton(
           onPressed: () =>
               context.canPop() ? context.pop() : context.go(AppRouter.home),
         ),
-        actions: [
-          StreamBuilder<List<AppNotification>>(
-            stream: NotificationRepository().watchNotifications(),
-            initialData: NotificationRepository().currentEntries(),
-            builder: (context, snapshot) {
-              final items = snapshot.data ?? [];
-              final unreadCount = items.where((n) => !n.read).length;
-              if (unreadCount == 0) return const SizedBox.shrink();
-
-              return IconButton(
-                tooltip: 'Mark all as read',
+      ),
+      bottomNavigationBar: StreamBuilder<List<AppNotification>>(
+        stream: NotificationRepository().watchNotifications(),
+        initialData: NotificationRepository().currentEntries(),
+        builder: (context, snapshot) {
+          if (!(snapshot.data ?? []).any((n) => !n.read)) {
+            return const SizedBox.shrink();
+          }
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  foregroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant,
+                ),
                 onPressed: _markAllAsRead,
-                icon: const Icon(Icons.done_all),
-                color: Theme.of(context).colorScheme.primary,
-              );
-            },
-          ),
-        ],
+                child: const Text('Mark all as read'),
+              ),
+            ),
+          );
+        },
       ),
       body: SafeArea(
         child: StreamBuilder<List<AppNotification>>(
@@ -162,19 +165,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             children: [
               Text(
                 dateGroup,
-                style: AppTextStyles.heading2.copyWith(
-                  fontSize: 20,
-                  color: Theme.of(context).colorScheme.onSurface,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               ...items.map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _buildNotificationCard(item),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
             ],
           );
         },
@@ -183,12 +185,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildNotificationCard(AppNotification item) {
-    String icon = '🔔';
-    if (item.type == 'achievement') icon = '🏆';
-    if (item.type == 'check_in') icon = '💛';
-    if (item.type == 'comment') icon = '💬';
-    if (item.type == 'export') icon = '📄';
-    if (item.type == 'security') icon = '🔒';
+    final icon = switch (item.type) {
+      'achievement' => Icons.emoji_events_outlined,
+      'check_in' => Icons.check_circle_outline,
+      'comment' => Icons.chat_bubble_outline,
+      'export' => Icons.description_outlined,
+      'security' => Icons.lock_outline,
+      'support' => Icons.help_outline,
+      'provider' => Icons.person_outline,
+      'quiz_share' => Icons.format_list_bulleted,
+      _ => Icons.notifications_none,
+    };
 
     final time = DateFormat('h:mm a').format(item.createdAt);
 
@@ -198,7 +205,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       onDismissed: (_) => _deleteNotification(item),
       background: Container(
         decoration: BoxDecoration(
-          color: AppColors.danger,
+          color: Theme.of(context).colorScheme.error,
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.centerRight,
@@ -242,7 +249,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       title: Text(
                         'Delete',
                         style: AppTextStyles.body1.copyWith(
-                          color: AppColors.danger,
+                          color: Theme.of(context).colorScheme.error,
                         ),
                       ),
                       onTap: () {
@@ -259,10 +266,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
           decoration: BoxDecoration(
-            color: item.read
-                ? Theme.of(context).colorScheme.surface
-                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(12),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
             border: AppSurface.border(context),
           ),
           padding: const EdgeInsets.all(16),
@@ -271,7 +276,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(icon, style: TextStyle(fontSize: 24)),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: .12),
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: wellnessAccentInk(context),
+                    ),
+                  ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -296,22 +311,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 : AppColors.textMutedLight,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          time,
+                          style: AppTextStyles.body2.copyWith(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.textSubtleDark
+                                : AppColors.textSubtleLight,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Flexible(
-                    child: Text(
-                      time,
-                      textAlign: TextAlign.end,
-                      style: AppTextStyles.body2.copyWith(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.textSubtleDark
-                            : AppColors.textSubtleLight,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
                 ],
               ),
               if (!item.read)

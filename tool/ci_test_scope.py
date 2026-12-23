@@ -62,7 +62,7 @@ def main():
         flutter = "flutter.bat" if os.name == "nt" else "flutter"
         if args.analyze:
             subprocess.run([flutter, "analyze", "--no-fatal-infos", "--no-fatal-warnings"], cwd=ROOT, check=True)
-        subprocess.run([flutter, "test", *scope["tests"], "--dart-define=INTERNAL_TEST_BUILD=true"], cwd=ROOT, check=True)
+        subprocess.run([flutter, "test", *scope["tests"], "--dart-define=COZY_ENVIRONMENT=development", "--dart-define=INTERNAL_TEST_BUILD=true"], cwd=ROOT, check=True)
 
 if __name__ == "__main__":
     main()

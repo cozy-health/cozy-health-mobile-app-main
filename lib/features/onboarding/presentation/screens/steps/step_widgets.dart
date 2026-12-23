@@ -72,8 +72,7 @@ class MultiSelectCards extends StatelessWidget {
                   return width;
                 })
                 .reduce((a, b) => a > b ? a : b);
-            final required =
-                widest + w.preferenceIcon * 2 + w.small * 2 + w.tight * 2;
+            final required = widest + w.preferenceIcon + w.small * 2 + w.tight;
             final columnWidth = (box.maxWidth - w.small) / 2;
             final width = columnWidth >= required ? columnWidth : box.maxWidth;
             return Wrap(
@@ -93,7 +92,7 @@ class MultiSelectCards extends StatelessWidget {
                           context,
                           const Duration(milliseconds: 200),
                         ),
-                        constraints: BoxConstraints(minHeight: w.touch),
+                        constraints: const BoxConstraints(minHeight: 60),
                         padding: EdgeInsets.all(w.small),
                         decoration: BoxDecoration(
                           color: selected.contains(option.key)
@@ -108,22 +107,18 @@ class MultiSelectCards extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              option.value,
-                              size: w.preferenceIcon,
-                              color: ink,
-                            ),
-                            SizedBox(width: w.tight),
                             Expanded(
                               child: Text(option.key, style: labelStyle),
                             ),
                             SizedBox(width: w.tight),
                             Icon(
                               selected.contains(option.key)
-                                  ? Icons.check_box
-                                  : Icons.check_box_outline_blank,
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
                               size: w.preferenceIcon,
-                              color: ink,
+                              color: selected.contains(option.key)
+                                  ? ink
+                                  : t.colorScheme.onSurfaceVariant,
                             ),
                           ],
                         ),

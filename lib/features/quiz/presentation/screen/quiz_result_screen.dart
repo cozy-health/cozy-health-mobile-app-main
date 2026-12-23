@@ -1,5 +1,6 @@
+import '../../../../core/routing/app_router.dart';
+import '../widgets/quiz_retake_confirm_dialog.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/cozy_dialog.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,7 @@ class _QuizResultScreenState extends State<QuizResultScreen>
               child: ListView(
                 padding: const EdgeInsets.all(pageGutter),
                 children: [
-                  QuizResultContent(attempt: attempt),
+                  QuizResultContent(attempt: attempt, showAnswers: false),
                   const SizedBox(height: 24),
                   QuizShareActions(
                     key: ValueKey(attempt.validationState),
@@ -87,32 +88,15 @@ class _QuizResultScreenState extends State<QuizResultScreen>
                   ),
                   TextButton(
                     onPressed: () async {
-                      final date = attempt.completedAt
-                          .toLocal()
-                          .toString()
-                          .split(' ')
-                          .first;
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (context) => CozyDialog(
-                          scrollable: true,
-                          title: const Text('Retake assessment?'),
-                          content: Text(
-                            'You last completed this assessment on $date. Start a new attempt?',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, false),
-                              child: const Text('Cancel'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, true),
-                              child: const Text('Retake'),
-                            ),
-                          ],
-                        ),
+                      final choice = await QuizRetakeConfirmDialog.show(
+                        context,
                       );
-                      if (confirm != true) return;
+                      if (!context.mounted) return;
+                      if (choice == 'view') {
+                        await context.push(AppRouter.quizHistory);
+                        return;
+                      }
+                      if (choice != 'retake') return;
                       final catalog = await QuizRepository().catalog();
                       final assessment = catalog
                           .where((a) => a.id == attempt.quizSlug)

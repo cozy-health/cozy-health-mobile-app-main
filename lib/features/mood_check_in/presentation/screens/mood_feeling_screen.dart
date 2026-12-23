@@ -1,5 +1,8 @@
-import '../../../../core/theme/app_spacing.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/motion_widgets.dart';
+import '../../../../core/widgets/safety_help_action.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/cozy_dialog.dart';
 import '../../../crisis/data/next_of_kin_repository.dart';
 import 'dart:async';
@@ -11,15 +14,12 @@ import '../../../../core/models/mood_entry.dart';
 import '../../../../core/repositories/mood_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/local_db_service.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_surface.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/utils/motion.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/app_scroll_body.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/widgets/mood_artwork.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/security_blur.dart';
 import '../../../../core/widgets/skeleton_loader.dart';
@@ -280,37 +280,37 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                           AppPressable(
                             label: 'Back',
                             onPressed: _flow.saving ? null : _back,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.arrow_back),
-                                if (MediaQuery.textScalerOf(
-                                      context,
-                                    ).scale(14) <=
-                                    21)
-                                  const Text('Back'),
-                              ],
-                            ),
+                            child: const Icon(Icons.arrow_back),
                           ),
-                          SizedBox(width: t.medium),
+                          SizedBox(width: t.small),
                           Expanded(
-                            child: SmoothProgress(
-                              value:
-                                  ((_step + 1) /
-                                          MoodRecordingStep.values.length)
-                                      .toDouble(),
-                              builder: (shown) => LinearProgressIndicator(
-                                color: context.cozyColors.recording
-                                    .controlColor(
-                                      theme.colorScheme.primary,
-                                      theme.colorScheme.surface,
-                                      theme.colorScheme.onSurface,
-                                      minimumContrast: 3,
+                            child: Semantics(
+                              label: 'Check-in, step ${_step + 1} of 5',
+                              child: Row(
+                                children: [
+                                  for (var i = 0; i < 5; i++) ...[
+                                    if (i > 0) SizedBox(width: t.tiny),
+                                    Expanded(
+                                      child: AnimatedContainer(
+                                        duration: context
+                                            .cozyColors
+                                            .wellness
+                                            .transition,
+                                        height: t.tiny,
+                                        decoration: BoxDecoration(
+                                          color: i <= _step
+                                              ? theme.colorScheme.primary
+                                              : theme
+                                                    .colorScheme
+                                                    .outlineVariant,
+                                          borderRadius: BorderRadius.circular(
+                                            t.tiny,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                value: shown,
-                                minHeight: t.tiny,
-                                semanticsLabel:
-                                    'Check-in, step ${_step + 1} of 5',
+                                  ],
+                                ],
                               ),
                             ),
                           ),
@@ -321,6 +321,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                               style: theme.textTheme.bodySmall,
                             ),
                           ),
+                          const SafetyHelpAction(),
                           AppPressable(
                             label: 'Close check-in',
                             onPressed: _flow.saving ? null : _close,
@@ -330,221 +331,228 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                       ),
                     ),
                     Expanded(
-                      child: SingleChildScrollView(
-                        controller: _scroll,
-                        padding: EdgeInsets.fromLTRB(
-                          t.page,
-                          t.small,
-                          feelingStage ? 15 : t.page,
-                          t.section,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (!_flow.active) ...[
-                              const Text(
-                                'Your account changed. Return home to start a new check-in.',
-                              ),
-                              RecordingAction(
-                                label: 'Back to Home',
-                                onPressed: () => context.go(AppRouter.home),
-                              ),
-                            ] else ...[
-                              if (_flow.resumeDraft != null) ...[
-                                Text(
-                                  _flow.supportedDraft
-                                      ? 'You have an unsaved check-in. Resume?'
-                                      : 'This draft was made by a newer app version. Keep it, or discard it to start again.',
+                      child: StepSlide(
+                        step: stage,
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          padding: EdgeInsets.fromLTRB(
+                            t.page,
+                            t.small,
+                            feelingStage ? 15 : t.page,
+                            t.section,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (!_flow.active) ...[
+                                const Text(
+                                  'Your account changed. Return home to start a new check-in.',
                                 ),
-                                Row(
-                                  children: [
-                                    if (_flow.supportedDraft)
+                                RecordingAction(
+                                  label: 'Back to Home',
+                                  onPressed: () => context.go(AppRouter.home),
+                                ),
+                              ] else ...[
+                                if (_flow.resumeDraft != null) ...[
+                                  Text(
+                                    _flow.supportedDraft
+                                        ? 'You have an unsaved check-in. Resume?'
+                                        : 'This draft was made by a newer app version. Keep it, or discard it to start again.',
+                                  ),
+                                  Row(
+                                    children: [
+                                      if (_flow.supportedDraft)
+                                        TextButton(
+                                          onPressed: () {
+                                            _flow.resume();
+                                            _openSelectedGroups();
+                                          },
+                                          child: const Text('Resume'),
+                                        ),
                                       TextButton(
-                                        onPressed: () {
-                                          _flow.resume();
-                                          _openSelectedGroups();
-                                        },
-                                        child: const Text('Resume'),
-                                      ),
-                                    TextButton(
-                                      onPressed: () async {
-                                        try {
-                                          await _flow.discard();
-                                        } catch (_) {
-                                          if (context.mounted) {
-                                            AppSnackbar.show(
-                                              context,
-                                              AppSnackbar.error(
-                                                "We couldn't discard your draft.",
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      },
-                                      child: const Text('Discard'),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                              IgnorePointer(
-                                ignoring:
-                                    _flow.loading ||
-                                    _flow.saving ||
-                                    _flow.resumeDraft != null,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Semantics(
-                                      header: true,
-                                      child: Text(
-                                        heading,
-                                        style: theme.textTheme.bodyLarge
-                                            ?.copyWith(
-                                              fontSize: feelingStage
-                                                  ? context
-                                                        .cozyColors
-                                                        .wellness
-                                                        .heading
-                                                  : t.headingSize,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                    ),
-                                    if (stage == MoodRecordingStep.causes ||
-                                        stage == MoodRecordingStep.coping) ...[
-                                      SizedBox(height: t.small),
-                                      Text(
-                                        'Optional · Choose any that apply.',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                    SizedBox(
-                                      height: feelingStage
-                                          ? t.small
-                                          : t.section,
-                                    ),
-                                    if (feelingStage) ...[
-                                      Text(
-                                        'Choose a group, then the feeling that fits.',
-                                        style: TextStyle(
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                      ),
-                                      SizedBox(height: t.large),
-                                      ..._feelingCards(),
-                                    ],
-                                    if (stage ==
-                                        MoodRecordingStep.intensity) ...[
-                                      _summary(),
-                                      SizedBox(height: t.section),
-                                      Text(
-                                        'Move the slider to match how strongly you feel it.',
-                                        style: theme.textTheme.bodyMedium,
-                                      ),
-                                      SizedBox(height: t.large),
-                                      MoodIntensityControl(
-                                        value: moodIntensityToDisplay(
-                                          _flow.state.intensity,
-                                        ),
-                                        feeling: _flow.feeling,
-                                        mood: _flow.state.mood ?? '',
-                                        onChanged: _flow.setIntensity,
-                                      ),
-                                    ],
-                                    if (stage == MoodRecordingStep.causes) ...[
-                                      _summary(),
-                                      SizedBox(height: t.large),
-                                      ..._causes(),
-                                    ],
-                                    if (stage == MoodRecordingStep.coping) ...[
-                                      _summary(),
-                                      SizedBox(height: t.large),
-                                      RecordingPanel(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    'Coping mechanisms',
-                                                    style: theme
-                                                        .textTheme
-                                                        .titleMedium
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                        ),
-                                                  ),
+                                        onPressed: () async {
+                                          try {
+                                            await _flow.discard();
+                                          } catch (_) {
+                                            if (context.mounted) {
+                                              AppSnackbar.show(
+                                                context,
+                                                AppSnackbar.error(
+                                                  "We couldn't discard your draft.",
                                                 ),
-                                                SizedBox(width: t.small),
-                                                Flexible(
-                                                  child: AppPressable(
-                                                    key: const ValueKey(
-                                                      'coping-see-all',
-                                                    ),
-                                                    label:
-                                                        'See all responses (${_allResponses().length})',
-                                                    onPressed: _showResponses,
-                                                    child: Padding(
-                                                      padding:
-                                                          EdgeInsets.symmetric(
-                                                            horizontal: t.small,
+                                              );
+                                            }
+                                          }
+                                        },
+                                        child: const Text('Discard'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                IgnorePointer(
+                                  ignoring:
+                                      _flow.loading ||
+                                      _flow.saving ||
+                                      _flow.resumeDraft != null,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Semantics(
+                                        header: true,
+                                        child: Text(
+                                          heading,
+                                          style: theme.textTheme.bodyLarge
+                                              ?.copyWith(
+                                                fontSize: feelingStage
+                                                    ? context
+                                                          .cozyColors
+                                                          .wellness
+                                                          .heading
+                                                    : t.headingSize,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      if (stage == MoodRecordingStep.causes ||
+                                          stage ==
+                                              MoodRecordingStep.coping) ...[
+                                        SizedBox(height: t.small),
+                                        Text(
+                                          'Optional · Choose any that apply.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                      SizedBox(
+                                        height: feelingStage
+                                            ? t.small
+                                            : t.section,
+                                      ),
+                                      if (feelingStage) ...[
+                                        Text(
+                                          'Choose a group, then the feeling that fits.',
+                                          style: TextStyle(
+                                            color: theme.colorScheme.onSurface,
+                                          ),
+                                        ),
+                                        SizedBox(height: t.large),
+                                        ..._feelingCards(),
+                                      ],
+                                      if (stage ==
+                                          MoodRecordingStep.intensity) ...[
+                                        _summary(),
+                                        SizedBox(height: t.section),
+                                        Text(
+                                          'Move the slider to match how strongly you feel it.',
+                                          style: theme.textTheme.bodyMedium,
+                                        ),
+                                        SizedBox(height: t.large),
+                                        MoodIntensityControl(
+                                          value: moodIntensityToDisplay(
+                                            _flow.state.intensity,
+                                          ),
+                                          feeling: _flow.feeling,
+                                          mood: _flow.state.mood ?? '',
+                                          onChanged: _flow.setIntensity,
+                                        ),
+                                      ],
+                                      if (stage ==
+                                          MoodRecordingStep.causes) ...[
+                                        _summary(),
+                                        SizedBox(height: t.large),
+                                        ..._causes(),
+                                      ],
+                                      if (stage ==
+                                          MoodRecordingStep.coping) ...[
+                                        _summary(),
+                                        SizedBox(height: t.large),
+                                        RecordingPanel(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      'Coping mechanisms',
+                                                      style: theme
+                                                          .textTheme
+                                                          .titleMedium
+                                                          ?.copyWith(
+                                                            fontWeight:
+                                                                FontWeight.w600,
                                                           ),
-                                                      child: Text(
-                                                        'See all (${_allResponses().length})',
-                                                        style: TextStyle(
-                                                          color: t.controlColor(
-                                                            theme
-                                                                .colorScheme
-                                                                .primary,
-                                                            theme
-                                                                .colorScheme
-                                                                .surface,
-                                                            theme
-                                                                .colorScheme
-                                                                .onSurface,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: t.small),
+                                                  Flexible(
+                                                    child: AppPressable(
+                                                      key: const ValueKey(
+                                                        'coping-see-all',
+                                                      ),
+                                                      label:
+                                                          'See all responses (${_allResponses().length})',
+                                                      onPressed: _showResponses,
+                                                      child: Padding(
+                                                        padding:
+                                                            EdgeInsets.symmetric(
+                                                              horizontal:
+                                                                  t.small,
+                                                            ),
+                                                        child: Text(
+                                                          'See all (${_allResponses().length})',
+                                                          style: TextStyle(
+                                                            color: t.controlColor(
+                                                              theme
+                                                                  .colorScheme
+                                                                  .primary,
+                                                              theme
+                                                                  .colorScheme
+                                                                  .surface,
+                                                              theme
+                                                                  .colorScheme
+                                                                  .onSurface,
+                                                            ),
                                                           ),
                                                         ),
                                                       ),
                                                     ),
                                                   ),
-                                                ),
-                                              ],
-                                            ),
-                                            SizedBox(height: t.medium),
-                                            RecordingChoices(
-                                              options: _previewResponses(),
-                                              selected: _flow.state.coping,
-                                              collection: 'coping',
-                                              onToggle: (name) {
-                                                final values = Set.of(
-                                                  _flow.state.coping,
-                                                );
-                                                if (!values.add(name)) {
-                                                  values.remove(name);
-                                                }
-                                                _flow.setCoping(values);
-                                              },
-                                            ),
-                                          ],
+                                                ],
+                                              ),
+                                              SizedBox(height: t.medium),
+                                              RecordingChoices(
+                                                options: _previewResponses(),
+                                                selected: _flow.state.coping,
+                                                collection: 'coping',
+                                                onToggle: (name) {
+                                                  final values = Set.of(
+                                                    _flow.state.coping,
+                                                  );
+                                                  if (!values.add(name)) {
+                                                    values.remove(name);
+                                                  }
+                                                  _flow.setCoping(values);
+                                                },
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
+                                      ],
+                                      if (stage == MoodRecordingStep.review)
+                                        ..._review(),
                                     ],
-                                    if (stage == MoodRecordingStep.review)
-                                      ..._review(),
-                                  ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -790,7 +798,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
       ),
       _reviewRow(
         'Intensity',
-        '${_flow.intensityLabel} · ${moodIntensityToDisplay(_flow.state.intensity)}/5',
+        '${_flow.intensityLabel} · ${moodIntensityToDisplay(_flow.state.intensity)} out of 5',
         MoodRecordingStep.intensity,
       ),
       _reviewRow(
@@ -1034,7 +1042,7 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
                         child: Icon(
                           Icons.check_rounded,
                           size: t.touch,
-                          color: context.cozyColors.triggerLow,
+                          color: wellnessAccentInk(context),
                         ),
                       ),
                       SizedBox(height: t.section),
@@ -1156,8 +1164,7 @@ class MoodHistoryScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    IconButton(
-                      tooltip: 'Back',
+                    BackButton(
                       onPressed: () {
                         if (Navigator.of(context).canPop()) {
                           Navigator.of(context).pop();
@@ -1165,16 +1172,13 @@ class MoodHistoryScreen extends StatelessWidget {
                           context.go(AppRouter.home);
                         }
                       },
-                      icon: Icon(
-                        Icons.arrow_back,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         'Mood history',
                         style: AppTextStyles.heading2.copyWith(
+                          fontSize: 26,
                           color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1201,9 +1205,26 @@ class MoodHistoryScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  for (final entry in entries) ...[
-                    _MoodHistoryCard(entry: entry),
-                    const SizedBox(height: 12),
+                  for (final group in _grouped(entries).entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Text(
+                        group.key,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    WellnessPanel(
+                      child: Column(
+                        children: [
+                          for (final (index, entry) in group.value.indexed) ...[
+                            if (index > 0) const Divider(height: 1),
+                            _MoodHistoryCard(entry: entry),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                   ],
                 ],
               ],
@@ -1215,6 +1236,19 @@ class MoodHistoryScreen extends StatelessWidget {
   }
 }
 
+Map<String, List<MoodEntry>> _grouped(List<MoodEntry> entries) {
+  final now = DateTime.now();
+  final start = DateTime(now.year, now.month, now.day - 6);
+  final groups = <String, List<MoodEntry>>{};
+  for (final entry in [
+    ...entries,
+  ]..sort((a, b) => b.createdAt.compareTo(a.createdAt))) {
+    final week = !entry.createdAt.toLocal().isBefore(start);
+    (groups[week ? 'This week' : 'Earlier'] ??= []).add(entry);
+  }
+  return groups;
+}
+
 class _MoodHistoryCard extends StatelessWidget {
   const _MoodHistoryCard({required this.entry});
 
@@ -1222,77 +1256,25 @@ class _MoodHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final score = moodIntensityToDisplay(entry.intensity);
     return Semantics(
       button: true,
-      label:
-          '${entry.displayFeeling}, intensity ${moodIntensityToDisplay(entry.intensity)} of 5',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push(AppRouter.moodDetail, extra: entry),
-        child: _WarmPanel(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              if (MoodArtwork.assetFor(entry.mood) != null) ...[
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    border: AppSurface.border(context),
-                    color: AppSurface.tint(context, AppColors.primarySoft),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(child: MoodArtwork(mood: entry.mood, size: 28)),
-                ),
-                const SizedBox(width: 16),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.displayFeeling,
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _formatMoodDate(entry.createdAt),
-                      style: AppTextStyles.body2.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if ((entry.note ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        entry.note!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.body2.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Text(
-                '${moodIntensityToDisplay(entry.intensity)}/5',
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+      label: '${entry.displayFeeling}, intensity $score of 5',
+      child: ListTile(
+        dense: true,
+        visualDensity: const VisualDensity(vertical: -2),
+        contentPadding: EdgeInsets.zero,
+        title: Text(entry.displayFeeling, style: theme.textTheme.titleSmall),
+        subtitle: Text(_formatMoodDate(entry.createdAt)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('$score/5', style: theme.textTheme.labelLarge),
+            const Icon(Icons.chevron_right),
+          ],
         ),
+        onTap: () => context.push(AppRouter.moodDetail, extra: entry),
       ),
     );
   }
@@ -1317,11 +1299,18 @@ class MoodDetailViewScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.arrow_back),
+                  BackButton(onPressed: () => Navigator.of(context).pop()),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      moodEntry == null
+                          ? ''
+                          : _formatMoodDate(moodEntry.createdAt),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineMedium?.copyWith(fontSize: 24),
+                    ),
                   ),
-                  const Spacer(),
                   if (moodEntry != null)
                     TextButton(
                       onPressed: () =>
@@ -1332,51 +1321,56 @@ class MoodDetailViewScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               if (moodEntry == null)
-                _WarmPanel(
-                  child: Text(
-                    'Mood entry not found.',
-                    style: AppTextStyles.body1.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
+                const WellnessPanel(child: Text('Mood entry not found.'))
+              else ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: WellnessPanel(
+                    tinted: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          moodEntry.displayFeeling,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        Text(
+                          'Intensity: ${moodIntensityToDisplay(moodEntry.intensity)}/5',
+                        ),
+                      ],
                     ),
                   ),
-                )
-              else ...[
-                MoodArtwork(mood: moodEntry.mood, size: 64),
-                Text(
-                  moodEntry.displayFeeling,
-                  style: AppTextStyles.heading1.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 28,
+                ),
+                const SizedBox(height: 12),
+                WellnessPanel(
+                  child: Column(
+                    children: [
+                      for (final (index, row) in _facts(moodEntry).indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        _DetailRow(row.$1, row.$2),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  _formatMoodDate(moodEntry.createdAt),
-                  style: AppTextStyles.body2.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                if ((moodEntry.note ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: WellnessPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Note',
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(moodEntry.note!),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 32),
-                _DetailRow(
-                  'Intensity: ${moodIntensityToDisplay(moodEntry.intensity)}/5',
-                ),
-                if ((moodEntry.bodySensations ?? []).isNotEmpty)
-                  _DetailRow('Body: ${moodEntry.bodySensations!.join(', ')}'),
-                if ((moodEntry.triggers ?? []).isNotEmpty)
-                  _DetailRow('Triggers: ${moodEntry.triggers!.join(', ')}'),
-                if ((moodEntry.customTrigger ?? '').isNotEmpty)
-                  _DetailRow('Other trigger: ${moodEntry.customTrigger}'),
-                if (moodEntry.sleepQuality != null &&
-                    moodEntry.sleepQuality! > 0)
-                  _DetailRow('Sleep: ${moodEntry.sleepQuality}/5'),
-                if (moodEntry.energyLevel != null && moodEntry.energyLevel! > 0)
-                  _DetailRow('Energy: ${moodEntry.energyLevel}/10'),
-                if ((moodEntry.copingStrategies ?? []).isNotEmpty)
-                  _DetailRow(
-                    'Coping: ${moodEntry.copingStrategies!.join(', ')}',
-                  ),
-                if ((moodEntry.note ?? '').isNotEmpty)
-                  _DetailRow('Note\n"${moodEntry.note}"'),
+                ],
               ],
             ],
           ),
@@ -1384,6 +1378,19 @@ class MoodDetailViewScreen extends StatelessWidget {
       ),
     );
   }
+
+  List<(String, String)> _facts(MoodEntry entry) => [
+    if ((entry.triggers ?? []).isNotEmpty)
+      ('Triggers', entry.triggers!.join(', ')),
+    if ((entry.customTrigger ?? '').isNotEmpty)
+      ('Other trigger', entry.customTrigger!),
+    if ((entry.bodySensations ?? []).isNotEmpty)
+      ('Body', entry.bodySensations!.join(', ')),
+    if ((entry.sleepQuality ?? 0) > 0) ('Sleep', '${entry.sleepQuality}/5'),
+    if ((entry.energyLevel ?? 0) > 0) ('Energy', '${entry.energyLevel}/10'),
+    if ((entry.copingStrategies ?? []).isNotEmpty)
+      ('Coping', entry.copingStrategies!.join(', ')),
+  ];
 }
 
 String _formatMoodDate(DateTime date) {
@@ -1398,55 +1405,42 @@ String _formatMoodDate(DateTime date) {
   final period = local.hour >= 12 ? 'PM' : 'AM';
   final dayLabel = sameDay
       ? 'Today'
-      : '${local.month}/${local.day}/${local.year}';
-  return '$dayLabel, $hour:$minute $period';
-}
-
-class _WarmPanel extends StatelessWidget {
-  const _WarmPanel({
-    required this.child,
-    this.padding = const EdgeInsets.all(20),
-  });
-  final Widget child;
-  final EdgeInsets padding;
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: dark ? AppColors.surfaceSubtleDark : AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: dark ? AppColors.borderDefaultDark : AppColors.borderDefault,
-        ),
-      ),
-      child: child,
-    );
-  }
+      : local.isAfter(DateTime(now.year, now.month, now.day - 6))
+      ? DateFormat('EEEE').format(local)
+      : DateFormat('d MMMM y').format(local);
+  final older = !local.isAfter(DateTime(now.year, now.month, now.day - 6));
+  return older && !sameDay ? dayLabel : '$dayLabel, $hour:$minute $period';
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow(this.text);
+  const _DetailRow(this.label, this.value);
 
-  final String text;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _WarmPanel(
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            text,
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              height: 1.4,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
+        ],
       ),
     );
   }

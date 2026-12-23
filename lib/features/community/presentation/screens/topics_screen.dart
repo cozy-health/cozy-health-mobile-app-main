@@ -52,13 +52,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
       appBar: AppBar(
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text('Topics', style: context.communityHeading3),
         centerTitle: false,
       ),

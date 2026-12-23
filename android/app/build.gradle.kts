@@ -20,7 +20,7 @@ val dartDefines = providers.gradleProperty("dart-defines").orNull
         require(separator > 0) { "Invalid Dart build definition" }
         entry.substring(0, separator) to entry.substring(separator + 1)
     } ?: emptyMap()
-val productionBuild = dartDefines["COZY_ENVIRONMENT"] == "production"
+val productionBuild = dartDefines["COZY_ENVIRONMENT"] != "development"
 val playDevelopmentBuild = dartDefines["PLAY_DEVELOPMENT_BUILD"] == "true"
 check(!playDevelopmentBuild || (!productionBuild && dartDefines["COZY_ENVIRONMENT"] == "development" && dartDefines["INTERNAL_TEST_BUILD"] == "true")) {
     "Play development builds require the development environment and internal testing."

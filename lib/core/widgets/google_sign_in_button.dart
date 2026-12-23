@@ -23,6 +23,9 @@ class GoogleSignInButton extends StatelessWidget {
             : const Size(double.infinity, 56),
         fixedSize: iconOnly ? const Size(56, 56) : null,
         padding: iconOnly ? EdgeInsets.zero : null,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       child: isLoading
           ? const SizedBox(

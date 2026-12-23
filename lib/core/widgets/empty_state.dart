@@ -1,3 +1,4 @@
+import 'state_art.dart';
 import 'motion_widgets.dart';
 import 'package:flutter/material.dart';
 import '../services/network_status.dart';
@@ -59,21 +60,20 @@ class EmptyState extends StatelessWidget {
               height: 120,
               fit: BoxFit.contain,
             )
-          else if (icon != null)
-            Icon(icon, size: 120, color: colors.primary),
-          if (illustrationAsset != null || icon != null)
-            const SizedBox(height: 24),
+          else
+            StateArt(icon: icon),
+          const SizedBox(height: 24),
           Text(
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 22,
               fontWeight: FontWeight.w600,
               color: colors.onSurface,
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 280),
               child: Text(
@@ -90,7 +90,10 @@ class EmptyState extends StatelessWidget {
           if (primaryCtaLabel != null && onPrimaryCta != null) ...[
             const SizedBox(height: 24),
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(
+                minHeight: 56,
+                minWidth: double.infinity,
+              ),
               child: FilledButton(
                 onPressed: onPrimaryCta,
                 child: Text(primaryCtaLabel!, textAlign: TextAlign.center),

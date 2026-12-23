@@ -61,7 +61,7 @@ void main() {
         );
         expect(image.excludeFromSemantics, isTrue);
         expect(find.text(feeling), findsOneWidget);
-        expect(find.text('Strong · 4/5'), findsOneWidget);
+        expect(find.text('Strong · 4 out of 5'), findsOneWidget);
       }
     },
   );

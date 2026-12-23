@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
 class PasswordValidation extends StatelessWidget {
@@ -7,75 +6,69 @@ class PasswordValidation extends StatelessWidget {
 
   const PasswordValidation({super.key, required this.password});
 
-  bool get hasMinLength => password.length >= 8;
-  bool get hasUpperAndLowerCase =>
-      password.contains(RegExp(r'[a-z]')) &&
-      password.contains(RegExp(r'[A-Z]'));
-  bool get hasNumber => password.contains(RegExp(r'[0-9]'));
-  bool get hasSpecialChar =>
-      password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
+  static final _upper = RegExp(r'[A-Z]');
+  static final _lower = RegExp(r'[a-z]');
+  static final _number = RegExp(r'[0-9]');
+  static final _special = RegExp(r'[^A-Za-z0-9]');
+
+  /// Matches the server rule for app accounts. The server also rejects
+  /// common passwords, which is reported when the form is sent.
+  static bool isStrong(String password) =>
+      _rules(password).every((rule) => rule.$2);
+
+  static List<(String, bool)> _rules(String password) => [
+    ('8 characters or more', password.length >= 8),
+    ('One capital letter', password.contains(_upper)),
+    ('One small letter', password.contains(_lower)),
+    ('One number', password.contains(_number)),
+    ('One special character', password.contains(_special)),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Protect your account by creating a strong password',
-          style: AppTextStyles.body2.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _buildValidationItem(
-          context,
-          'A minimum of 8 characters',
-          hasMinLength,
-        ),
-        const SizedBox(height: 8),
-        _buildValidationItem(
-          context,
-          'Lower and upper case letters',
-          hasUpperAndLowerCase,
-        ),
-        const SizedBox(height: 8),
-        _buildValidationItem(context, 'At least 1 number', hasNumber),
-        const SizedBox(height: 8),
-        _buildValidationItem(context, 'At least 1 character', hasSpecialChar),
+        for (final (text, met) in _rules(password)) ...[
+          _buildValidationItem(context, text, met),
+          const SizedBox(height: 6),
+        ],
       ],
     );
   }
 
   Widget _buildValidationItem(BuildContext context, String text, bool isValid) {
-    return Row(
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isValid ? AppColors.success : Colors.transparent,
-            border: isValid
-                ? null
-                : Border.all(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    width: 1.5,
-                  ),
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: '$text: ${isValid ? 'met' : 'not met yet'}',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isValid ? scheme.primary : Colors.transparent,
+              border: isValid
+                  ? null
+                  : Border.all(color: scheme.onSurfaceVariant, width: 1.5),
+            ),
+            child: isValid
+                ? Icon(Icons.check, size: 12, color: scheme.onPrimary)
+                : null,
           ),
-          child: isValid
-              ? Icon(Icons.check, size: 12, color: Colors.white)
-              : null,
-        ),
-        const SizedBox(width: 12),
-        Text(
-          text,
-          style: AppTextStyles.body2.copyWith(
-            color: isValid
-                ? AppColors.success
-                : Theme.of(context).colorScheme.onSurfaceVariant,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.body2.copyWith(
+                color: isValid ? scheme.onSurface : scheme.onSurfaceVariant,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

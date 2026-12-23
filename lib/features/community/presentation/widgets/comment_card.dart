@@ -2,7 +2,6 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../data/community_moderation_state.dart';
 import '../community_local_state.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../community_theme.dart';
 
 class CommentCard extends StatelessWidget {
@@ -115,7 +114,9 @@ class CommentCard extends StatelessWidget {
             Row(
               children: [
                 InkWell(
-                  onTap: CommunityModerationState.instance.restricted ? null : () => CommunityLocalState.instance.toggleLike(comment),
+                  onTap: CommunityModerationState.instance.restricted
+                      ? null
+                      : () => CommunityLocalState.instance.toggleLike(comment),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
@@ -124,7 +125,7 @@ class CommentCard extends StatelessWidget {
                           isLiked ? Icons.favorite : Icons.favorite_border,
                           size: 16,
                           color: isLiked
-                              ? AppColors.danger
+                              ? Theme.of(context).colorScheme.error
                               : context.communityMuted,
                         ),
                         const SizedBox(width: 4),
@@ -132,7 +133,7 @@ class CommentCard extends StatelessWidget {
                           likes.toString(),
                           style: context.communityBody2.copyWith(
                             color: isLiked
-                                ? AppColors.danger
+                                ? Theme.of(context).colorScheme.error
                                 : context.communityMuted,
                             fontWeight: FontWeight.w500,
                           ),
@@ -143,7 +144,9 @@ class CommentCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 24),
                 GestureDetector(
-                  onTap: CommunityModerationState.instance.restricted ? null : onReplyTap,
+                  onTap: CommunityModerationState.instance.restricted
+                      ? null
+                      : onReplyTap,
                   child: Text(
                     'Reply',
                     style: context.communityBody2.copyWith(

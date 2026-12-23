@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -11,16 +12,21 @@ import '../../../../core/api/api_client.dart';
 import '../../../../core/services/local_db_service.dart';
 
 class PostActions {
-  static Future<void> show(
+  /// Returns true when the person deleted their own post or comment.
+  static Future<bool> show(
     BuildContext context,
     Map<String, dynamic> post,
   ) async {
     final owner = LocalDbService().activeUserId;
     bool current() => context.mounted && owner == LocalDbService().activeUserId;
+    final noun = post['kind'] == 'comments' ? 'comment' : 'post';
+    // Anonymous posts carry no author id, so the server's flag is needed too.
+    final isOwn =
+        post['isOwner'] == true ||
+        (owner != null && post['authorId']?.toString() == owner);
     final canBlock =
         post['isAnonymous'] != true &&
-        post['isOwner'] != true &&
-        post['authorId']?.toString() != owner &&
+        !isOwn &&
         (DemoMode.instance.enabled || post['authorId'] != null);
     final choice = await showWellnessSheet<String>(
       context: context,
@@ -34,12 +40,20 @@ class PostActions {
             label: 'Copy post',
             onPressed: () => Navigator.pop(context, 'copy'),
           ),
-          WellnessSheetOption(
-            key: const ValueKey('post-report'),
-            label: 'Report post',
-            subtitle: 'Send a concern to the moderation team',
-            onPressed: () => Navigator.pop(context, 'report'),
-          ),
+          if (isOwn)
+            WellnessSheetOption(
+              key: const ValueKey('post-delete'),
+              label: 'Delete $noun',
+              destructive: true,
+              onPressed: () => Navigator.pop(context, 'delete'),
+            )
+          else
+            WellnessSheetOption(
+              key: const ValueKey('post-report'),
+              label: 'Report post',
+              subtitle: 'Send a concern to the moderation team',
+              onPressed: () => Navigator.pop(context, 'report'),
+            ),
           if (canBlock)
             WellnessSheetOption(
               key: const ValueKey('post-block'),
@@ -56,13 +70,45 @@ class PostActions {
         ],
       ),
     );
-    if (!context.mounted || !current() || choice == null) return;
+    if (!context.mounted || !current() || choice == null) return false;
     if (choice == 'copy') {
       await Clipboard.setData(
         ClipboardData(text: post['content'] as String? ?? ''),
       );
       if (context.mounted && current()) {
         AppSnackbar.show(context, AppSnackbar.info('Post copied'));
+      }
+    } else if (choice == 'delete') {
+      final confirmed = await confirmWellnessAction(
+        context,
+        title: 'Delete this $noun?',
+        message: 'It will be removed from the community. You can’t undo this.',
+        action: 'Delete $noun',
+        cancel: 'Keep $noun',
+      );
+      if (!confirmed || !current()) return false;
+      try {
+        if (!DemoMode.instance.enabled) {
+          await ApiClient().delete(
+            '/community/${post['kind'] ?? 'posts'}/${post['id']}',
+          );
+        }
+        if (!context.mounted || !current()) return false;
+        CommunityLocalState.instance.removeItem(post);
+        AppSnackbar.show(
+          context,
+          AppSnackbar.info(
+            noun == 'comment' ? 'Comment removed' : 'Post removed',
+          ),
+        );
+        return true;
+      } catch (_) {
+        if (context.mounted && current()) {
+          AppSnackbar.show(
+            context,
+            AppSnackbar.error('Could not delete your $noun. Please retry.'),
+          );
+        }
       }
     } else if (choice == 'block') {
       final confirmed = await confirmWellnessAction(
@@ -73,12 +119,12 @@ class PostActions {
         action: 'Block member',
         cancel: 'Keep member unblocked',
       );
-      if (!confirmed || !current()) return;
+      if (!confirmed || !current()) return false;
       try {
         if (!DemoMode.instance.enabled) {
           await ApiClient().post('/community/users/${post['authorId']}/block');
         }
-        if (!context.mounted || !current()) return;
+        if (!context.mounted || !current()) return false;
         CommunityLocalState.instance.blockUser(
           post['username'] as String? ?? '',
         );
@@ -121,16 +167,17 @@ class PostActions {
         onSubmit: () {
           if (!context.mounted || !current()) return;
           CommunityLocalState.instance.hidePost(post);
-          AppSnackbar.show(
-            context,
-            AppSnackbar.info(
-              DemoMode.instance.enabled
-                  ? 'Post hidden for this demo session'
-                  : 'Report received for moderation',
-            ),
-          );
+          if (DemoMode.instance.enabled) {
+            AppSnackbar.show(
+              context,
+              AppSnackbar.info('Post hidden for this demo session'),
+            );
+          } else {
+            unawaited(showReportReceived(context));
+          }
         },
       );
     }
+    return false;
   }
 }

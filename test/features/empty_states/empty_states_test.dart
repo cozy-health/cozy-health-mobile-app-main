@@ -374,16 +374,12 @@ void main() {
       expect(find.text('free notes'), findsOneWidget);
       expect(find.text('🎤 Voice note'), findsOneWidget);
       expect(find.text("What's on your mind?"), findsNothing);
-      expect(find.byType(ChoiceChip), findsNothing);
-      await tester.tap(find.byTooltip('Filter journal entries'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Voice'),
-      );
+      expect(find.byType(ChoiceChip), findsNWidgets(4));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Voice'));
       await tester.pumpAndSettle();
       expect(find.text('free notes'), findsNothing);
       expect(find.text('🎤 Voice note'), findsOneWidget);
-      await tester.tap(find.text('New entry'));
+      await tester.tap(find.text('+ New entry'));
       await tester.pumpAndSettle();
       expect(find.text('Write freely'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
@@ -594,10 +590,10 @@ void main() {
         'no-match-synthetic-search-9271',
       );
       await tester.pumpAndSettle();
-      expect(find.text('No posts match your search.'), findsOneWidget);
+      expect(find.text('No matches'), findsOneWidget);
       await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
-      expect(find.text('No groups match your search.'), findsOneWidget);
+      expect(find.text('No matches'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();
       expect(
@@ -639,7 +635,7 @@ void main() {
 
   testWidgets('Blocked users empty has no CTA', (tester) async {
     await mount(tester, const BlockedUsersScreen(blockedUsers: []));
-    expect(find.text("You haven't blocked anyone."), findsOneWidget);
+    expect(find.text('No one is blocked'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
   });
 

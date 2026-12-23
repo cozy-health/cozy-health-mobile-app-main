@@ -1,3 +1,5 @@
+import '../../../../core/widgets/cozy_dialog.dart';
+import '../../../../core/widgets/friendly_error.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +12,6 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../data/achievements_repository.dart';
 import '../../data/wellness_progress.dart';
-import '../widgets/streak_progress_panel.dart';
 
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key, this.load});
@@ -71,9 +72,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
-                    child: WellnessAction(
-                      label: 'Retry achievements',
-                      onPressed: () => setState(() => _future = _load()),
+                    child: FriendlyError(
+                      title: 'Your trophies could not be loaded',
+                      onRetry: () => setState(() => _future = _load()),
                     ),
                   );
                 }
@@ -101,12 +102,7 @@ class AchievementContent extends StatelessWidget {
   final StreakProgress? streak;
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context),
-        c = t.colorScheme,
-        w = context.cozyColors.wellness;
-    final earned = WellnessMilestone.catalog
-        .where((m) => snapshot.awards.containsKey(m.id))
-        .length;
+    final t = Theme.of(context), w = context.cozyColors.wellness;
     final current = streak?.currentDays ?? snapshot.progress.current;
     return ListView(
       padding: EdgeInsets.all(w.page),
@@ -114,10 +110,8 @@ class AchievementContent extends StatelessWidget {
         Text('Small steps, recognised', style: t.textTheme.headlineSmall),
         SizedBox(height: w.small),
         Text(
-          '$earned of ${WellnessMilestone.catalog.length} milestones earned. Your progress belongs to you.',
+          '${snapshot.earnedCount} of ${snapshot.total} trophies earned. Your progress belongs to you.',
         ),
-        SizedBox(height: w.sectionSpacing),
-        StreakProgressPanel(progress: snapshot.progress, streak: streak),
         SizedBox(height: w.sectionSpacing),
         if (snapshot.localOnly || snapshot.remoteUnavailable) ...[
           WellnessPanel(
@@ -129,65 +123,132 @@ class AchievementContent extends StatelessWidget {
           ),
           SizedBox(height: w.gap),
         ],
-        for (final milestone in WellnessMilestone.catalog) ...[
-          WellnessPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      snapshot.awards.containsKey(milestone.id)
-                          ? Icons.verified_outlined
-                          : Icons.emoji_events_outlined,
-                      color: snapshot.awards.containsKey(milestone.id)
-                          ? c.primary
-                          : c.onSurfaceVariant,
-                    ),
-                    SizedBox(width: w.contentGap),
-                    Expanded(
-                      child: Text(
-                        milestone.title,
-                        style: t.textTheme.titleMedium,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: w.contentGap),
-                Text(milestone.description),
-                SizedBox(height: w.small),
-                if (snapshot.awards[milestone.id] case final DateTime date)
-                  Text(
-                    'Earned ${DateFormat.yMMMd().format(date)}',
-                    style: t.textTheme.labelLarge?.copyWith(
-                      color: wellnessAccentInk(context),
-                    ),
-                  )
-                else ...[
-                  const Text('Not earned yet'),
-                  if (milestone.streakTarget case final int target) ...[
-                    SizedBox(height: w.small),
-                    SmoothProgress(
-                      value: ((current / target).clamp(0, 1)).toDouble(),
-                      builder: (shown) => LinearProgressIndicator(
-                        value: shown,
-                        semanticsLabel:
-                            'Current streak: $current of $target check-in days towards ${milestone.title}',
-                      ),
-                    ),
-                    SizedBox(height: w.small),
-                    Text(
-                      '$current of $target check-in days in your current streak',
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
+        Text('Check-ins and journal', style: t.textTheme.titleSmall),
+        SizedBox(height: w.contentGap),
+        _TrophyGrid([
+          for (final milestone in WellnessMilestone.catalog)
+            _milestone(milestone, current),
+        ]),
+        if (snapshot.challenges.isNotEmpty) ...[
+          SizedBox(height: w.sectionSpacing),
+          Text('Challenges', style: t.textTheme.titleSmall),
           SizedBox(height: w.contentGap),
+          _TrophyGrid([
+            for (final challenge in snapshot.challenges)
+              _Trophy(
+                title: challenge.title,
+                description: challenge.description,
+                earned: challenge.finished,
+                status: !challenge.finished
+                    ? 'Not earned yet. Finish the challenge to earn it.'
+                    : challenge.earned == null
+                    ? 'Earned'
+                    : _earnedOn(challenge.earned!),
+              ),
+          ]),
         ],
       ],
+    );
+  }
+
+  static String _earnedOn(DateTime date) =>
+      'Earned ${DateFormat('d MMMM yyyy').format(date)}';
+
+  _Trophy _milestone(WellnessMilestone milestone, int current) {
+    final earned = snapshot.awards[milestone.id];
+    final target = milestone.streakTarget;
+    return _Trophy(
+      title: milestone.title,
+      description: milestone.description,
+      earned: earned != null,
+      status: earned != null
+          ? _earnedOn(earned)
+          : target != null
+          ? 'Not earned yet. $current of $target check-in days in your current streak.'
+          : 'Not earned yet.',
+    );
+  }
+}
+
+class _TrophyGrid extends StatelessWidget {
+  const _TrophyGrid(this.trophies);
+  final List<Widget> trophies;
+
+  @override
+  Widget build(BuildContext context) => WellnessPanel(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final columns = MediaQuery.textScalerOf(context).scale(12) > 18 ? 2 : 3;
+        return Wrap(
+          runSpacing: context.cozyColors.wellness.gap,
+          children: [
+            for (final trophy in trophies)
+              SizedBox(width: box.maxWidth / columns, child: trophy),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// A gold cup once earned, grey until then. Tapping it says how to earn it.
+class _Trophy extends StatelessWidget {
+  const _Trophy({
+    required this.title,
+    required this.description,
+    required this.earned,
+    required this.status,
+  });
+  final String title, description, status;
+  final bool earned;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$title. $status',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (dialog) => CozyDialog(
+            title: Text(title),
+            content: Text('$description\n\n$status'),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            children: [
+              Icon(
+                Icons.emoji_events,
+                size: 48,
+                color: earned
+                    ? const Color(0xFFE5A800)
+                    : theme.colorScheme.outlineVariant,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: earned
+                      ? theme.colorScheme.onSurface
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

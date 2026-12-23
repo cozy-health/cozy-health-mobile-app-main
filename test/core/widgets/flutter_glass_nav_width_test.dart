@@ -10,7 +10,7 @@ import '../../support/local_fonts.dart';
 import '../../support/surface_capture.dart';
 
 void main() {
-  const labels = ['Home', 'Activity', 'Provider', 'Community', 'Settings'];
+  const labels = ['Home', 'Activity', 'Provider', 'Community', 'Journal'];
   const glass = GlassTokens();
   const platforms = TargetPlatformVariant({
     TargetPlatform.android,

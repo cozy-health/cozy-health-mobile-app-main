@@ -1,6 +1,6 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/utils/haptics.dart';
-import '../../../../core/widgets/motion_widgets.dart';
-import '../../../../core/widgets/cozy_dialog.dart';
+import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -62,7 +62,12 @@ class CrisisShell extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(24, 16, 24, 24),
     this.showBack = true,
     this.duoNavigation = false,
+    this.step,
+    this.steps,
   });
+
+  /// Zero-based position in a guided set, drawn as bars under the back button.
+  final int? step, steps;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +86,7 @@ class CrisisShell extends StatelessWidget {
                 Row(
                   children: [
                     if (showBack && !side)
-                      IconButton(
+                      IconButton.outlined(
                         tooltip: 'Back',
                         onPressed: () => context.pop(),
                         icon: Icon(Icons.arrow_back),
@@ -97,7 +102,32 @@ class CrisisShell extends StatelessWidget {
                     if (trailing != null) Flexible(flex: 2, child: trailing!),
                   ],
                 ),
-              SizedBox(height: side ? 16 : 32),
+              SizedBox(height: side ? 16 : 20),
+              if (steps != null) ...[
+                Semantics(
+                  label: 'Step ${step! + 1} of $steps',
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      for (var i = 0; i < steps!; i++)
+                        Expanded(
+                          child: Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: i <= step!
+                                  ? AppColors.crisisPrimary
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.outlineVariant,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
               Text(
                 title,
                 style: CrisisText.h1.copyWith(
@@ -113,7 +143,7 @@ class CrisisShell extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               ...children,
             ],
           ),
@@ -138,7 +168,7 @@ class CrisisShell extends StatelessWidget {
 class CrisisText {
   static TextStyle get h1 => AppTextStyles.heading1.copyWith(
     color: AppColors.crisisText,
-    fontSize: 32,
+    fontSize: 26,
     fontWeight: FontWeight.w700,
     height: 1.18,
   );
@@ -193,24 +223,24 @@ class CrisisButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (textOnly) {
-      return TextButton(
-        onPressed: onPressed,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: CrisisText.body
-              .copyWith(color: Theme.of(context).colorScheme.onSurface)
-              .copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
+      return SizedBox(
+        width: double.infinity,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(minimumSize: const Size(48, 52)),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: CrisisText.body.copyWith(
+              color: wellnessAccentInk(context),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       );
     }
 
-    final filledInk = color == AppColors.crisisPrimary
-        ? AppColors.black
-        : AppColors.white;
+    final filledInk = AppColors.white;
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 64),
@@ -279,7 +309,7 @@ class CrisisActionCard extends StatelessWidget {
           )
         : Theme.of(context).colorScheme.surface;
     final fg = primary
-        ? AppColors.black
+        ? AppColors.white
         : Theme.of(context).colorScheme.onSurface;
     final border = primary
         ? Colors.transparent
@@ -310,7 +340,7 @@ class CrisisActionCard extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: primary ? AppColors.black : AppColors.crisisPrimary,
+                color: primary ? AppColors.white : AppColors.crisisPrimary,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -339,7 +369,7 @@ class CrisisActionCard extends StatelessWidget {
               const SizedBox(width: 12),
               Icon(
                 Icons.chevron_right,
-                color: primary ? AppColors.black : AppColors.crisisPrimary,
+                color: primary ? AppColors.white : AppColors.crisisPrimary,
               ),
             ],
           ),
@@ -408,6 +438,17 @@ class CrisisResourcesHubScreen extends StatelessWidget {
           onTap: () => context.push(AppRouter.professionalHelp),
         ),
         const SizedBox(height: 24),
+        Center(
+          child: Text(
+            'Cozy is not an emergency service.',
+            textAlign: TextAlign.center,
+            style: CrisisText.caption.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
         Center(
           child: Text(
             "Contacting your next of kin does not dispatch emergency assistance. This app is not a substitute for professional care.",
@@ -676,13 +717,16 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
         context,
       ).colorScheme.scrim.withValues(alpha: 0.45),
       body: SafeArea(
-        child: Center(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
           child: Container(
-            margin: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               border: AppSurface.border(context),
               color: _crisisSurface(context),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: Stack(
               children: [
@@ -691,11 +735,12 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                   child: AppScrollBody(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.only(right: 40),
+                          padding: EdgeInsets.zero,
                           child: Text(
+                            textAlign: TextAlign.center,
                             "It sounds like you're going through a lot.",
                             style: CrisisText.h2.copyWith(
                               color: Theme.of(context).colorScheme.onSurface,
@@ -705,6 +750,7 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         Text(
                           "You don't have to carry this alone. We're here with you.",
+                          textAlign: TextAlign.center,
                           style: CrisisText.bodyMuted.copyWith(
                             color: Theme.of(
                               context,
@@ -732,19 +778,6 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      size: 24,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    onPressed: () => context.pop(),
-                    tooltip: 'Close',
-                  ),
-                ),
               ],
             ),
           ),
@@ -769,12 +802,15 @@ Future<void> showCrisisSupportOverlay(
         return Dialog(
           backgroundColor: Colors.transparent,
           shape: const RoundedRectangleBorder(),
-          insetPadding: const EdgeInsets.all(24),
+          insetPadding: EdgeInsets.zero,
+          alignment: Alignment.bottomCenter,
           child: Container(
             decoration: BoxDecoration(
               border: AppSurface.border(context),
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: Stack(
               children: [
@@ -782,11 +818,12 @@ Future<void> showCrisisSupportOverlay(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(right: 40),
+                        padding: EdgeInsets.zero,
                         child: Text(
+                          textAlign: TextAlign.center,
                           isSoft
                               ? 'That sounds heavy.'
                               : "It sounds like you're going through a lot.",
@@ -800,6 +837,7 @@ Future<void> showCrisisSupportOverlay(
                         isSoft
                             ? 'Want to talk to someone, or try a grounding exercise?'
                             : "You don't have to carry this alone. We're here with you.",
+                        textAlign: TextAlign.center,
                         style: CrisisText.bodyMuted.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -837,19 +875,6 @@ Future<void> showCrisisSupportOverlay(
                     ],
                   ),
                 ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      size: 24,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    onPressed: () => Navigator.pop(dialogContext),
-                    tooltip: 'Close',
-                  ),
-                ),
               ],
             ),
           ),
@@ -870,21 +895,14 @@ class _CrisisDismissButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 56,
-      child: OutlinedButton(
+      child: TextButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          side: BorderSide(color: Theme.of(context).colorScheme.outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurface,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -1102,104 +1120,60 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
   }
 
   void _showResumeDraftSheet(int currentStep) {
-    showModalBottomSheet<void>(
+    showWellnessDialog<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-          decoration: BoxDecoration(
-            border: AppSurface.border(context),
-            color: Theme.of(context).bottomSheetTheme.backgroundColor,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      builder: (context) => WellnessSheet(
+        title: 'Continue your safety plan?',
+        showClose: false,
+        children: [
+          Text('You left off at Step ${currentStep + 1} of 6.'),
+          const SizedBox(height: 20),
+          AppButton(text: 'Continue', onPressed: () => Navigator.pop(context)),
+          const SizedBox(height: 10),
+          AppButton(
+            text: 'Start over',
+            role: AppButtonRole.secondary,
+            onPressed: () => Navigator.pop(context, true),
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Continue your safety plan?',
-                  textAlign: TextAlign.center,
-                  style: CrisisText.h2.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'You left off at Step ${currentStep + 1} of 6.',
-                  textAlign: TextAlign.center,
-                  style: CrisisText.bodyMuted.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                CrisisButton(
-                  label: 'Continue',
-                  onPressed: () => Navigator.pop(context),
-                ),
-                const SizedBox(height: 12),
-                CrisisButton(
-                  label: 'Start over',
-                  outlined: true,
-                  color: AppColors.crisisDanger,
-                  onPressed: () {
-                    _confirmStartOver(context);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+        ],
+      ),
+    ).then((restart) {
+      if (restart == true && mounted) _confirmStartOver();
+    });
   }
 
-  void _confirmStartOver(BuildContext sheetContext) {
-    showDialog<void>(
+  Future<void> _confirmStartOver() async {
+    final restart = await showWellnessDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return CozyDialog(
-          scrollable: true,
-          title: Text(
-            'Start over?',
-            style: CrisisText.h2.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+      builder: (context) => WellnessSheet(
+        title: 'Start over?',
+        showClose: false,
+        children: [
+          const Text('This will clear your current safety plan draft.'),
+          const SizedBox(height: 20),
+          AppButton(
+            text: 'Start over',
+            role: AppButtonRole.destructive,
+            onPressed: () => Navigator.pop(context, true),
           ),
-          content: Text(
-            'This will clear your current safety plan draft.',
-            style: CrisisText.bodyMuted.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          const SizedBox(height: 8),
+          WellnessAction(
+            label: 'Cancel',
+            onPressed: () => Navigator.pop(context, false),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () async {
-                final dialogNavigator = Navigator.of(dialogContext);
-                final sheetNavigator = Navigator.of(sheetContext);
-                await _storage.clear();
-                if (!mounted) return;
-                dialogNavigator.pop();
-                sheetNavigator.pop();
-                setState(() {
-                  _plan = SafetyPlan.empty();
-                  _existingPeople = [];
-                  _existingProfessionals = [];
-                  _selected.clear();
-                  _step = 0;
-                });
-              },
-              child: const Text('Start over'),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
+    if (restart != true || !mounted) return;
+    await _storage.clear();
+    if (!mounted) return;
+    setState(() {
+      _plan = SafetyPlan.empty();
+      _existingPeople = [];
+      _existingProfessionals = [];
+      _selected.clear();
+      _step = 0;
+    });
   }
 
   @override
@@ -1244,26 +1218,15 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
     return CrisisShell(
       title: _titles[_step],
       subtitle: _subtitles[_step],
+      step: _step,
+      steps: 6,
       trailing: Text(
-        'Step ${_step + 1}/6',
+        'Step ${_step + 1} of 6',
         style: CrisisText.caption.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SmoothProgress(
-            value: ((_step + 1) / 6).toDouble(),
-            builder: (shown) => LinearProgressIndicator(
-              value: shown,
-              minHeight: 8,
-              backgroundColor: _crisisSubtle(context),
-              color: AppColors.crisisPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
         if (_step != 3) const AddTrustedContact(),
         if (_step == 3 && _nextOfKin == null)
           TextButton(
@@ -1289,7 +1252,7 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
             .map((option) {
               final selected = _selected.contains('$_step:$option');
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: EdgeInsets.zero,
                 child: _PlanChip(
                   label: option,
                   selected: selected,
@@ -1302,9 +1265,10 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
             }),
         CrisisButton(
           label: 'Reach someone you trust',
+          textOnly: true,
           onPressed: () => NextOfKinPanel.reachSomeone(context),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         AppButton(
           text: _step == 5 ? 'Finish Plan' : 'Continue',
           onPressed: () async {
@@ -1320,14 +1284,16 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
           },
         ),
         const SizedBox(height: 12),
-        WellnessAction(
-          label: 'Save and finish later',
-          onPressed: () async {
-            await _saveCurrentStep();
-            if (!context.mounted) return;
-            _showSupportSnack(context, 'Safety plan draft saved.');
-            context.pop();
-          },
+        Center(
+          child: WellnessAction(
+            label: 'Save and finish later',
+            onPressed: () async {
+              await _saveCurrentStep();
+              if (!context.mounted) return;
+              _showSupportSnack(context, 'Safety plan draft saved.');
+              context.pop();
+            },
+          ),
         ),
       ],
     );
@@ -1343,15 +1309,50 @@ class _PlanChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.single = false,
   });
+
+  /// One choice only: a round mark and a taller card.
+  final bool single;
 
   @override
   Widget build(BuildContext context) {
-    return CheckboxListTile(
-      value: selected,
-      onChanged: (_) => onTap(),
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(label),
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: selected ? _crisisSubtle(context) : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? AppColors.crisisPrimary : colors.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: single
+            ? Semantics(
+                inMutuallyExclusiveGroup: true,
+                checked: selected,
+                child: ListTile(
+                  minTileHeight: 82,
+                  onTap: onTap,
+                  leading: Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: selected ? colors.primary : colors.outline,
+                  ),
+                  title: Text(label),
+                ),
+              )
+            : CheckboxListTile(
+                value: selected,
+                onChanged: (_) => onTap(),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(label),
+              ),
+      ),
     );
   }
 }
@@ -1548,19 +1549,31 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
     return CrisisShell(
       title: _step == 0 ? 'Name 5 things you can see' : _senses[_step],
       subtitle: _copy[_step],
+      step: _step,
+      steps: 5,
       trailing: Text(
-        'Step ${_step + 1}/5',
+        'Step ${_step + 1} of 5',
         style: CrisisText.caption.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
       children: [
         Center(
-          child: Text(
-            '$count',
-            style: CrisisText.h1
-                .copyWith(color: Theme.of(context).colorScheme.onSurface)
-                .copyWith(fontSize: 120, color: AppColors.crisisPrimary),
+          child: Container(
+            width: 104,
+            height: 104,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _crisisSubtle(context),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$count',
+              style: CrisisText.h1.copyWith(
+                fontSize: 48,
+                color: AppColors.crisisPrimary,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -1911,17 +1924,83 @@ class ProfessionalHelpScreen extends StatelessWidget {
   const ProfessionalHelpScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => CrisisShell(
-    title: 'Professional support',
-    children: [
-      WellnessPanel(
-        child: WellnessAction(
-          label: 'Open Provider',
-          onPressed: () => context.push(AppRouter.provider),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget step(int number, String title, String detail) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        radius: 16,
+        backgroundColor: context.cozyColors.wellness.accentPanel(
+          theme.colorScheme,
+        ),
+        child: Text(
+          '$number',
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: wellnessAccentInk(context),
+          ),
         ),
       ),
-    ],
-  );
+      title: Text(title),
+      subtitle: Text(detail),
+    );
+    return CrisisShell(
+      title: 'Professional support',
+      subtitle:
+          'Connect with your provider to send messages and share the records you choose.',
+      children: [
+        Text('How connecting works', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        WellnessPanel(
+          child: Column(
+            children: [
+              step(
+                1,
+                "Add your therapist's email",
+                'We send them an invitation.',
+              ),
+              step(
+                2,
+                'Enter the verification code',
+                'This confirms the connection.',
+              ),
+              step(
+                3,
+                'Choose what to share',
+                'Mood entries, journal entries, assessment results.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        WellnessPanel(
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.lock_outline,
+              color: wellnessAccentInk(context),
+            ),
+            title: const Text('You choose what to share'),
+            subtitle: const Text(
+              'Connecting a provider does not automatically share your mood records or journal entries.',
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: Text(
+            'Connecting a provider is part of Premium.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          text: 'Open Provider',
+          onPressed: () => context.push(AppRouter.provider),
+        ),
+      ],
+    );
+  }
 }
 
 class CrisisFollowUpScreen extends StatefulWidget {
@@ -1939,18 +2018,14 @@ class _CrisisFollowUpScreenState extends State<CrisisFollowUpScreen> {
     return CrisisShell(
       title: 'Just checking in.',
       subtitle: 'How are you doing today?',
-      showBack: false,
+      trailing: const SafetyHelpAction(),
       children: [
-        const AddTrustedContact(),
-        CrisisButton(
-          label: 'Reach someone you trust',
-          onPressed: () => NextOfKinPanel.reachSomeone(context),
-        ),
         ...['Better than yesterday', 'About the same', 'Still struggling'].map(
           (option) => Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _PlanChip(
               label: option,
+              single: true,
               selected: _selected == option,
               onTap: () => setState(() => _selected = option),
             ),

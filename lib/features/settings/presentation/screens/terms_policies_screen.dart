@@ -1,3 +1,5 @@
+import '../../../../core/widgets/state_art.dart';
+import '../../../../core/widgets/blocking_layout.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import '../widgets/settings_reference_scaffold.dart';
@@ -12,6 +14,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 typedef LegalDocumentLoader = Future<List<Map<String, dynamic>>> Function();
 typedef LegalLinkOpener = Future<bool> Function(String? url);
@@ -134,11 +137,19 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
             future: _documents,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return SingleChildScrollView(
-                  child: _message(
-                    'Documents could not be loaded. Try again or contact Team@cozyhealth.org.',
-                    retry: true,
-                  ),
+                return BlockingLayout(
+                  art: const StateArt(icon: Icons.description_outlined),
+                  title: 'Documents could not be loaded',
+                  message: 'Try again or contact Team@cozyhealth.org.',
+                  actions: [
+                    AppButton(
+                      key: const ValueKey('legal-retry'),
+                      text: 'Try again',
+                      onPressed: () => setState(() {
+                        _documents = Future.sync(widget.loadDocuments);
+                      }),
+                    ),
+                  ],
                 );
               }
               if (!snapshot.hasData) {
@@ -188,6 +199,11 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
                                   padding: const EdgeInsets.all(16),
                                   child: Row(
                                     children: [
+                                      Icon(
+                                        Icons.description_outlined,
+                                        color: wellnessAccentInk(context),
+                                      ),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:

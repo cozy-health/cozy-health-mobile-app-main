@@ -192,11 +192,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         title: Text(widget.commentsOnly ? 'Comments' : 'Post'),
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        leading: BackButton(
           onPressed: () => context.canPop()
               ? context.pop()
               : context.go(AppRouter.communityHub),
@@ -208,7 +204,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               Icons.more_horiz,
               color: Theme.of(context).colorScheme.onSurface,
             ),
-            onPressed: () => PostActions.show(context, widget.post),
+            onPressed: () async {
+              final deleted = await PostActions.show(context, widget.post);
+              if (!deleted || !context.mounted) return;
+              context.canPop()
+                  ? context.pop()
+                  : context.go(AppRouter.communityHub);
+            },
           ),
         ],
       ),
@@ -470,11 +472,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_upward,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                  IconButton.filled(
+                    icon: const Icon(Icons.arrow_upward),
                     onPressed: CommunityModerationState.instance.restricted
                         ? null
                         : () {

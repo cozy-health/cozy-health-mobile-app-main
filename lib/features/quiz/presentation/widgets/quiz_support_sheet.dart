@@ -42,7 +42,7 @@ class QuizSupportSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Your answers suggest things may feel difficult right now. You can explore support resources or speak with a professional whenever you feel ready.',
+            'Your answers suggest things may feel difficult right now. You can reach out whenever you feel ready.',
           ),
           const SizedBox(height: 20),
           const AddTrustedContact(),

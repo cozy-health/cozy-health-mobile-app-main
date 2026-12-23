@@ -36,7 +36,7 @@ void main() {
     'existing support route renders the new center and expands answers',
     (tester) async {
       await tester.pumpWidget(const MaterialApp(home: HelpSupportScreen()));
-      expect(find.text('Help center'), findsOneWidget);
+      expect(find.text('Help'), findsOneWidget);
       expect(find.text(helpFaqs.first.answer), findsNothing);
       await tester.tap(find.text(helpFaqs.first.question));
       await tester.pumpAndSettle();
@@ -81,8 +81,8 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.enterText(find.byType(TextField), 'unmatched query');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Report a problem'));
-    await tester.tap(find.text('Report a problem'));
+    await tester.ensureVisible(find.text('Contact us'));
+    await tester.tap(find.text('Contact us'));
     await tester.pumpAndSettle();
     expect(find.text('Report destination'), findsOneWidget);
   });

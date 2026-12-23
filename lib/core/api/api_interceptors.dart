@@ -1,5 +1,5 @@
+import '../widgets/session_expired_sheet.dart';
 import 'dart:async';
-import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -208,17 +208,21 @@ class AuthInterceptor extends Interceptor {
 
       final context = AppRouter.navigatorKey.currentContext;
       if (context != null && context.mounted) {
-        AppSnackbar.show(
-          context,
-          AppSnackbar.fromLegacy(
-            content: Text(
-              verificationRequired
-                  ? 'Sign in again to complete your security check.'
-                  : 'Session expired. Please log in again.',
-            ),
-          ),
-        );
         context.go(AppRouter.login);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final login = AppRouter.navigatorKey.currentContext;
+          if (login == null || TokenStorage.generation != clearedGeneration) {
+            return;
+          }
+          unawaited(
+            showSessionExpired(
+              login,
+              message: verificationRequired
+                  ? 'Sign in again to complete your security check.'
+                  : 'Please log in again to continue.',
+            ),
+          );
+        });
       }
     }
     return handler.next(err);

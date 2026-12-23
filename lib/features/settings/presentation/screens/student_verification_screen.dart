@@ -1,3 +1,6 @@
+import '../../../../core/widgets/state_art.dart';
+import '../../data/native_billing_service.dart';
+import '../../data/store_package_option.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
@@ -210,6 +213,8 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
             'Student eligibility verified. A separate store purchase is required for paid access.';
       });
       await _load();
+      // The page is still scrolled to the code; the good news is at the top.
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
     } catch (error) {
       if (mounted && _ownsAccount) {
         setState(
@@ -323,9 +328,35 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   Widget _heading(BuildContext context, String text) =>
       Text(text, style: Theme.of(context).textTheme.titleMedium);
 
+  /// Real store prices only. Nothing shows when the store has none.
+  Widget? _studentPrice(BuildContext context) {
+    final billing = NativeBillingService.instance;
+    final prices = {
+      for (final option in StorePackageOption.fromProducts(
+        billing.products,
+        billing.catalog,
+      ))
+        if (option.tier == 'student') option.interval: option.product.price,
+    };
+    final month = prices[BillingInterval.monthly];
+    final year = prices[BillingInterval.yearly];
+    if (month == null && year == null) return null;
+    return _section(context, [
+      Text(
+        month != null ? '$month a month' : '$year a year',
+        textAlign: TextAlign.center,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(color: wellnessAccentInk(context)),
+      ),
+      if (month != null && year != null)
+        Text('or $year a year', textAlign: TextAlign.center),
+    ]);
+  }
+
   Widget _plansAction() => AppButton(
     key: const ValueKey('student-return-plans'),
-    text: 'View plans',
+    text: 'Continue with Student',
     onPressed: () => context.go('/wellness/packages'),
   );
 
@@ -342,48 +373,69 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
         : code
         ? 'Check your school email'
         : active && !_resubmitting
-        ? 'Student eligibility confirmed'
+        ? 'You are verified'
         : unavailable
         ? 'Student verification unavailable'
-        : 'Student verification';
+        : 'Student price';
     return SettingsReferenceScaffold(
+      appBar: AppBar(
+        title: Text(school ? 'Add your school' : 'Student verification'),
+        leading: BackButton(
+          onPressed: _busy
+              ? null
+              : school
+              ? () => setState(() {
+                  _requestSchool = false;
+                  _message = null;
+                })
+              : () => context.canPop()
+                    ? context.pop()
+                    : context.go('/wellness/packages'),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.all(w.page),
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: _busy
-                    ? null
-                    : school
-                    ? () => setState(() {
-                        _requestSchool = false;
-                        _message = null;
-                      })
-                    : () => context.canPop()
-                          ? context.pop()
-                          : context.go('/wellness/packages'),
-                icon: const Icon(Icons.arrow_back, size: 18),
-                label: Text(
-                  school ? 'Student verification' : 'Plans and pricing',
+            if (!school) ...[
+              const SizedBox(height: 24),
+              Center(
+                child: StateArt(
+                  icon: active && !_resubmitting
+                      ? Icons.check_rounded
+                      : code
+                      ? Icons.mail_outline_rounded
+                      : Icons.school_outlined,
                 ),
               ),
+              const SizedBox(height: 20),
+            ],
+            Text(
+              title,
+              textAlign: school ? TextAlign.start : TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontSize: 24),
             ),
-            SizedBox(height: w.small),
-            Text(title, style: Theme.of(context).textTheme.headlineMedium),
-            SizedBox(height: w.small),
-            if (school)
-              const Text('Adding a school does not verify your mailbox.')
-            else if (code)
-              const Text('Enter the six-digit code sent to your school email.')
-            else if (form)
-              const Text(
-                'Verify your school email to check eligibility for the Student plan.',
+            const SizedBox(height: 10),
+            Text(
+              school
+                  ? 'Adding a school does not verify your mailbox.'
+                  : code
+                  ? 'Enter the six-digit code within 10 minutes.'
+                  : active && !_resubmitting
+                  ? 'Buy the Student plan to turn on your access.'
+                  : 'Premium features for verified students in Nigeria.',
+              textAlign: school ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            SizedBox(height: w.contentGap),
+            ),
+            SizedBox(height: w.gap),
+            if (!school && !code && !unavailable)
+              if (_studentPrice(context) case final price?) price,
             if (_message != null) ...[
               SizedBox(height: w.contentGap),
               _section(context, [
@@ -452,6 +504,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                   text: approved
                       ? 'Renew student eligibility'
                       : 'Verify school email',
+                  role: approved
+                      ? AppButtonRole.secondary
+                      : AppButtonRole.primary,
                   onPressed: !_enabled || _busy
                       ? null
                       : () => setState(() {
@@ -472,8 +527,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                 controller: _email,
                 enabled: !_busy,
                 label: 'School email',
-                labelInside: true,
-                hint: 'you@school.example',
+                hint: 'you@school.edu.ng',
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
               ),
@@ -506,39 +560,29 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
               ),
             ] else if (form) ...[
               if (code) ...[
-                AuthTextField(
+                AuthOtpInput(
                   key: const ValueKey('student-email-code'),
                   controller: _confirmation,
                   enabled: !_busy,
-                  label: 'Verification code',
-                  labelInside: true,
-                  hint: 'Enter the six-digit code',
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  maxLength: 6,
-                  autofillHints: const [AutofillHints.oneTimeCode],
                 ),
                 SizedBox(height: w.contentGap),
                 AppButton(
                   key: const ValueKey('student-email-confirm'),
-                  text: 'Confirm school email',
+                  text: 'Verify',
                   isLoading: _busy,
                   onPressed: _busy ? null : _confirmEmail,
                 ),
-              ] else
-                const Text(
-                  'We send a single-use six-digit code, valid for 10 minutes with three attempts.',
-                ),
-              SizedBox(height: w.contentGap),
+                SizedBox(height: w.small),
+              ],
               AppButton(
                 key: const ValueKey('student-email-request'),
                 text: _resendSeconds > 0
                     ? 'Resend in $_resendSeconds seconds'
                     : code
-                    ? 'Resend verification email'
-                    : 'Send verification email',
+                    ? 'Send a new code'
+                    : 'Send code',
                 isLoading: _busy && !code,
-                role: code ? AppButtonRole.secondary : AppButtonRole.primary,
+                role: code ? AppButtonRole.tertiary : AppButtonRole.primary,
                 onPressed:
                     _busy ||
                         _resendSeconds > 0 ||
@@ -562,8 +606,8 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
               else
                 AppButton(
                   key: const ValueKey('student-school-request-toggle'),
-                  text: 'Request to add my school',
-                  role: AppButtonRole.secondary,
+                  text: 'My school is not listed',
+                  role: AppButtonRole.tertiary,
                   onPressed: _busy
                       ? null
                       : () => setState(() {

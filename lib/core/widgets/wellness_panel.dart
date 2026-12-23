@@ -32,7 +32,9 @@ Color wellnessAccentInk(BuildContext context, {Color? background}) {
   return context.cozyColors.recording.controlColor(
     c.primary,
     background ?? c.surface,
-    c.onSurface,
+    c.brightness == Brightness.dark && !MediaQuery.highContrastOf(context)
+        ? Color.lerp(c.primary, Colors.white, .42)!
+        : c.onSurface,
   );
 }
 
@@ -76,15 +78,16 @@ class WellnessPanel extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(w.gap),
       decoration: BoxDecoration(
-        color: tinted
-            ? w.accentPanel(c)
-            : Color.alphaBlend(c.onSurface.withValues(alpha: .03), c.surface),
+        color: tinted ? w.accentPanel(c) : c.surface,
         borderRadius: BorderRadius.circular(w.radius),
         border: MediaQuery.highContrastOf(context)
             ? Border.all(color: c.outline)
-            : null,
+            : tinted
+            ? null
+            : Border.all(color: c.outlineVariant),
       ),
-      child: child,
+      // Lets rows inside the card show their tap ripple above its fill.
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

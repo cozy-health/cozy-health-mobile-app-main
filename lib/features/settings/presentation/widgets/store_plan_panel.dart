@@ -6,6 +6,7 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../data/store_subscription_links.dart';
+import 'feature_paywall.dart';
 
 class StorePlanPanel extends StatelessWidget {
   const StorePlanPanel({
@@ -20,6 +21,19 @@ class StorePlanPanel extends StatelessWidget {
   final VoidCallback? onRefresh;
   final bool historyOnly;
   final Future<bool> Function(Uri) openLink;
+
+  static String _name(String tier) =>
+      tier.isEmpty ? tier : '${tier[0].toUpperCase()}${tier.substring(1)}';
+
+  static List<String> _benefits(String tier) => tier.toLowerCase() == 'standard'
+      ? const ['Mood check-ins and journal', 'Read the community']
+      : const [
+          'Written and voice journals',
+          'Mood trends and streaks',
+          'Provider chat and journal sharing',
+          'Assessments and challenges',
+          'Full community access',
+        ];
 
   Future<void> _open(BuildContext context, Uri? uri) async {
     final opened = uri != null && await openLink(uri);
@@ -53,6 +67,9 @@ class StorePlanPanel extends StatelessWidget {
       );
     }
   }
+
+  Future<void> openManagement(BuildContext context) =>
+      _open(context, StoreSubscriptionLinks.manage(subscription.storePlatform));
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +122,7 @@ class StorePlanPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Cozy Health ${subscription.tier}',
+              'Cozy Health ${_name(subscription.tier)}',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
@@ -127,17 +144,36 @@ class StorePlanPanel extends StatelessWidget {
       );
     }
 
-    return WellnessPanel(
-      tinted: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WellnessPanel(
+          tinted: true,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  'Your ${subscription.tier} plan',
-                  style: Theme.of(context).textTheme.titleLarge,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _name(subscription.tier),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: wellnessAccentInk(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(status, style: theme.textTheme.titleMedium),
+                    ),
+                    if (subscription.expiresAt case final date?)
+                      Text(
+                        '$dateLabel: ${DateFormat('d MMMM yyyy').format(date.toLocal())}',
+                      ),
+                    Text('Managed through ${subscription.storeName}'),
+                  ],
                 ),
               ),
               if (onRefresh != null)
@@ -149,41 +185,42 @@ class StorePlanPanel extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          Semantics(
-            liveRegion: true,
-            child: Text(status, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          Text('Managed through ${subscription.storeName}'),
-          if (subscription.expiresAt != null)
-            Text(
-              '$dateLabel: ${DateFormat.yMMMd().add_jm().format(subscription.expiresAt!.toLocal())}',
-            ),
-          const SizedBox(height: 12),
-          const Text(
-            'Your store provides payment receipts and tax details. Deleting your Cozy account does not cancel store billing.',
-          ),
+        ),
+        if (subscription.isActive) ...[
           const SizedBox(height: 16),
-          WellnessAction(
+          Text('What you get', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          WellnessPanel(
+            child: PaywallBenefits(_benefits(subscription.tier).toList()),
+          ),
+        ],
+        const SizedBox(height: 12),
+        WellnessPanel(
+          child: ListTile(
             key: const ValueKey('manage-store-subscription'),
-            label: 'Manage subscription',
-            filled: true,
-            onPressed: () => _open(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.credit_card_outlined,
+              color: wellnessAccentInk(context),
+            ),
+            title: const Text('Manage or cancel'),
+            subtitle: const Text('In your store account'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(
               context,
               StoreSubscriptionLinks.manage(subscription.storePlatform),
             ),
           ),
-          const SizedBox(height: 8),
-          WellnessAction(
-            key: const ValueKey('store-purchase-history'),
-            label: 'View store purchase history',
-            onPressed: () => _open(
-              context,
-              StoreSubscriptionLinks.history(subscription.storePlatform),
-            ),
+        ),
+        TextButton(
+          key: const ValueKey('store-purchase-history'),
+          onPressed: () => _open(
+            context,
+            StoreSubscriptionLinks.history(subscription.storePlatform),
           ),
-        ],
-      ),
+          child: const Text('View store purchase history'),
+        ),
+      ],
     );
   }
 }

@@ -17,6 +17,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../data/profile_repository.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
@@ -185,30 +186,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          TextButton(
+        leading: BackButton(onPressed: () => context.pop()),
+        title: const Text('Edit profile'),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: FilledButton(
             onPressed: _hasChanges && !_saving ? _saveChanges : null,
-            child: Text(
-              _saving ? 'Loading...' : 'Save',
-              style: AppTextStyles.body1.copyWith(
-                color: _hasChanges
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.4),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child: Text(_saving ? 'Saving…' : 'Save changes'),
           ),
-          SizedBox(width: 8),
-        ],
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -245,7 +233,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: Text(
                         'Change photo',
                         style: AppTextStyles.body2.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
+                          color: wellnessAccentInk(context),
                           fontWeight: FontWeight.w500,
                         ),
                       ),

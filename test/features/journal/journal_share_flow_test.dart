@@ -210,7 +210,7 @@ void main() {
       });
       await open(tester, selected: voice, narrow: true);
       await choose(tester);
-      expect(find.text('Share with Provider One'), findsOneWidget);
+      expect(find.text('Sharing with Provider One'), findsOneWidget);
       final player = tester.widget<VoicePlayer>(find.byType(VoicePlayer));
       expect(player.source, voice.voiceUrl);
       expect(player.duration, 12);
@@ -251,7 +251,7 @@ void main() {
         expect(api.sent, isEmpty);
         await choose(tester);
         expect(api.sent, isEmpty);
-        expect(find.text('Share with Provider One'), findsOneWidget);
+        expect(find.text('Sharing with Provider One'), findsOneWidget);
         expect(find.text('Private written entry'), findsOneWidget);
         await captureSurface(
           tester,

@@ -2,6 +2,7 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class InlineCTA extends StatelessWidget {
   final String text;
@@ -32,7 +33,7 @@ class InlineCTA extends StatelessWidget {
                 text,
                 style: AppTextStyles.body1.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: wellnessAccentInk(context),
                 ),
               ),
             ),
@@ -40,7 +41,7 @@ class InlineCTA extends StatelessWidget {
             Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Theme.of(context).colorScheme.primary,
+              color: wellnessAccentInk(context),
             ),
           ],
         ),

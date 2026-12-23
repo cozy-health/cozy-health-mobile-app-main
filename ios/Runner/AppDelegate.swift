@@ -204,10 +204,10 @@ private final class CozyNativeTabs: NSObject, FlutterPlatformView, UITabBarDeleg
   private let destinations: [Int]
   private var transparencyObserver: NSObjectProtocol?
   private var reducedTransparency: Bool?
-  private static let labels = ["Home", "Activity", "Provider", "Community", "Settings"]
-  private static let symbols = ["house", "chart.bar", "cross.case", "person.2", "gearshape"]
+  private static let labels = ["Home", "Activity", "Provider", "Community", "Journal"]
+  private static let symbols = ["house", "chart.bar", "cross.case", "person.2", "book"]
   private static let selectedSymbols = [
-    "house.fill", "chart.bar.fill", "cross.case.fill", "person.2.fill", "gearshape.fill"
+    "house.fill", "chart.bar.fill", "cross.case.fill", "person.2.fill", "book.fill"
   ]
 
   init(frame: CGRect, id: Int64, arguments: [String: Any], messenger: FlutterBinaryMessenger) {

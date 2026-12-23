@@ -4,7 +4,6 @@ import '../../../../core/data/demo_mode.dart';
 import '../../../../core/services/affirmation_controller.dart';
 import '../../../../core/widgets/affirmation_panel.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_scroll_body.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/theme/cozy_colors.dart';
 
@@ -45,31 +44,16 @@ class DailyAffirmationScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Your affirmation')),
     body: SafeArea(
-      child: AppScrollBody(
+      child: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.all(context.cozyColors.wellness.page),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: EdgeInsets.all(context.cozyColors.wellness.section),
-                decoration: BoxDecoration(
-                  color: context.cozyColors.wellness.accentPanel(
-                    Theme.of(context).colorScheme,
-                  ),
-                  borderRadius: BorderRadius.circular(
-                    context.cozyColors.wellness.radius,
-                  ),
-                ),
-                child: AffirmationPanel(
-                  controller: controller,
-                  showReflection: true,
-                ),
-              ),
+              AffirmationPanel(controller: controller, showReflection: true),
               SizedBox(height: context.cozyColors.wellness.section),
               AppButton(
                 text: 'Copy affirmation',
-                isOutlined: true,
                 onPressed: () => _copy(context),
               ),
               SizedBox(height: context.cozyColors.wellness.section),

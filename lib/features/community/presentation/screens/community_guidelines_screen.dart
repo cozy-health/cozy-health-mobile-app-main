@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
 import '../community_theme.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class CommunityGuidelinesScreen extends StatelessWidget {
   const CommunityGuidelinesScreen({super.key});
@@ -15,10 +16,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityText),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text('Guidelines', style: context.communityHeading3),
         centerTitle: false,
       ),
@@ -155,7 +153,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
                         child: Text(
                           'Contact next of kin',
                           style: context.communityBody1.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
+                            color: wellnessAccentInk(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -163,7 +161,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
                       Icon(
                         Icons.arrow_forward_ios,
                         size: 16,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: wellnessAccentInk(context),
                       ),
                     ],
                   ),
