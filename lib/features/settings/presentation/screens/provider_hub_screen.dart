@@ -557,9 +557,12 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          const SizedBox(
+                          // On short screens the note is hidden, so keep Help here.
+                          SizedBox(
                             width: 72,
-                            child: Center(child: SafetyHelpAction()),
+                            child: compact && !scrollSafetyNote
+                                ? const Center(child: SafetyHelpAction())
+                                : null,
                           ),
                           Expanded(child: _who(name, compact: compact)),
                           SizedBox(

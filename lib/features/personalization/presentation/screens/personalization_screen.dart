@@ -65,7 +65,10 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     if (!mounted) return;
     if (_current &&
         !DemoMode.instance.enabled &&
-        PlanOffer.fromStore(NativeBillingService.instance).options.isNotEmpty) {
+        (planPreview ||
+            PlanOffer.fromStore(
+              NativeBillingService.instance,
+            ).options.isNotEmpty)) {
       setState(() {
         _reminderStep = false;
         _planStep = true;

@@ -483,9 +483,9 @@ class LegalFooter extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       alignment: WrapAlignment.center,
       children: [
-        Text('By continuing, you agree to our ', style: muted),
+        Text('By continuing, you agree to our', style: muted),
         link('Terms', '/legal/terms'),
-        Text(' and ', style: muted),
+        Text('and', style: muted),
         link('Privacy Policy', '/legal/privacy'),
       ],
     );

@@ -14,6 +14,10 @@ import '../screens/student_verification_screen.dart';
 import 'package_purchase_options.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 
+/// Test builds can show the plans step before the store can sell. Buying
+/// stays off because there is nothing to buy.
+const planPreview = bool.fromEnvironment('PLAN_PREVIEW');
+
 /// What the store is offering right now, for the plans step after sign-up.
 class PlanOffer {
   const PlanOffer({
@@ -33,7 +37,11 @@ class PlanOffer {
         : const [],
     studentEligible: billing.studentEligible,
     busy: billing.busy,
-    message: billing.message,
+    message:
+        billing.message ??
+        (planPreview && !billing.enabled
+            ? 'Preview only. Buying is switched off.'
+            : null),
   );
 }
 

@@ -254,34 +254,10 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final itemWidth = box.maxWidth / labels.length;
                     final selected = indices.indexOf(widget.currentIndex);
                     return Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (selected >= 0)
-                          AnimatedPositionedDirectional(
-                            key: const ValueKey('cozy-glass-selection-lens'),
-                            duration: motionDuration(
-                              context,
-                              glass.lensDuration,
-                            ),
-                            curve: Curves.easeOutCubic,
-                            start: selected * itemWidth + glass.lensInset,
-                            top: glass.lensInset,
-                            width: itemWidth - 2 * glass.lensInset,
-                            height: glass.lensHeight,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: ShapeDecoration(
-                                  color: glass.lens(
-                                    glass.labelInk(brightness, selected: true),
-                                  ),
-                                  shape: const StadiumBorder(),
-                                ),
-                              ),
-                            ),
-                          ),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -475,15 +451,18 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedContainer(
+              key: isSelected && glassInk != null
+                  ? const ValueKey('cozy-glass-selection-lens')
+                  : null,
               duration: motionDuration(
                 context,
                 const Duration(milliseconds: 200),
               ),
-              width: 42,
-              height: 30,
+              width: const GlassTokens().lensWidth,
+              height: const GlassTokens().lensHeight,
               decoration: BoxDecoration(
-                color: isSelected && glassInk == null
-                    ? selectedColor.withValues(alpha: .12)
+                color: isSelected
+                    ? const GlassTokens().lens(glassInk ?? selectedColor)
                     : null,
                 borderRadius: BorderRadius.circular(20),
               ),

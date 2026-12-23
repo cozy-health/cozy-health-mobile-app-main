@@ -24,8 +24,9 @@ class GlassTokens {
   double get height => 72;
   double get radius => height / 2;
   EdgeInsets get margins => const EdgeInsets.fromLTRB(12, 6, 12, 8);
-  double get lensInset => 8;
-  double get lensHeight => height - 2 * lensInset;
+  // The selected mark: a small pill behind the icon.
+  double get lensWidth => 46;
+  double get lensHeight => 30;
   double get rimWidth => 1;
   double get bottomFadeStartAlpha => .88;
   double get labelInset => 2;
@@ -49,8 +50,8 @@ class GlassTokens {
   Color labelInk(Brightness brightness, {required bool selected}) => !selected
       ? unselectedInk(brightness)
       : brightness == Brightness.dark
-      ? AppColors.textDark
-      : AppColors.textLight;
+      ? const Color(0xFF9CC2FF)
+      : const Color(0xFF00479E);
 
   Color highlight(Brightness brightness) => AppColors.white.withValues(
     alpha: brightness == Brightness.dark ? .38 : .80,

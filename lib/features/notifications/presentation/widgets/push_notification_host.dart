@@ -71,7 +71,10 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
     final settings = await LocalDbService().settingsBox();
     if (!mounted || generation != _settingsGeneration) return;
     _settingsSubscription = settings.watch().listen((event) {
-      if (event.key == 'new_account_tour_pending') _offer();
+      if (event.key == 'new_account_tour_pending' ||
+          event.key == 'has_seen_tour') {
+        _offer();
+      }
     });
     _offer();
   }
@@ -90,8 +93,10 @@ class _PushNotificationHostState extends State<PushNotificationHost> {
         final owner = LocalDbService().activeUserId;
         if (!PushNotificationService.canOfferForOwner(owner)) return;
         final settings = await LocalDbService().settingsBox();
-        if (settings.get('new_account_tour_pending') == true &&
-            settings.get('has_seen_tour') != true) {
+        // Let the tour finish before asking about notifications.
+        if (settings.get('has_seen_tour') != true &&
+            (settings.get('new_account_tour_pending') == true ||
+                settings.get('has_seen_tour') == false)) {
           return;
         }
         final eligible = await PushNotificationService.instance.shouldPrompt();

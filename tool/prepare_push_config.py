@@ -150,6 +150,13 @@ if raw:
         ios_client = '412988470560-slgb2nk4q2qkqaguesoqvfd6o97rrba2.apps.googleusercontent.com'
         reversed_client = '.'.join(reversed(ios_client.split('.')))
         defines['GOOGLE_IOS_CLIENT_ID'] = ios_client
+        if os.environ.get('GOOGLE_SIGN_IN') == 'production':
+            # Test builds that use the live server must sign in with the live
+            # project. These client IDs ship inside the app; they are not secrets.
+            server_client = '398026710363-744ihg4ehe5dmkr0eqb4p73f51m1u5al.apps.googleusercontent.com'
+            ios_client = '398026710363-8dnv86bdg3scjb37hiih22j9pvo6n46l.apps.googleusercontent.com'
+            reversed_client = '.'.join(reversed(ios_client.split('.')))
+            defines.update(GOOGLE_CLIENT_ID=server_client, GOOGLE_IOS_CLIENT_ID=ios_client)
         ios_google = {'CLIENT_ID': ios_client, 'REVERSED_CLIENT_ID': reversed_client}
         google_clients = [
             {'client_id': android_client, 'client_type': 1, 'android_info': {
