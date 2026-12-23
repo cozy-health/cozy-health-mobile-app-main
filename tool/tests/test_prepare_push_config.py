@@ -22,8 +22,12 @@ class PushConfigTest(unittest.TestCase):
         os.chdir(self.previous)
         self.temp.cleanup()
 
-    def run_config(self, raw):
+    def run_config(self, raw, sign_in=None):
         with patch.dict(os.environ, {'FIREBASE_OPTIONS_JSON': raw}), patch('sys.platform', 'win32'):
+            # The CI step sets this for the whole job; each test chooses its own.
+            os.environ.pop('GOOGLE_SIGN_IN', None)
+            if sign_in:
+                os.environ['GOOGLE_SIGN_IN'] = sign_in
             runpy.run_path(str(SCRIPT), run_name='__main__')
 
     def options(self):
@@ -85,6 +89,15 @@ class PushConfigTest(unittest.TestCase):
                 other_ios = plistlib.loads(Path('ios/Runner/GoogleService-Info.plist').read_bytes())
                 self.assertNotIn('CLIENT_ID', other_ios)
                 self.assertNotIn('REVERSED_CLIENT_ID', other_ios)
+
+    def test_live_sign_in_replaces_the_development_client_ids(self):
+        options = self.options()
+        for platform in ('android', 'ios'):
+            options[platform]['projectId'] = 'cozy-health-dev-2026'
+        self.run_config(json.dumps(options), sign_in='production')
+        defines = json.loads(Path('push-defines.json').read_text())
+        self.assertTrue(defines['GOOGLE_CLIENT_ID'].startswith('398026710363-'))
+        self.assertTrue(defines['GOOGLE_IOS_CLIENT_ID'].startswith('398026710363-'))
 
     def test_development_telemetry_is_available_without_firebase(self):
         with patch.dict(os.environ, {'SENTRY_DSN_DEV': 'https://fixture@o4512334056128512.ingest.de.sentry.io/4512362638147664',
