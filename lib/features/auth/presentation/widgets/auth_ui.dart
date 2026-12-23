@@ -1,3 +1,5 @@
+import '../../../../core/widgets/motion_widgets.dart';
+import 'package:flutter/gestures.dart';
 import 'package:pinput/pinput.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,7 +34,11 @@ class AuthScaffold extends StatelessWidget {
     this.showBack = true,
     this.footer,
     this.onBack,
+    this.pinFooter = false,
   });
+
+  /// Keeps the footer at the bottom of the screen while the keyboard is down.
+  final bool pinFooter;
 
   @override
   Widget build(BuildContext context) {
@@ -47,61 +53,102 @@ class AuthScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: canvas,
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(w.page, w.gap, w.page, w.section),
-              child: AutofillGroup(
-                onDisposeAction: AutofillContextAction.cancel,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showBack)
-                      IconButton(
-                        onPressed: onBack ?? () => context.pop(),
-                        tooltip: 'Back',
-                        icon: Icon(Icons.arrow_back),
-                        color: colorScheme.onSurface,
-                        padding: EdgeInsets.zero,
-                        alignment: Alignment.centerLeft,
-                        constraints: BoxConstraints(
-                          minWidth: w.touch,
-                          minHeight: w.touch,
-                        ),
-                      )
-                    else
-                      SizedBox(height: w.touch),
-                    SizedBox(height: eyebrow != null ? w.small : w.section),
-                    if (eyebrow != null) ...[
-                      Text(
-                        eyebrow!,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: ink, fontWeight: FontWeight.w600),
-                      ),
-                      SizedBox(height: w.small),
-                    ],
-                    Text(title, style: theme.textTheme.headlineMedium),
-                    SizedBox(height: w.small),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+        child: Column(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: w.onboardingContentWidth,
+                  ),
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(
+                      w.page,
+                      w.gap,
+                      w.page,
+                      w.section,
+                    ),
+                    child: AutofillGroup(
+                      onDisposeAction: AutofillContextAction.cancel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (showBack)
+                            IconButton(
+                              onPressed: onBack ?? () => context.pop(),
+                              tooltip: 'Back',
+                              icon: Icon(Icons.arrow_back),
+                              color: colorScheme.onSurface,
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                backgroundColor: colorScheme.surface,
+                                shape: CircleBorder(
+                                  side: BorderSide(
+                                    color: colorScheme.outlineVariant,
+                                  ),
+                                ),
+                              ),
+                              constraints: BoxConstraints(
+                                minWidth: w.touch,
+                                minHeight: w.touch,
+                              ),
+                            )
+                          else
+                            SizedBox(height: w.touch),
+                          SizedBox(
+                            height: eyebrow != null ? w.small : w.section,
+                          ),
+                          if (eyebrow != null) ...[
+                            Text(
+                              eyebrow!,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: ink,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            SizedBox(height: w.small),
+                          ],
+                          Text(
+                            title,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontSize: 26,
+                              height: 1.25,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            SizedBox(height: w.tight),
+                            Text(
+                              subtitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                          SizedBox(height: w.contentGap),
+                          ...children,
+                          if (footer != null && !pinFooter) ...[
+                            SizedBox(height: w.section),
+                            Center(child: footer!),
+                          ],
+                        ],
                       ),
                     ),
-                    SizedBox(height: w.section),
-                    ...children,
-                    if (footer != null) ...[
-                      SizedBox(height: w.section),
-                      Center(child: footer!),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+            if (pinFooter &&
+                footer != null &&
+                MediaQuery.viewInsetsOf(context).bottom == 0)
+              Padding(
+                padding: EdgeInsets.only(bottom: w.contentGap),
+                child: footer,
+              ),
+          ],
         ),
       ),
     );
@@ -167,19 +214,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fieldFill = widget.labelInside
-        ? colorScheme.surface
-        : isDark
-        ? AppColors.surfaceElevatedDark
-        : Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: .045),
-            colorScheme.surface,
-          );
+    final fieldFill = colorScheme.surface;
     final hasError = widget.error != null;
     final hasSuccess = widget.success != null && !hasError;
     final borderColor = hasError
-        ? AppColors.danger
+        ? Theme.of(context).colorScheme.error
         : _focusNode.hasFocus
         ? colorScheme.primary
         : colorScheme.outline;
@@ -198,110 +237,123 @@ class _AuthTextFieldState extends State<AuthTextField> {
             duration: shouldReduceMotion(context)
                 ? Duration.zero
                 : context.cozyColors.wellness.transition,
-            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: _focusNode.hasFocus
-                  ? colorScheme.onSurface
-                  : Theme.of(context).textTheme.bodyMedium?.color,
-              fontWeight: FontWeight.w500,
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+              fontSize: 13,
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
             ),
             child: Text(widget.label),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
         ],
-        AnimatedContainer(
-          duration: shouldReduceMotion(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
-          constraints: const BoxConstraints(minHeight: 56),
-          decoration: BoxDecoration(
-            color: fieldFill,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color:
-                  hasError ||
-                      _focusNode.hasFocus ||
-                      MediaQuery.highContrastOf(context)
-                  ? borderColor
-                  : context.cozyColors.recording.controlColor(
-                      colorScheme.outlineVariant,
-                      fieldFill,
-                      colorScheme.onSurfaceVariant,
-                      minimumContrast: 3,
-                    ),
-              width: 1,
-            ),
-          ),
-          child: TextField(
-            autofillHints: widget.autofillHints,
-            maxLength: widget.maxLength,
-            autocorrect:
-                !widget.obscure &&
-                widget.keyboardType != TextInputType.emailAddress,
-            enableSuggestions:
-                !widget.obscure &&
-                widget.keyboardType != TextInputType.emailAddress,
-            textInputAction: widget.textInputAction,
-            onSubmitted:
-                widget.onSubmitted ??
-                (_) {
-                  if (widget.textInputAction == TextInputAction.next) {
-                    FocusScope.of(context).nextFocus();
-                  } else {
-                    _focusNode.unfocus();
-                  }
-                },
-            onTapOutside: (_) => _focusNode.unfocus(),
-            scrollPadding: const EdgeInsets.all(48),
-            controller: widget.controller,
-            focusNode: _focusNode,
-            enabled: widget.enabled,
-            keyboardType: widget.keyboardType,
-            obscureText: widget.obscure && _obscure,
-            onChanged: widget.onChanged,
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                color: context.cozyColors.recording.controlColor(
-                  colorScheme.onSurfaceVariant,
-                  fieldFill,
-                  colorScheme.onSurface,
-                ),
-              ),
-              labelText: widget.labelInside ? widget.label : null,
-              floatingLabelBehavior: widget.labelInside
-                  ? FloatingLabelBehavior.always
-                  : FloatingLabelBehavior.auto,
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 16,
-              ),
-              suffixIcon: widget.obscure
-                  ? IconButton(
-                      tooltip: _obscure ? 'Show password' : 'Hide password',
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                      icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.textMutedDark
-                            : AppColors.textMutedLight,
-                        size: 20,
+        Shake(
+          error: widget.error,
+          child: AnimatedContainer(
+            duration: shouldReduceMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            constraints: const BoxConstraints(minHeight: 60),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fieldFill,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color:
+                    hasError ||
+                        _focusNode.hasFocus ||
+                        MediaQuery.highContrastOf(context)
+                    ? borderColor
+                    : context.cozyColors.recording.controlColor(
+                        colorScheme.outlineVariant,
+                        fieldFill,
+                        colorScheme.onSurfaceVariant,
+                        minimumContrast: 3,
                       ),
-                    )
-                  : hasSuccess
-                  ? Icon(Icons.check_circle, color: AppColors.success, size: 18)
-                  : hasError
-                  ? Icon(Icons.error, color: AppColors.danger, size: 18)
-                  : null,
+                width: 1,
+              ),
+            ),
+            child: TextField(
+              autofillHints: widget.autofillHints,
+              maxLength: widget.maxLength,
+              autocorrect:
+                  !widget.obscure &&
+                  widget.keyboardType != TextInputType.emailAddress,
+              enableSuggestions:
+                  !widget.obscure &&
+                  widget.keyboardType != TextInputType.emailAddress,
+              textInputAction: widget.textInputAction,
+              onSubmitted:
+                  widget.onSubmitted ??
+                  (_) {
+                    if (widget.textInputAction == TextInputAction.next) {
+                      FocusScope.of(context).nextFocus();
+                    } else {
+                      _focusNode.unfocus();
+                    }
+                  },
+              onTapOutside: (_) => _focusNode.unfocus(),
+              scrollPadding: const EdgeInsets.all(48),
+              controller: widget.controller,
+              focusNode: _focusNode,
+              enabled: widget.enabled,
+              keyboardType: widget.keyboardType,
+              obscureText: widget.obscure && _obscure,
+              onChanged: widget.onChanged,
+              style: AppTextStyles.body1.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              decoration: InputDecoration(
+                hintText: widget.hint,
+                hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: context.cozyColors.recording.controlColor(
+                    colorScheme.onSurfaceVariant,
+                    fieldFill,
+                    colorScheme.onSurface,
+                  ),
+                ),
+                labelText: widget.labelInside ? widget.label : null,
+                floatingLabelBehavior: widget.labelInside
+                    ? FloatingLabelBehavior.always
+                    : FloatingLabelBehavior.auto,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                suffixIcon: widget.obscure
+                    ? IconButton(
+                        tooltip: _obscure ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                        icon: Icon(
+                          _obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMutedLight,
+                          size: 20,
+                        ),
+                      )
+                    : hasSuccess
+                    ? Icon(
+                        Icons.check_circle,
+                        color: AppColors.success,
+                        size: 18,
+                      )
+                    : hasError
+                    ? Icon(
+                        Icons.error,
+                        color: Theme.of(context).colorScheme.error,
+                        size: 18,
+                      )
+                    : null,
+              ),
             ),
           ),
         ),
@@ -335,7 +387,7 @@ class InlineMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final preferredColor = switch (type) {
-      AuthMessageType.error => AppColors.danger,
+      AuthMessageType.error => Theme.of(context).colorScheme.error,
       AuthMessageType.success => AppColors.success,
       AuthMessageType.warning => AppColors.warning,
       AuthMessageType.hint => theme.colorScheme.onSurfaceVariant,
@@ -355,130 +407,15 @@ class InlineMessage extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 8),
+        if (type != AuthMessageType.hint) ...[
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 8),
+        ],
         Expanded(
           child: Text(
             text,
             style: AppTextStyles.body2.copyWith(color: color, height: 1.35),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class PasswordStrengthBar extends StatelessWidget {
-  final String password;
-
-  const PasswordStrengthBar({super.key, required this.password});
-
-  int get score {
-    var value = 0;
-    if (password.length >= 8) value++;
-    if (password.contains(RegExp(r'[a-z]')) &&
-        password.contains(RegExp(r'[A-Z]'))) {
-      value++;
-    }
-    if (password.contains(RegExp(r'[0-9]'))) value++;
-    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) value++;
-    return value;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (password.isEmpty) {
-      return Text(
-        'Use 8+ characters with a mix of letters and numbers.',
-        style: Theme.of(context).textTheme.bodySmall,
-      );
-    }
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labels = ['Weak', 'Weak', 'Fair', 'Good', 'Strong'];
-    final colors = [
-      AppColors.danger,
-      AppColors.danger,
-      AppColors.warning,
-      Theme.of(context).colorScheme.primary,
-      AppColors.success,
-    ];
-    final fill = score == 0 ? 0.12 : score / 4;
-    final theme = Theme.of(context);
-    final scoreInk = context.cozyColors.recording.controlColor(
-      colors[score],
-      theme.scaffoldBackgroundColor,
-      theme.colorScheme.onSurface,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: Stack(
-                  children: [
-                    Container(
-                      height: 4,
-                      color: isDark
-                          ? AppColors.borderDark
-                          : AppColors.lightGrey,
-                    ),
-                    AnimatedFractionallySizedBox(
-                      duration: shouldReduceMotion(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      widthFactor: fill,
-                      child: Container(height: 4, color: colors[score]),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            AnimatedSwitcher(
-              duration: shouldReduceMotion(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              child: Text(
-                labels[score],
-                key: ValueKey(score),
-                style: AppTextStyles.body2.copyWith(
-                  color: scoreInk,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(
-              password.length >= 8
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
-              size: 16,
-              color: scoreInk,
-              semanticLabel: password.length >= 8 ? 'Met' : 'Not met yet',
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Use 8+ characters with a mix of letters and numbers.',
-                style: theme.textTheme.bodySmall!.copyWith(
-                  color: context.cozyColors.recording.controlColor(
-                    theme.colorScheme.onSurfaceVariant,
-                    theme.scaffoldBackgroundColor,
-                    theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -531,29 +468,25 @@ class LegalFooter extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: ink,
         minimumSize: Size(w.touch, w.touch),
-        padding: EdgeInsets.symmetric(horizontal: w.small / 2),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        textStyle: theme.textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
       onPressed: () => context.push(route),
       child: Text(label),
     );
-    return Column(
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.center,
       children: [
-        Text(
-          'By continuing, you agree to our',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          alignment: WrapAlignment.center,
-          children: [
-            link('Terms', '/legal/terms'),
-            Text('and', style: theme.textTheme.bodySmall),
-            link('Privacy Policy', '/legal/privacy'),
-          ],
-        ),
+        Text('By continuing, you agree to our ', style: muted),
+        link('Terms', '/legal/terms'),
+        Text(' and ', style: muted),
+        link('Privacy Policy', '/legal/privacy'),
       ],
     );
   }
@@ -593,7 +526,6 @@ class AuthFooterLink extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: ink,
                 fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
               ),
             ),
           ],
@@ -631,7 +563,7 @@ class AuthPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: 60),
       child: AppButton(
         text: text,
         onPressed: onPressed,
@@ -667,7 +599,7 @@ class AuthOtpInput extends StatelessWidget {
         height: 56,
         textStyle: AppTextStyles.heading2.copyWith(
           color: hasError
-              ? AppColors.danger
+              ? Theme.of(context).colorScheme.error
               : Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w600,
         ),
@@ -675,7 +607,7 @@ class AuthOtpInput extends StatelessWidget {
           color: isDark
               ? AppColors.surfaceElevatedDark
               : AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: color, width: width),
         ),
       );
@@ -693,7 +625,7 @@ class AuthOtpInput extends StatelessWidget {
           separatorBuilder: (_) => const SizedBox(width: 8),
           defaultPinTheme: theme(
             hasError
-                ? AppColors.danger
+                ? Theme.of(context).colorScheme.error
                 : context.cozyColors.recording.controlColor(
                     Theme.of(context).colorScheme.outline,
                     Theme.of(context).colorScheme.surface,
@@ -703,10 +635,15 @@ class AuthOtpInput extends StatelessWidget {
             1,
           ).copyWith(width: cellWidth),
           focusedPinTheme: theme(
-            hasError ? AppColors.danger : Theme.of(context).colorScheme.primary,
+            hasError
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.primary,
             2,
           ).copyWith(width: cellWidth),
-          errorPinTheme: theme(AppColors.danger, 2).copyWith(width: cellWidth),
+          errorPinTheme: theme(
+            Theme.of(context).colorScheme.error,
+            2,
+          ).copyWith(width: cellWidth),
           onCompleted: (_) {},
         );
       },
@@ -721,7 +658,12 @@ class AuthSelectionRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.links,
   });
+
+  /// Words inside [label] that open a document. With links, the box toggles
+  /// and the links stay separately reachable.
+  final Map<String, VoidCallback>? links;
   final String label;
   final String? subtitle;
   final bool value;
@@ -730,6 +672,50 @@ class AuthSelectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness;
     final c = Theme.of(context).colorScheme;
+    final toggle = onChanged == null ? null : () => onChanged!(!value);
+    final box = Container(
+      width: w.actionIcon,
+      height: w.actionIcon,
+      decoration: BoxDecoration(
+        color: value ? c.primary : c.surface,
+        border: Border.all(
+          color: value
+              ? c.primary
+              : onChanged == null
+              ? c.outlineVariant
+              : c.onSurfaceVariant,
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(w.tight),
+      ),
+      child: value
+          ? Icon(Icons.check, size: w.actionIcon, color: c.onPrimary)
+          : null,
+    );
+    if (links case final targets?) {
+      return Row(
+        children: [
+          Semantics(
+            checked: value,
+            child: AppPressable(
+              label: label,
+              onPressed: toggle,
+              child: SizedBox.square(
+                dimension: w.touch,
+                child: Align(alignment: Alignment.centerLeft, child: box),
+              ),
+            ),
+          ),
+          Expanded(
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: toggle,
+              child: _LinkedLabel(label: label, links: targets),
+            ),
+          ),
+        ],
+      );
+    }
     return Semantics(
       checked: value,
       child: AppPressable(
@@ -740,20 +726,7 @@ class AuthSelectionRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: w.actionIcon,
-                height: w.actionIcon,
-                decoration: BoxDecoration(
-                  color: value ? c.primary : c.surface,
-                  border: Border.all(
-                    color: onChanged == null ? c.outlineVariant : c.outline,
-                  ),
-                  borderRadius: BorderRadius.circular(w.tight),
-                ),
-                child: value
-                    ? Icon(Icons.check, size: w.actionIcon, color: c.onPrimary)
-                    : null,
-              ),
+              box,
               SizedBox(width: w.contentGap),
               Expanded(
                 child: Column(
@@ -775,6 +748,65 @@ class AuthSelectionRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LinkedLabel extends StatefulWidget {
+  const _LinkedLabel({required this.label, required this.links});
+  final String label;
+  final Map<String, VoidCallback> links;
+  @override
+  State<_LinkedLabel> createState() => _LinkedLabelState();
+}
+
+class _LinkedLabelState extends State<_LinkedLabel> {
+  late final Map<String, TapGestureRecognizer> _taps = {
+    for (final word in widget.links.keys)
+      word: TapGestureRecognizer()..onTap = () => widget.links[word]?.call(),
+  };
+
+  @override
+  void dispose() {
+    for (final tap in _taps.values) {
+      tap.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final w = context.cozyColors.wellness;
+    final ink = wellnessAccentInk(
+      context,
+      background: w.canvas(
+        theme.brightness,
+        MediaQuery.highContrastOf(context),
+      ),
+    );
+    final spans = <InlineSpan>[];
+    widget.label.splitMapJoin(
+      RegExp(_taps.keys.map(RegExp.escape).join('|')),
+      onMatch: (match) {
+        final word = match[0] ?? '';
+        spans.add(
+          TextSpan(
+            text: word,
+            recognizer: _taps[word],
+            style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+          ),
+        );
+        return '';
+      },
+      onNonMatch: (text) {
+        spans.add(TextSpan(text: text));
+        return '';
+      },
+    );
+    return Text.rich(
+      TextSpan(children: spans),
+      style: theme.textTheme.bodyMedium,
     );
   }
 }

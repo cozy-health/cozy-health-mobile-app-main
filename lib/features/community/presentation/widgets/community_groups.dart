@@ -132,31 +132,28 @@ class _CommunityGroupsState extends State<CommunityGroups> {
             Text(_error!),
             TextButton(onPressed: _load, child: const Text('Retry')),
           ],
-          Text(
-            'Discover groups',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final topic in [
-                  'All',
-                  if (DemoMode.instance.enabled) ...CommunityLocalState.topics,
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: design.Chip(
-                      label: topic,
-                      selected: _topic == topic,
-                      variant: design.ChipVariant.topic,
-                      onTap: () => setState(() => _topic = topic),
+          if (DemoMode.instance.enabled)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final topic in [
+                    'All',
+                    if (DemoMode.instance.enabled)
+                      ...CommunityLocalState.topics,
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: design.Chip(
+                        label: topic,
+                        selected: _topic == topic,
+                        variant: design.ChipVariant.topic,
+                        onTap: () => setState(() => _topic = topic),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           if (!_loading && _error == null && groups.isEmpty)
             const Padding(
@@ -177,15 +174,27 @@ class _CommunityGroupsState extends State<CommunityGroups> {
               ),
             ),
           const SizedBox(height: 12),
-          Text('Your groups', style: Theme.of(context).textTheme.titleLarge),
+          Text('Your groups', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
-          if (joined.isEmpty) const Text('Join a group to see it here.'),
+          if (joined.isEmpty) ...[
+            const Text('Join a group to see it here.'),
+            const SizedBox(height: 16),
+          ],
           for (final group in joined)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: CommunityGroupRow(
                 group: group,
                 onLeave: _busy.contains(group.id) ? null : () => _toggle(group),
+              ),
+            ),
+          if (groups.isNotEmpty)
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                'Groups are set up by our team.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
         ],
@@ -205,24 +214,38 @@ class CommunityGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context), w = context.cozyColors.wellness;
+    final label = onJoin == null
+        ? 'Saving…'
+        : group.joined
+        ? 'Joined'
+        : 'Join';
     return WellnessPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(group.name, style: t.textTheme.titleLarge),
-          SizedBox(height: w.tight),
-          Text('${group.members} members', style: t.textTheme.bodySmall),
-          SizedBox(height: w.contentGap),
-          Text(group.description),
-          SizedBox(height: w.gap),
-          WellnessAction(
-            label: onJoin == null
-                ? 'Saving membership…'
-                : group.joined
-                ? 'Joined · Leave group'
-                : 'Join group',
-            filled: !group.joined,
-            onPressed: onJoin,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(group.name, style: t.textTheme.titleMedium),
+                SizedBox(height: w.tight),
+                Text(group.description, style: t.textTheme.bodySmall),
+                Text('${group.members} members', style: t.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          SizedBox(width: w.contentGap),
+          Tooltip(
+            message: group.joined ? 'Leave group' : 'Join group',
+            child: OutlinedButton(
+              onPressed: onJoin,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: group.joined
+                    ? t.colorScheme.primary.withValues(alpha: .12)
+                    : null,
+                side: BorderSide(color: wellnessAccentInk(context), width: 2),
+              ),
+              child: Text(label),
+            ),
           ),
         ],
       ),

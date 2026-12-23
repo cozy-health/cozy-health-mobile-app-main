@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api/api_exceptions.dart';
 import '../services/plan_access_service.dart';
+import '../../features/settings/presentation/widgets/feature_paywall.dart';
 import 'wellness_sheet.dart';
 import 'wellness_panel.dart';
 
@@ -10,6 +11,9 @@ Future<bool> ensurePlanAccess(BuildContext context, String feature) async {
     return context.mounted;
   } catch (error) {
     if (!context.mounted) return false;
+    if (error is PlanAccessException && error.upgrade) {
+      return await showFeaturePaywall(context, feature) && context.mounted;
+    }
     await showWellnessDialog<void>(
       context: context,
       builder: (dialogContext) => WellnessSheet(

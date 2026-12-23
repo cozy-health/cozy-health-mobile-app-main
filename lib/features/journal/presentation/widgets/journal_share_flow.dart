@@ -2,6 +2,7 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/audio/voice_player.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/api/api_client.dart';
@@ -265,6 +266,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const SizedBox(height: 12),
         WellnessAction(
           label: 'View shared copy',
+          filled: true,
           onPressed: () => showSharedJournalCopy(
             context,
             linkId: _provider!['id'].toString(),
@@ -278,6 +280,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const SizedBox(height: 12),
         WellnessAction(
           label: 'Open provider settings',
+          filled: true,
           onPressed: () {
             Navigator.pop(context);
             context.push(AppRouter.provider);
@@ -290,44 +293,57 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const SizedBox(height: 12),
         WellnessAction(
           label: 'Open provider settings',
+          filled: true,
           onPressed: () {
             Navigator.pop(context);
             context.push(AppRouter.provider);
           },
         ),
       ] else if (_preview != null) ...[
-        Text('Share with ${_provider!['name']}'),
-        Text(
-          (_preview!['entry'] as Map)['title']?.toString() ?? '',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        if ((_preview!['entry'] as Map)['kind'] == 'voice')
-          VoicePlayer(
-            source:
-                '/audio-attachments/${((_preview!['entry'] as Map)['audio'] as Map)['id']}',
-            duration:
-                (((_preview!['entry'] as Map)['audio'] as Map)['duration']
-                        as num)
-                    .toInt(),
-            api: _api,
-          )
-        else
-          SelectableText((_preview!['entry'] as Map)['body'].toString()),
         Text(
           (_preview!['entry'] as Map)['kind'] == 'voice'
               ? 'Only this voice recording and title will be shared. Later edits stay private. You can stop sharing this copy.'
               : 'Only this written copy will be shared. Later edits stay private.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+        WellnessPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                (_preview!['entry'] as Map)['title']?.toString() ?? '',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                DateFormat('d MMMM y').format(widget.entry.createdAt),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              if ((_preview!['entry'] as Map)['kind'] == 'voice')
+                VoicePlayer(
+                  source:
+                      '/audio-attachments/${((_preview!['entry'] as Map)['audio'] as Map)['id']}',
+                  duration:
+                      (((_preview!['entry'] as Map)['audio'] as Map)['duration']
+                              as num)
+                          .toInt(),
+                  api: _api,
+                )
+              else
+                SelectableText((_preview!['entry'] as Map)['body'].toString()),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        WellnessAction(
-          key: const ValueKey('confirm-journal-share'),
-          label: 'Share this copy',
-          onPressed: _busy ? null : _send,
-        ),
+        WellnessPanel(child: Text('Sharing with ${_provider!['name']}')),
       ] else if (!_busy) ...[
         const Text(
           'Choose who should receive this copy. Nothing is sent until you confirm.',
         ),
+        const SizedBox(height: 12),
         for (final p in _providers)
           WellnessSheetOption(
             label: p['name'].toString(),
@@ -339,6 +355,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         const SizedBox(height: 12),
         WellnessAction(
           label: 'Retry',
+          filled: true,
           onPressed: _busy
               ? null
               : _preview != null
@@ -360,9 +377,24 @@ class _JournalShareFlowState extends State<JournalShareFlow>
               padding: EdgeInsets.all(w.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [...children],
+              ),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(w.page, 8, w.page, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ...children,
-                  SizedBox(height: w.gap),
+                  WellnessAction(
+                    key: const ValueKey('confirm-journal-share'),
+                    label: 'Share this copy',
+                    filled: true,
+                    onPressed: _busy ? null : _send,
+                  ),
+                  const SizedBox(height: 8),
                   WellnessAction(
                     label: 'Cancel',
                     onPressed: _busy ? null : () => Navigator.pop(context),

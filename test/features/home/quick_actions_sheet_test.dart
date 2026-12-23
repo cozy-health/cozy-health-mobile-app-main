@@ -174,12 +174,12 @@ void main() {
     await open(tester);
     expect(
       find.bySemanticsLabel(
-        'Check in with your mood. Record how you feel right now.',
+        'Check in with your mood. Record how you feel right now',
       ),
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel('Your provider. Open your provider area.'),
+      find.bySemanticsLabel('Your provider. Messages and sharing'),
       findsOneWidget,
     );
     semantics.dispose();

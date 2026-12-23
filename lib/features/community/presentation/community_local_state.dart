@@ -106,6 +106,26 @@ class CommunityLocalState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops a post or comment the person deleted. Post and comment ids come
+  /// from separate tables, so only the matching kind is searched.
+  void removeItem(Map<String, dynamic> item) {
+    bool same(Map<String, dynamic> other) => postKey(other) == postKey(item);
+    if (item['kind'] == 'comments') {
+      for (final thread in _threads.values) {
+        thread.removeWhere(same);
+        for (final comment in thread) {
+          (comment['replies'] as List?)?.removeWhere(
+            (reply) => same(Map<String, dynamic>.from(reply as Map)),
+          );
+        }
+      }
+    } else {
+      posts.removeWhere(same);
+      _hiddenPosts.add(postKey(item));
+    }
+    notifyListeners();
+  }
+
   final Map<String, List<Map<String, dynamic>>> _threads = {};
   void replaceThread(
     Map<String, dynamic> post,

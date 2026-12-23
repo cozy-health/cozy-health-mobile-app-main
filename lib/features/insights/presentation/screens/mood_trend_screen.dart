@@ -1,12 +1,12 @@
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import '../widgets/insights_frame.dart';
+import '../../../../core/widgets/wellness_panel.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../widgets/chart_date_axis.dart';
-import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/motion.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../widgets/chart_container.dart';
 import '../widgets/local_insights.dart';
 
@@ -30,7 +30,7 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
             (a['avg_intensity'] as num).compareTo(b['avg_intensity'] as num),
       );
     final row = highest ? rows.last : rows.first;
-    return "${moodAverageToDisplay(row['avg_intensity'] as num).toStringAsFixed(1)} on ${(row['day'] as String).substring(5)}";
+    return "${moodAverageToDisplay(row['avg_intensity'] as num).toStringAsFixed(1)} on ${DateFormat('d MMM').format(DateTime.parse(row['day'] as String))}";
   }
 
   late AnimationController _controller;
@@ -82,176 +82,121 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Mood trend',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: pageGutter,
-            vertical: 16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Range Selector
-              Container(
-                height: 48,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: AppSurface.border(context),
-                ),
-                child: Row(
-                  children: ['7 days', '30 days', '90 days'].map((range) {
-                    final isSelected = _selectedRange == range;
-                    return Expanded(
-                      child: GestureDetector(
-                        onTap: () => _changeRange(range),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            range,
-                            style: AppTextStyles.body2.copyWith(
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Theme.of(context).colorScheme.onPrimary
-                                  : Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              SizedBox(height: 32),
-
-              // Chart
-              if (LocalInsights.moods(days: _days).length < 3)
-                const Text('Log 3 moods to see trends'),
-              if (_daily.isNotEmpty)
-                ChartContainer(
-                  title: 'Mood trend ($_selectedRange)',
-                  accessibleLabel: 'Mood trend chart for $_selectedRange',
-                  tableColumns: const [
-                    DataColumn(label: Text('Day')),
-                    DataColumn(label: Text('Mood')),
-                  ],
-                  tableRows: _daily
-                      .map(
-                        (row) => DataRow(
-                          cells: [
-                            DataCell(Text(row['day'] as String)),
-                            DataCell(
-                              Text(
-                                moodAverageToDisplay(
-                                  row['avg_intensity'] as num,
-                                ).toStringAsFixed(1),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                      .toList(),
-                  chart: AnimatedBuilder(
-                    animation: _chartAnimation,
-                    builder: (context, child) {
-                      return _buildAreaChart();
-                    },
+    final theme = Theme.of(context);
+    final entries = LocalInsights.moods(days: _days);
+    final counts = <String, int>{};
+    for (final entry in entries) {
+      counts[entry.mood] = (counts[entry.mood] ?? 0) + 1;
+    }
+    final top = counts.isEmpty
+        ? null
+        : (counts.entries.toList()..sort((a, b) => b.value - a.value))
+              .first
+              .key;
+    final period = switch (_days) {
+      7 => 'this week',
+      30 => 'in 30 days',
+      _ => 'in 90 days',
+    };
+    return InsightsFrame(
+      selected: 0,
+      days: _days,
+      onDays: (days) => _changeRange('$days days'),
+      children: [
+        if (top != null) ...[
+          WellnessPanel(
+            tinted: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Most logged mood: ${top[0].toUpperCase()}${top.substring(1)}',
+                  style: GoogleFonts.outfit(
+                    textStyle: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              SizedBox(height: 32),
-
-              // Summary Card
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: AppSurface.border(context),
+                Text(
+                  'You logged ${entries.length} entries $period.',
+                  style: theme.textTheme.bodySmall,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _selectedRange == '7 days' ? 'This week' : 'This period',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    SizedBox(height: 16),
-                    _buildSummaryRow(
-                      'Average:',
-                      '${LocalInsights.averageText(days: _days)} / 5',
-                    ),
-                    SizedBox(height: 8),
-                    _buildSummaryRow('Highest daily avg:', _extreme(true)),
-                    SizedBox(height: 8),
-                    _buildSummaryRow('Lowest daily avg:', _extreme(false)),
-                    SizedBox(height: 24),
-                    Text(
-                      'Your saved mood entries show patterns over time.',
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.textMutedDark
-                            : AppColors.textMutedLight,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 64),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+          const SizedBox(height: 12),
+        ],
+        if (entries.length < 3) const Text('Log 3 moods to see trends'),
+        if (_daily.isNotEmpty) ...[
+          ChartContainer(
+            title: 'Mood trend ($_selectedRange)',
+            accessibleLabel: 'Mood trend chart for $_selectedRange',
+            tableColumns: const [
+              DataColumn(label: Text('Day')),
+              DataColumn(label: Text('Mood')),
+            ],
+            tableRows: _daily
+                .map(
+                  (row) => DataRow(
+                    cells: [
+                      DataCell(Text(row['day'] as String)),
+                      DataCell(
+                        Text(
+                          moodAverageToDisplay(
+                            row['avg_intensity'] as num,
+                          ).toStringAsFixed(1),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+                .toList(),
+            chart: AnimatedBuilder(
+              animation: _chartAnimation,
+              builder: (context, child) {
+                return _buildAreaChart();
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          InsightCardBox(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                _buildSummaryRow(
+                  'Average',
+                  '${LocalInsights.averageText(days: _days)} / 5',
+                ),
+                const Divider(height: 1),
+                _buildSummaryRow('Highest daily avg', _extreme(true)),
+                const Divider(height: 1),
+                _buildSummaryRow('Lowest daily avg', _extreme(false)),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _buildSummaryRow(String label, String value) {
-    return Wrap(
-      children: [
-        Text(
-          label,
-          style: AppTextStyles.body1.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w500,
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
-        ),
-        SizedBox(width: 8),
-        Text(
-          value,
-          style: AppTextStyles.body1.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.textMutedDark
-                : AppColors.textMutedLight,
-          ),
-        ),
-      ],
+          Text(value, style: theme.textTheme.labelLarge),
+        ],
+      ),
     );
   }
 
@@ -259,22 +204,30 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
     return Column(
       children: [
         Expanded(
-          child: CustomPaint(
-            size: const Size(double.infinity, double.infinity),
-            painter: _MoodAreaChartPainter(
-              data: _daily
-                  .map((row) => (row['avg_intensity'] as num).toDouble())
-                  .toList(),
-              animationValue: _chartAnimation.value,
-              colors: Theme.of(context).colorScheme,
-              highContrast: MediaQuery.highContrastOf(context),
+          child: DrawIn(
+            child: ChartScale(
+              child: CustomPaint(
+                size: const Size(double.infinity, double.infinity),
+                painter: _MoodAreaChartPainter(
+                  data: _daily
+                      .map((row) => (row['avg_intensity'] as num).toDouble())
+                      .toList(),
+                  animationValue: _chartAnimation.value,
+                  colors: Theme.of(context).colorScheme,
+                  highContrast: MediaQuery.highContrastOf(context),
+                ),
+              ),
             ),
           ),
         ),
         SizedBox(height: 8),
         ChartDateAxis(
           days: _daily
-              .map((row) => (row['day'] as String).substring(5))
+              .map(
+                (row) => DateFormat(
+                  'd MMM',
+                ).format(DateTime.parse(row['day'] as String)),
+              )
               .toList(),
         ),
       ],
@@ -304,11 +257,8 @@ class _MoodAreaChartPainter extends CustomPainter {
         size.width / (data.length > 1 ? data.length - 1 : 1);
 
     final path = Path();
-    final areaPath = Path();
 
-    areaPath.moveTo(0, size.height);
     path.moveTo(0, size.height - (data[0] / maxData) * size.height);
-    areaPath.lineTo(0, size.height - (data[0] / maxData) * size.height);
 
     for (int i = 1; i < data.length; i++) {
       final x = i * pointWidth;
@@ -318,7 +268,6 @@ class _MoodAreaChartPainter extends CustomPainter {
       final currentProgress = (i) / (data.length - 1);
       if (currentProgress <= animationValue) {
         path.lineTo(x, y);
-        areaPath.lineTo(x, y);
       } else {
         // Interpolate last point
         final prevProgress = (i - 1) / (data.length - 1);
@@ -332,67 +281,28 @@ class _MoodAreaChartPainter extends CustomPainter {
         final interpY = prevY + (y - prevY) * segmentProgress;
 
         path.lineTo(interpX, interpY);
-        areaPath.lineTo(interpX, interpY);
         break;
       }
     }
 
-    // Close area path
     if (animationValue > 0) {
-      final lastX = size.width * animationValue;
-      areaPath.lineTo(lastX, size.height);
-      areaPath.close();
-
-      // Draw horizontal grid lines
       final gridPaint = Paint()
-        ..color = colors.outline
+        ..color = colors.outlineVariant
         ..strokeWidth = highContrast ? 2 : 1
         ..style = PaintingStyle.stroke;
-
       for (int i = 1; i < 5; i++) {
         final y = size.height * (i / 5);
         canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
       }
-
-      // Fill gradient
-      final paint = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            colors.primary.withValues(alpha: 0.2),
-            colors.primary.withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-        ..style = PaintingStyle.fill;
-      canvas.drawPath(areaPath, paint);
-
-      // Intensity is a numeric scale; the table provides exact values without
-      // assigning an emotional category solely from a line's color.
-      final linePaint = Paint()
-        ..color = colors.primary
-        ..strokeWidth = 3
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(path, linePaint);
-
-      // Draw points
-      if (animationValue == 1.0) {
-        final pointPaint = Paint()
-          ..color = colors.surface
-          ..style = PaintingStyle.fill;
-        final pointStroke = Paint()
+      // Intensity is a numeric scale; the table gives the exact values.
+      canvas.drawPath(
+        path,
+        Paint()
           ..color = colors.primary
-          ..strokeWidth = 2
-          ..style = PaintingStyle.stroke;
-
-        for (int i = 0; i < data.length; i++) {
-          final x = i * pointWidth;
-          final y = size.height - (data[i] / maxData) * size.height;
-          canvas.drawCircle(Offset(x, y), 5, pointPaint);
-          canvas.drawCircle(Offset(x, y), 5, pointStroke);
-        }
-      }
+          ..strokeWidth = 3
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
     }
   }
 

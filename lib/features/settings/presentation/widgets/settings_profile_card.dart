@@ -253,7 +253,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                     Text(
                       guest
                           ? 'Create an account to sync your data'
-                          : profile!.email,
+                          : 'View and edit profile',
                       style: Theme.of(context).textTheme.bodyMedium,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,

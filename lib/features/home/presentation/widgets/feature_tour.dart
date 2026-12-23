@@ -129,7 +129,7 @@ class _FeatureTourState extends State<FeatureTour> {
       (
         targets.journal,
         'Keep a private journal',
-        'Tap Actions, then Open your journal to make room for your thoughts.',
+        'Tap Journal to make room for your thoughts.',
         ContentAlign.top,
       ),
       if (targets.provider.currentContext != null)
@@ -157,7 +157,11 @@ class _FeatureTourState extends State<FeatureTour> {
         for (var i = 0; i < steps.length; i++)
           TargetFocus(
             identify: 'feature-$i',
-            keyTarget: steps[i].$1,
+            // The last step points at nothing.
+            keyTarget: i == steps.length - 1 ? null : steps[i].$1,
+            targetPosition: i == steps.length - 1
+                ? TargetPosition(Size.zero, const Offset(-100, -100))
+                : null,
             shape: ShapeLightFocus.RRect,
             radius: 16,
             enableOverlayTab: false,
@@ -218,10 +222,11 @@ class _FeatureTourState extends State<FeatureTour> {
                                   i == steps.length - 1 ? 'Done' : 'Next',
                                 ),
                               ),
-                              TextButton(
-                                onPressed: controller.skip,
-                                child: const Text('Skip tour'),
-                              ),
+                              if (i < steps.length - 1)
+                                TextButton(
+                                  onPressed: controller.skip,
+                                  child: const Text('Skip tour'),
+                                ),
                             ],
                           ),
                         ),

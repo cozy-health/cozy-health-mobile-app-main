@@ -1,7 +1,5 @@
 import 'package:hive/hive.dart';
 
-
-
 @HiveType(typeId: 3)
 class ChatMessage extends HiveObject {
   @HiveField(0)
@@ -69,7 +67,9 @@ class ChatMessage extends HiveObject {
       modelUsed: json['model_used'] as String?,
       tokensUsed: json['tokens_used'] as int?,
       latencyMs: json['latency_ms'] as int?,
-      createdAt: json['client_created_at'] != null ? DateTime.parse(json['client_created_at']) : DateTime.now(),
+      createdAt: json['client_created_at'] != null
+          ? DateTime.parse(json['client_created_at'])
+          : DateTime.now(),
     );
   }
 }
@@ -101,8 +101,4 @@ class ChatMessageAdapter extends TypeAdapter<ChatMessage> {
     writer.writeBool(obj.isCrisisFlagged);
     writer.writeInt(obj.createdAt.millisecondsSinceEpoch);
   }
-
-
-
-
 }

@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/widgets/app_pressable.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -139,7 +140,10 @@ void main() {
           await enter('Confirm Password', 'Synthetic-pass123');
           final terms = find.byKey(const ValueKey('auth-terms-consent'));
           await tester.ensureVisible(terms);
-          await tester.tap(terms);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(of: terms, matching: find.byType(AppPressable)),
+          );
           await tester.pump();
         }
         if (action == 'reset confirmation') {

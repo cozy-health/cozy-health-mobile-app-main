@@ -1,7 +1,7 @@
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
-import 'package:cozy_health/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -125,50 +125,119 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
           : RefreshIndicator.adaptive(
               onRefresh: _load,
               child: ListView(
+                padding: EdgeInsets.all(context.cozyColors.wellness.page),
                 children: [
-                  for (final row in _sessions)
+                  for (final row in _sessions) ...[
                     Dismissible(
                       key: ValueKey(row['id']),
                       direction: _busy || row['signed_in'] == false
                           ? DismissDirection.none
                           : DismissDirection.endToStart,
                       confirmDismiss: (_) => _revoke(row),
-                      background: const ColoredBox(
-                        color: AppColors.danger,
-                        child: Align(
+                      background: ColoredBox(
+                        color: Theme.of(context).colorScheme.error,
+                        child: const Align(
                           alignment: Alignment.centerRight,
                           child: Icon(Icons.logout),
                         ),
                       ),
-                      child: ListTile(
-                        title: Text(row['device']?.toString() ?? 'Device'),
-                        subtitle: Text(
-                          '${row['signed_in'] == false ? 'Signed out' : 'Signed in'} · Last used: ${row['last_used'] ?? 'Unknown'}',
-                        ),
-                        trailing: row['is_current'] == true
-                            ? const Text('This device')
-                            : row['signed_in'] == false
-                            ? null
-                            : IconButton(
-                                tooltip: 'Sign out device',
-                                onPressed: _busy ? null : () => _revoke(row),
-                                icon: const Icon(Icons.logout),
-                              ),
+                      child: _DeviceCard(
+                        row: row,
+                        onSignOut: _busy ? null : () => _revoke(row),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                  ],
                   if (_sessions.isEmpty)
                     const ListTile(title: Text('No active sessions.')),
-                  Padding(
-                    padding: EdgeInsets.all(context.cozyColors.wellness.page),
-                    child: WellnessAction(
-                      key: const ValueKey('logout-all-devices'),
-                      onPressed: _busy || _confirming ? null : _all,
-                      label: 'Log out all devices',
+                  WellnessPanel(
+                    tinted: true,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 40,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surface,
+                            child: Icon(
+                              Icons.shield_outlined,
+                              size: 36,
+                              color: wellnessAccentInk(context),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'See a device you don’t know?',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Sign it out, then change your password.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 20),
+                  AppButton(
+                    key: const ValueKey('logout-all-devices'),
+                    onPressed: _busy || _confirming ? null : _all,
+                    role: AppButtonRole.destructive,
+                    text: 'Log out all devices',
                   ),
                 ],
               ),
             ),
     ),
   );
+}
+
+class _DeviceCard extends StatelessWidget {
+  const _DeviceCard({required this.row, required this.onSignOut});
+  final Map<String, dynamic> row;
+  final VoidCallback? onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = row['is_current'] == true;
+    final signedIn = row['signed_in'] != false;
+    return WellnessPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              radius: 28,
+              backgroundColor: context.cozyColors.wellness.accentPanel(
+                Theme.of(context).colorScheme,
+              ),
+              child: Icon(
+                Icons.smartphone_rounded,
+                color: wellnessAccentInk(context),
+              ),
+            ),
+            title: Text(row['device']?.toString() ?? 'Device'),
+            subtitle: Text(
+              current
+                  ? 'This device · You are here'
+                  : '${signedIn ? 'Signed in' : 'Signed out'} · Last used: ${row['last_used'] ?? 'Unknown'}',
+            ),
+          ),
+          if (!current && signedIn) ...[
+            const SizedBox(height: 8),
+            AppButton(
+              text: 'Sign out this device',
+              role: AppButtonRole.secondary,
+              onPressed: onSignOut,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

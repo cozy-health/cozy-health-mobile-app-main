@@ -28,6 +28,7 @@ class ClinicalDisclaimerSheet extends StatelessWidget {
     final w = context.cozyColors.wellness;
     return WellnessSheet(
       title: 'Before we start',
+      showClose: false,
       children: [
         Text(disclaimer),
         SizedBox(height: w.section),

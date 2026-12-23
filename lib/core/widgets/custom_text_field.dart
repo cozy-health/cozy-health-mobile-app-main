@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/haptics.dart';
 import '../../gen/assets.gen.dart';
@@ -67,7 +66,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: widget.hasError
-                ? AppColors.danger
+                ? Theme.of(context).colorScheme.error
                 : Theme.of(context).colorScheme.outline,
             width: 1.5,
           ),
@@ -76,7 +75,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: widget.hasError
-                ? AppColors.danger
+                ? Theme.of(context).colorScheme.error
                 : Theme.of(context).colorScheme.outline,
             width: 1.5,
           ),
@@ -85,18 +84,24 @@ class _CustomTextFieldState extends State<CustomTextField> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
             color: widget.hasError
-                ? AppColors.danger
+                ? Theme.of(context).colorScheme.error
                 : Theme.of(context).colorScheme.primary,
             width: 2,
           ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 1.5,
+          ),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.danger, width: 2),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.error,
+            width: 2,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -116,8 +121,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                         Assets.svg.warning,
                         width: 20,
                         height: 20,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.danger,
+                        colorFilter: ColorFilter.mode(
+                          Theme.of(context).colorScheme.error,
                           BlendMode.srcIn,
                         ),
                       )
@@ -140,8 +145,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   Assets.svg.warning,
                   width: 20,
                   height: 20,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.danger,
+                  colorFilter: ColorFilter.mode(
+                    Theme.of(context).colorScheme.error,
                     BlendMode.srcIn,
                   ),
                 ),

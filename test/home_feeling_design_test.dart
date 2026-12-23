@@ -350,17 +350,17 @@ void main() {
         'Activity',
         'Provider',
         'Community',
-        'Settings',
+        'Journal',
       ]) {
         final text = tester.widget<Text>(find.text(label));
         expect(text.overflow, isNot(TextOverflow.ellipsis));
       }
       update(() => selected = 4);
       await tester.pumpAndSettle();
-      final settings = tester.getRect(find.text('Settings'));
+      final settings = tester.getRect(find.text('Journal'));
       expect(settings.left, greaterThanOrEqualTo(0));
       expect(settings.right, lessThanOrEqualTo(320));
-      await tester.tap(find.text('Settings'));
+      await tester.tap(find.text('Journal'));
       expect(selected, 4);
       expect(tester.takeException(), isNull);
     },

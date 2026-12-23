@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import '../../gen/assets.gen.dart';
 import '../theme/cozy_colors.dart';
 import '../utils/motion.dart';
 import 'app_button.dart';
+import 'startup_icon.dart';
+
+export 'startup_icon.dart';
 
 /// Keeps the destination mounted while its first usable frame is prepared.
 class StartupCover extends StatefulWidget {
@@ -167,18 +168,6 @@ class _StartupCoverState extends State<StartupCover>
       ],
     );
   }
-}
-
-/// The shared icon used during local startup preparation.
-class StartupIcon extends StatelessWidget {
-  const StartupIcon({super.key});
-  @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    Assets.svg.logo,
-    width: context.cozyColors.wellness.launchIcon,
-    height: context.cozyColors.wellness.launchIcon,
-    semanticsLabel: 'Cozy Health',
-  );
 }
 
 /// Signals a non-Home destination after its guarded content has been built.

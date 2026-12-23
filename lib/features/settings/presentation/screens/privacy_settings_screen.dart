@@ -1,8 +1,6 @@
 import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import '../../../../core/services/usage_analytics.dart';
-import '../../../../core/widgets/app_pressable.dart';
-import '../../../../core/theme/cozy_colors.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import '../../../../core/security_gate.dart';
@@ -11,11 +9,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../data/profile_repository.dart';
 import '../widgets/marketing_consent_toggle.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class PrivacySettingsScreen extends StatefulWidget {
   const PrivacySettingsScreen({super.key});
@@ -162,13 +160,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     return SettingsReferenceScaffold(
       appBar: AppBar(
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text(
           'Privacy',
           style: AppTextStyles.heading2.copyWith(
@@ -183,205 +175,144 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: 24),
-
-              AppPressable(
-                label: 'Privacy requests',
-                onPressed: () => context.push(AppRouter.privacyRequests),
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: context.cozyColors.wellness.touch,
-                  ),
-                  padding: EdgeInsets.all(context.cozyColors.wellness.small),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.privacy_tip_outlined),
-                      SizedBox(width: context.cozyColors.wellness.small),
-                      const Expanded(child: Text('Privacy requests')),
-                    ],
-                  ),
+              const SizedBox(height: 8),
+              const _Heading('Lock'),
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'App lock',
+                  subtitle: 'Face ID or fingerprint',
+                  value: _appLock,
+                  onChanged: _toggleLock,
                 ),
               ),
-
-              _SettingsSection(
-                title: 'Provider access',
-                children: [
-                  ListTile(
-                    title: const Text('Provider Access Log'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRouter.providerAccessLog),
-                  ),
-                ],
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'Journal PIN',
+                  subtitle: '4 to 6 digits',
+                  value: _journalPin,
+                  onChanged: _togglePin,
+                ),
               ),
-              const SizedBox(height: 32),
-
-              _SettingsSection(
-                title: 'Security',
-                children: [
-                  _SettingsToggleRow(
-                    label: 'App lock — Face ID / biometrics',
-                    value: _appLock,
-                    onChanged: _toggleLock,
-                  ),
-                  _SettingsToggleRow(
-                    label: 'Journal PIN (4–6 digits)',
-                    value: _journalPin,
-                    onChanged: _togglePin,
-                  ),
-                ],
+              const _Heading('Sharing and analytics'),
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'Show my username',
+                  value: _showUsername,
+                  onChanged: _updateShowUsername,
+                ),
               ),
-              const SizedBox(height: 32),
-              const MarketingConsentToggle(),
-              const SizedBox(height: 32),
-              _SettingsSection(
-                title: 'Profile visibility',
-                children: [
-                  _SettingsToggleRow(
-                    label: 'Show my username',
-                    value: _showUsername,
-                    onChanged: _updateShowUsername,
-                  ),
-                  _SettingsToggleRow(
-                    label: 'Show my stats',
-                    value: _showStats,
-                    onChanged: _updateShowStats,
-                  ),
-                ],
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'Show my stats',
+                  value: _showStats,
+                  onChanged: _updateShowStats,
+                ),
               ),
-              SizedBox(height: 32),
-
-              _SettingsSection(
-                title: 'Analytics',
-                children: [
-                  _SettingsToggleRow(
-                    label: 'Help improve Cozy Health',
-                    value: _shareAnalytics,
-                    onChanged: (v) {
-                      setState(() => _shareAnalytics = v);
-                      _savePrivacy().then(
-                        (_) => UsageAnalytics.instance.preferenceChanged(v),
-                      );
-                    },
-                  ),
-                  _SettingsToggleRow(
-                    label: 'Share crash reports',
-                    value: _shareCrashReports,
-                    onChanged: (v) {
-                      setState(() => _shareCrashReports = v);
-                      _savePrivacy();
-                    },
-                  ),
-                ],
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'Help improve Cozy Health',
+                  value: _shareAnalytics,
+                  onChanged: (v) {
+                    setState(() => _shareAnalytics = v);
+                    _savePrivacy().then(
+                      (_) => UsageAnalytics.instance.preferenceChanged(v),
+                    );
+                  },
+                ),
               ),
-              SizedBox(height: 32),
-
-              _SettingsSection(
-                title: 'Blocked users',
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => context.push(AppRouter.blockedUsers),
-                      child: Container(
-                        height: 56,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Manage blocked users',
-                                style: AppTextStyles.body1.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right,
-                              size: 20,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? AppColors.textSubtleDark
-                                  : AppColors.textSubtleLight,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              _card(
+                context,
+                _SettingsToggleRow(
+                  label: 'Share crash reports',
+                  value: _shareCrashReports,
+                  onChanged: (v) {
+                    setState(() => _shareCrashReports = v);
+                    _savePrivacy();
+                  },
+                ),
               ),
-              SizedBox(height: 48),
+              _card(context, const MarketingConsentToggle()),
+              _link(
+                context,
+                Icons.visibility_outlined,
+                'Provider access log',
+                AppRouter.providerAccessLog,
+              ),
+              _link(
+                context,
+                Icons.shield_outlined,
+                'Blocked users',
+                AppRouter.blockedUsers,
+              ),
+              _link(
+                context,
+                Icons.privacy_tip_outlined,
+                'Privacy requests',
+                AppRouter.privacyRequests,
+              ),
+              const SizedBox(height: 48),
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _card(BuildContext context, Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      shape: AppSurface.shape(context, BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
+  Widget _link(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String route,
+  ) => _card(
+    context,
+    ListTile(
+      minTileHeight: 60,
+      leading: Icon(icon, color: wellnessAccentInk(context)),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
+    ),
+  );
 }
 
-class _SettingsSection extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _SettingsSection({required this.title, required this.children});
-
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+  final String text;
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            title,
-            style: AppTextStyles.body1.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-        ),
-        Material(
-          color: Theme.of(context).colorScheme.surface,
-          shape: AppSurface.shape(context, BorderRadius.circular(16)),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: List.generate(children.length, (index) {
-              final isLast = index == children.length - 1;
-              return Column(
-                children: [
-                  children[index],
-                  if (!isLast)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16),
-                      child: Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Theme.of(
-                          context,
-                        ).dividerColor.withValues(alpha: 0.4),
-                      ),
-                    ),
-                ],
-              );
-            }),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
 }
 
 class _SettingsToggleRow extends StatelessWidget {
   final String label;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   const _SettingsToggleRow({
+    this.subtitle,
     required this.label,
     required this.value,
     required this.onChanged,
@@ -407,9 +338,16 @@ class _SettingsToggleRow extends StatelessWidget {
                       label,
                       style: AppTextStyles.body1.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (subtitle case final text?)
+                      Text(
+                        text,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                   ],
                 ),
               ),

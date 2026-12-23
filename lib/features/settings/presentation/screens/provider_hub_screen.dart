@@ -1,3 +1,7 @@
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/security_gate.dart';
+import '../../../../core/models/journal_entry.dart';
+import '../widgets/provider_journal_picker.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
@@ -18,6 +22,7 @@ import '../../../../core/api/response_data.dart';
 import 'provider_screen.dart';
 import '../widgets/shared_record_card.dart';
 import '../../data/settings_service.dart';
+import 'provider_access_log_screen.dart';
 import 'provider_resources_screen.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/theme/cozy_colors.dart';
@@ -101,6 +106,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     if (_current) await _refresh();
   }
 
+  final _seenMessages = <Object?>{};
   List<Map<String, dynamic>> _threads = [], _messages = [], _selected = [];
   Map<String, dynamic>? _thread, _pending;
   bool _loading = true,
@@ -110,7 +116,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       _active = true;
   String? _error, _sendError, _recordError;
   Map<String, dynamic>? _connection;
-  int _tab = 0, _requestSerial = 0;
+  int _requestSerial = 0;
   String get _path => '/provider-conversations/${_thread!['id']}';
   List<Map<String, dynamic>> _maps(dynamic data) =>
       (data as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -372,6 +378,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
 
   Future<void> _pick(String type) async {
     if (_offline || !_current || _selected.length >= 10) return;
+    if (type == 'journals') return _shareJournal();
     final owner = _owner, id = _thread?['id'];
     final choice = await showWellnessSheet<Map<String, dynamic>>(
       context: context,
@@ -379,7 +386,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         api: _api,
         path: _path,
         type: type,
-        title: _recordCategory(type).toLowerCase(),
+        title: type == 'moods' ? 'a check-in' : 'an assessment result',
         isCurrent: () => _current && owner == _owner && id == _thread?['id'],
         selected: List.of(_selected),
         scopeChanges: _scopeChanges,
@@ -391,22 +398,119 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         choice == null) {
       return;
     }
-    if (_selected.length < 10 &&
-        !_selected.any(
+    if (_selected.length >= 10 ||
+        _selected.any(
           (r) => r['id'] == choice['id'] && r['type'] == choice['type'],
         )) {
-      setState(() {
-        _selected.add(choice);
-        _tab = 0;
-      });
+      return;
     }
+    // A half-written message must not go out by surprise with the record.
+    final alone = _draft.text.trim().isEmpty && _selected.isEmpty;
+    final confirmed = await _preview(
+      choice,
+      action: alone ? 'Send' : 'Add to message',
+    );
+    if (confirmed != true ||
+        !_current ||
+        owner != _owner ||
+        id != _thread?['id']) {
+      return;
+    }
+    setState(() => _selected.add(choice));
+    if (alone && _draft.text.trim().isEmpty) await _send();
+  }
+
+  Future<void> _shareJournal() async {
+    final owner = _owner, id = _thread?['id'];
+    final entries = LocalDbService().journalBox.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    // A page, not a sheet: the journal lock needs the whole screen to cover it.
+    final entry = await Navigator.of(context).push<JournalEntry>(
+      MaterialPageRoute(
+        builder: (_) => SecurityGate(
+          journal: true,
+          child: Scaffold(
+            body: SafeArea(
+              child: SingleChildScrollView(
+                child: ProviderJournalPicker(entries: entries),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted ||
+        entry == null ||
+        !_current ||
+        owner != _owner ||
+        id != _thread?['id']) {
+      return;
+    }
+    await showJournalShareFlow(context, entry, apiClient: _api);
+    if (_current && owner == _owner) await _refresh();
+  }
+
+  Future<bool?> _preview(Map<String, dynamic> record, {String? action}) {
+    final owner = _owner, threadId = _thread?['id'];
+    return Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ListenableBuilder(
+          listenable: _scopeChanges,
+          builder: (context, _) {
+            final valid =
+                _current && owner == _owner && threadId == _thread?['id'];
+            return Scaffold(
+              appBar: AppBar(title: const Text('Record preview')),
+              body: SafeArea(
+                child: ListView(
+                  padding: EdgeInsets.all(context.cozyColors.wellness.page),
+                  children: valid
+                      ? [
+                          Text(
+                            'Check what your provider will receive.',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          SharedRecordCard(record: record, preview: true),
+                        ]
+                      : const [
+                          Text(
+                            'The account or conversation changed. Close this preview and reopen it.',
+                          ),
+                        ],
+                ),
+              ),
+              bottomNavigationBar: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (valid && action != null) ...[
+                      AppButton(
+                        text: action,
+                        onPressed: () => Navigator.pop(context, true),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    AppButton(
+                      text: action == null || !valid ? 'Done' : 'Cancel',
+                      role: AppButtonRole.tertiary,
+                      onPressed: () => Navigator.pop(context, false),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   String _recordCategory(String type) => switch (type) {
     'moods' => 'Mood check-in',
-    'journals' => 'Journal summary',
+    'journals' => 'Journal entry',
     'quizzes' => 'Assessment result',
-    'notes' => 'Care note',
     _ => 'Record',
   };
 
@@ -441,54 +545,27 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                 final scrollSafetyNote =
                     MediaQuery.textScalerOf(context).scale(14) > 21;
                 final name = _thread?['name']?.toString() ?? 'Your provider';
-                final title = Text(
-                  name,
-                  style: t.textTheme.titleLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                );
                 return Column(
                   children: [
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        w.page,
+                        w.small,
                         compact ? 0 : w.small,
-                        w.page,
+                        w.small,
                         compact ? 0 : w.contentGap,
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Expanded(
-                            child: _threads.length > 1
-                                ? AppPressable(
-                                    label: 'Choose provider, $name',
-                                    onPressed: _sending || _busy
-                                        ? null
-                                        : _chooseProvider,
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minHeight: w.touch,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Flexible(child: title),
-                                          const Icon(
-                                            Icons.expand_more,
-                                            size: 20,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  )
-                                : title,
+                          const SizedBox(
+                            width: 72,
+                            child: Center(child: SafetyHelpAction()),
                           ),
-                          const SafetyHelpAction(),
-                          if (_thread != null)
-                            IconButton(
-                              tooltip: 'Connection settings',
-                              onPressed: _offline ? null : _manage,
-                              icon: const Icon(Icons.settings_outlined),
-                            ),
+                          Expanded(child: _who(name, compact: compact)),
+                          SizedBox(
+                            width: 72,
+                            child: _thread == null ? null : _providerMenu(),
+                          ),
                         ],
                       ),
                     ),
@@ -497,21 +574,6 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                         padding: EdgeInsets.symmetric(horizontal: w.page),
                         child: const SafetyHelpAction(providerNote: true),
                       ),
-                    if (_thread != null && !compact)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          w.page,
-                          w.contentGap,
-                          w.page,
-                          w.contentGap,
-                        ),
-                        child: WellnessSegments(
-                          labels: const ['Messages', 'Shared', 'Resources'],
-                          selected: _tab,
-                          onSelected: (i) => setState(() => _tab = i),
-                          keyPrefix: 'provider-tab',
-                        ),
-                      ),
                     Expanded(
                       child: FadeIn(
                         loading: _loading && _threads.isEmpty,
@@ -519,22 +581,236 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                             ? const ScreenSkeleton()
                             : _thread == null
                             ? _connectionState(showSafetyNote: scrollSafetyNote)
-                            : _tab == 1
-                            ? _history(showSafetyNote: scrollSafetyNote)
-                            : _tab == 2
-                            ? ProviderResourcesScreen(
-                                key: ValueKey('$_owner-${_thread!['id']}'),
-                                embedded: true,
-                                settingsService: _settings,
-                              )
                             : _conversation(showSafetyNote: scrollSafetyNote),
                       ),
                     ),
-                    if (_thread != null && _tab == 0) _composer(compact),
+                    if (_thread != null) _composer(),
                   ],
                 );
               },
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Avatar and name. Opens the provider's page once there is a conversation.
+  Widget _who(String name, {required bool compact}) {
+    final t = Theme.of(context), c = t.colorScheme;
+    final ready = _thread != null;
+    final avatar = CircleAvatar(
+      radius: compact ? 14 : 24,
+      backgroundColor: c.primary,
+      foregroundColor: c.onPrimary,
+      child: ready
+          ? Text(_initials(name), style: const TextStyle(fontSize: 15))
+          : const Icon(Icons.medical_services_outlined, size: 20),
+    );
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              name,
+              style: t.textTheme.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (ready) const Icon(Icons.chevron_right, size: 18),
+        ],
+      ),
+    );
+    final content = compact
+        ? pill
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [avatar, const SizedBox(height: 6), pill],
+          );
+    if (!ready) return Center(child: content);
+    return Center(
+      child: AppPressable(
+        key: const ValueKey('provider-profile'),
+        label: 'Open $name profile',
+        onPressed: _openProfile,
+        child: content,
+      ),
+    );
+  }
+
+  String _initials(String name) {
+    final words = name
+        .replaceFirst(RegExp(r'^(Dr|Mr|Mrs|Ms)\.?\s+'), '')
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .take(2);
+    final letters = words.map((word) => word.characters.first).join();
+    return letters.isEmpty ? '?' : letters.toUpperCase();
+  }
+
+  Widget _providerMenu() => PopupMenuButton<String>(
+    tooltip: 'Provider options',
+    icon: const Icon(Icons.more_horiz),
+    onSelected: (value) {
+      if (value == 'switch') {
+        _chooseProvider();
+      } else if (value == 'settings') {
+        _manage();
+      } else {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProviderAccessLogScreen(settingsService: _settings),
+          ),
+        );
+      }
+    },
+    itemBuilder: (_) => [
+      if (_threads.length > 1)
+        PopupMenuItem(
+          value: 'switch',
+          enabled: !_sending && !_busy,
+          child: const Text('Switch provider'),
+        ),
+      PopupMenuItem(
+        value: 'settings',
+        enabled: !_offline,
+        child: const Text('Connection settings'),
+      ),
+      PopupMenuItem(
+        value: 'log',
+        enabled: !_offline,
+        child: const Text('Provider access log'),
+      ),
+    ],
+  );
+
+  /// Everything about this connection that is not a message.
+  Future<void> _openProfile() async {
+    final owner = _owner;
+    final id = _thread?['id'];
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (page) => ListenableBuilder(
+          listenable: _scopeChanges,
+          builder: (page, _) => StatefulBuilder(
+            builder: (page, refresh) {
+              final t = Theme.of(page), w = page.cozyColors.wellness;
+              // Never show one account's records to the next one.
+              if (!_current || owner != _owner || id != _thread?['id']) {
+                return Scaffold(
+                  appBar: AppBar(),
+                  body: const Center(
+                    child: Text('Account changed. Reopen this screen.'),
+                  ),
+                );
+              }
+              final name = _thread!['name'].toString();
+              final records = _messages
+                  .expand((m) => _maps(m['records'] ?? []))
+                  .toList();
+              Widget row(String label, IconData icon, VoidCallback? onTap) =>
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: t.colorScheme.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: t.colorScheme.outlineVariant),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        minTileHeight: 60,
+                        leading: Icon(icon, color: wellnessAccentInk(context)),
+                        title: Text(label),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: onTap,
+                      ),
+                    ),
+                  );
+              return Scaffold(
+                backgroundColor: w.canvas(
+                  t.brightness,
+                  MediaQuery.highContrastOf(page),
+                ),
+                appBar: AppBar(backgroundColor: Colors.transparent),
+                body: SafeArea(
+                  child: ListView(
+                    padding: EdgeInsets.all(w.page),
+                    children: [
+                      Center(
+                        child: CircleAvatar(
+                          radius: 40,
+                          backgroundColor: t.colorScheme.primary,
+                          foregroundColor: t.colorScheme.onPrimary,
+                          child: Text(
+                            _initials(name),
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        name,
+                        textAlign: TextAlign.center,
+                        style: t.textTheme.headlineSmall,
+                      ),
+                      Text(
+                        'Your provider',
+                        textAlign: TextAlign.center,
+                        style: t.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 24),
+                      Text('Shared by you', style: t.textTheme.titleMedium),
+                      const SizedBox(height: 10),
+                      if (records.isEmpty)
+                        const WellnessPanel(
+                          child: Text(
+                            'No records shared in this conversation yet.',
+                          ),
+                        )
+                      else
+                        for (final record in records)
+                          SharedRecordCard(record: record),
+                      if (_more)
+                        WellnessAction(
+                          label: 'Load earlier shared records',
+                          onPressed: _offline || _busy
+                              ? null
+                              : () async {
+                                  await _older();
+                                  if (page.mounted) refresh(() {});
+                                },
+                        ),
+                      const SizedBox(height: 24),
+                      row(
+                        'Resources from $name',
+                        Icons.menu_book_outlined,
+                        () => Navigator.of(page).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ProviderResourcesScreen(
+                              settingsService: _settings,
+                            ),
+                          ),
+                        ),
+                      ),
+                      row(
+                        'Connection settings',
+                        Icons.tune,
+                        _offline ? null : _manage,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -708,14 +984,29 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       if (_error != null && !_offline)
         _notice(_error!, retry: _busy ? null : _refresh),
       if (_messages.isEmpty)
-        WellnessPanel(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 48),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Start a conversation', style: t.textTheme.titleMedium),
+              CircleAvatar(
+                radius: 48,
+                backgroundColor: t.colorScheme.primary.withValues(alpha: .12),
+                child: Icon(
+                  Icons.forum_outlined,
+                  size: 44,
+                  color: wellnessAccentInk(context),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Start a conversation',
+                textAlign: TextAlign.center,
+                style: t.textTheme.titleLarge,
+              ),
               SizedBox(height: w.small),
               const Text(
                 'Send a message or share a check-in with your connected provider.',
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -745,7 +1036,13 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         );
         last = date;
       }
-      children.add(_message(m));
+      children.add(
+        ArriveIn(
+          key: ValueKey('arrive-${m['id']}'),
+          animate: _seenMessages.add(m['id']),
+          child: _message(m),
+        ),
+      );
     }
     if (_recordError != null) {
       children.add(
@@ -784,12 +1081,14 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     final w = context.cozyColors.wellness, c = Theme.of(context).colorScheme;
     final mine = m['sender'] == 'patient', records = _maps(m['records'] ?? []);
     final date = DateTime.tryParse('${m['created_at']}')?.toLocal();
+    // Plain text of my own gets the solid bubble; cards and audio keep a light one.
+    final solid = mine && records.isEmpty && m['audio'] is! Map;
     return Padding(
       padding: EdgeInsets.only(bottom: w.contentGap),
       child: Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: FractionallySizedBox(
-          widthFactor: records.isEmpty ? 0.88 : 1,
+          widthFactor: records.isEmpty ? 0.8 : 1,
           child: Column(
             crossAxisAlignment: mine
                 ? CrossAxisAlignment.end
@@ -799,22 +1098,29 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                 width: double.infinity,
                 padding: EdgeInsets.all(records.isEmpty ? w.contentGap : 0),
                 decoration: BoxDecoration(
-                  color: records.isEmpty
-                      ? (mine ? w.accentPanel(c) : c.surface)
-                      : Colors.transparent,
-                  border: records.isEmpty
+                  color: records.isNotEmpty
+                      ? Colors.transparent
+                      : solid
+                      ? c.primary
+                      : mine
+                      ? w.accentPanel(c)
+                      : c.surface,
+                  border: records.isEmpty && !mine
                       ? Border.all(color: c.outlineVariant)
                       : null,
-                  borderRadius: BorderRadius.circular(w.tileRadius),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ...records.map(
                       (r) => r['type'] == 'journal_shares'
-                          ? WellnessAction(
-                              label: 'Review shared journal copy',
-                              onPressed: _offline
+                          ? _JournalCopyCard(
+                              label:
+                                  (r['data'] as Map?)?['label']?.toString() ??
+                                  'Shared journal entry',
+                              unavailable: r['unavailable'] == true,
+                              onOpen: _offline
                                   ? null
                                   : () => showSharedJournalCopy(
                                       context,
@@ -836,7 +1142,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                       Text(
                         m['content'].toString(),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: c.onSurface,
+                          color: solid ? c.onPrimary : c.onSurface,
                           height: 1.35,
                         ),
                       ),
@@ -854,39 +1160,6 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
           ),
         ),
       ),
-    );
-  }
-
-  Widget _history({required bool showSafetyNote}) {
-    final w = context.cozyColors.wellness,
-        records = _messages.expand((m) => _maps(m['records'] ?? [])).toList();
-    return ListView(
-      padding: EdgeInsets.all(w.page),
-      children: [
-        if (showSafetyNote) const SafetyHelpAction(providerNote: true),
-        Text('Shared history', style: Theme.of(context).textTheme.titleLarge),
-        SizedBox(height: w.tight),
-        const Text(
-          'Only records you choose appear here. Sharing permissions control provider access.',
-        ),
-        SizedBox(height: w.contentGap),
-        if (records.isEmpty)
-          WellnessPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('No records shared in this conversation yet.'),
-                _shareRecordButton(compact: false),
-              ],
-            ),
-          ),
-        ...records.map((r) => SharedRecordCard(record: r)),
-        if (_more)
-          WellnessAction(
-            label: 'Load earlier shared records',
-            onPressed: _offline || _busy ? null : _older,
-          ),
-      ],
     );
   }
 
@@ -912,38 +1185,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                 Expanded(
                   child: AppPressable(
                     label: 'Preview ${_recordTitle(r)}',
-                    onPressed: () {
-                      final owner = _owner, threadId = _thread?['id'];
-                      showWellnessSheet<void>(
-                        context: context,
-                        builder: (context) => ListenableBuilder(
-                          listenable: _scopeChanges,
-                          builder: (context, _) => WellnessSheet(
-                            title: 'Record preview',
-                            children: [
-                              if (_current &&
-                                  owner == _owner &&
-                                  threadId == _thread?['id']) ...[
-                                const Text(
-                                  'Check what your provider will receive before sending.',
-                                ),
-                                SizedBox(height: w.gap),
-                                SharedRecordCard(record: r, preview: true),
-                              ] else
-                                const Text(
-                                  'The account or conversation changed. Close this preview and reopen it.',
-                                ),
-                              SizedBox(height: w.gap),
-                              WellnessAction(
-                                label: 'Done',
-                                filled: true,
-                                onPressed: () => Navigator.pop(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed: () => _preview(r),
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: w.contentGap),
                       child: Text(_recordTitle(r)),
@@ -964,40 +1206,67 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     );
   }
 
-  Widget _shareRecordButton({required bool compact}) {
+  Widget _shareRecordButton() {
     final enabled = !_offline && !_sending && _current && _selected.length < 10;
+    final flags = _thread!['consent_flags'] as Map? ?? {};
     final theme = Theme.of(context);
+    const types = {
+      'moods': Icons.check_circle_outline_rounded,
+      'journals': Icons.article_outlined,
+      'quizzes': Icons.format_list_bulleted_rounded,
+    };
     return PopupMenuButton<String>(
       enabled: enabled,
       tooltip: 'Share a record',
-      icon: compact ? const Icon(Icons.attach_file_rounded) : null,
+      icon: Icon(
+        Icons.add_rounded,
+        color: enabled ? wellnessAccentInk(context) : null,
+      ),
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      constraints: const BoxConstraints(minWidth: 250, maxWidth: 280),
+      position: PopupMenuPosition.over,
+      offset: Offset(
+        0,
+        types.keys.every((type) => flags[type] == true) ? -178 : -226,
+      ),
       onSelected: _pick,
-      itemBuilder: (_) => ['moods', 'journals', 'quizzes', 'notes']
-          .map(
-            (type) => PopupMenuItem(
-              value: type,
-              enabled: (_thread!['consent_flags'] as Map? ?? {})[type] == true,
-              child: Text(_recordCategory(type)),
-            ),
-          )
-          .toList(),
-      child: compact
-          ? null
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Text(
-                'Share a record',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: enabled
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+      itemBuilder: (_) => [
+        for (final MapEntry(key: type, value: icon) in types.entries) ...[
+          if (type != 'moods') const PopupMenuDivider(height: 1),
+          PopupMenuItem(
+            value: type,
+            enabled: flags[type] == true,
+            child: Row(
+              children: [
+                Expanded(child: Text(_recordCategory(type))),
+                Icon(
+                  flags[type] == true ? icon : Icons.lock_outline,
+                  size: 20,
+                  color: flags[type] == true
+                      ? wellnessAccentInk(context)
+                      : theme.disabledColor,
                 ),
-              ),
+              ],
             ),
+          ),
+        ],
+        if (types.keys.any((type) => flags[type] != true)) ...[
+          const PopupMenuDivider(height: 1),
+          PopupMenuItem(
+            enabled: false,
+            height: 40,
+            child: Text(
+              'Turn on sharing in Connection settings.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
-  Widget _composer(bool compact) {
+  Widget _composer() {
     final w = context.cozyColors.wellness, c = Theme.of(context).colorScheme;
     final enabled = !_offline && !_sending && _current;
     final canSend =
@@ -1012,24 +1281,24 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       controller: _draft,
       enabled: enabled,
       minLines: 1,
-      maxLines: compact ? 1 : 4,
+      maxLines: 4,
       maxLength: 5000,
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
         hintText: 'Write a message…',
         counterText: '',
-        contentPadding: EdgeInsets.all(compact ? w.small : w.contentGap),
+        contentPadding: EdgeInsets.all(w.contentGap),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(w.tileRadius),
+          borderRadius: BorderRadius.circular(26),
           borderSide: BorderSide(color: c.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(w.tileRadius),
+          borderRadius: BorderRadius.circular(26),
           borderSide: BorderSide(color: c.outlineVariant),
         ),
       ),
     );
-    final share = _shareRecordButton(compact: compact);
+    final share = _shareRecordButton();
     final voice = Builder(
       builder: (anchor) => IconButton(
         tooltip: 'Record voice message',
@@ -1070,36 +1339,68 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         color: c.surface,
         border: Border(top: BorderSide(color: c.outlineVariant)),
       ),
-      child: compact
-          ? Row(
-              children: [
-                Expanded(child: input),
-                SizedBox(width: w.small),
-                share,
-                voice,
-                send,
-              ],
-            )
-          : Column(
-              children: [
-                input,
-                SizedBox(height: w.small),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: share,
-                      ),
-                    ),
-                    if (_selected.isNotEmpty) Text('${_selected.length}/10'),
-                    voice,
-                    SizedBox(width: w.small),
-                    send,
-                  ],
-                ),
-              ],
+      child: Row(
+        children: [
+          share,
+          Expanded(child: input),
+          voice,
+          send,
+        ],
+      ),
+    );
+  }
+}
+
+/// The server keeps the title and words out of the chat, so this names neither.
+class _JournalCopyCard extends StatelessWidget {
+  const _JournalCopyCard({
+    required this.label,
+    required this.unavailable,
+    required this.onOpen,
+  });
+  final String label;
+  final bool unavailable;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), ink = wellnessAccentInk(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.colorScheme.primary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Journal entry',
+            style: theme.textTheme.labelLarge?.copyWith(color: ink),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              unavailable ? Icons.lock_outline : Icons.article_outlined,
+              color: ink,
             ),
+            title: Text(unavailable ? 'No longer shared' : label),
+            subtitle: Text(
+              unavailable
+                  ? 'Your provider can no longer open it.'
+                  : 'Whole entry shared',
+            ),
+          ),
+          if (!unavailable)
+            TextButton(
+              onPressed: onOpen,
+              child: const Text('View or stop sharing'),
+            ),
+        ],
+      ),
     );
   }
 }

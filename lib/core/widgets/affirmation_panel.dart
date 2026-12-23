@@ -1,3 +1,4 @@
+import 'wellness_panel.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
@@ -109,12 +110,10 @@ class _AffirmationPanelState extends State<AffirmationPanel>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.compact || label != 'Your affirmation') ...[
+        ...[
           Text(
-            widget.compact ? 'TODAY’S AFFIRMATION' : label,
-            style: widget.compact
-                ? Theme.of(context).textTheme.labelMedium
-                : Theme.of(context).textTheme.labelLarge,
+            'TODAY’S AFFIRMATION',
+            style: Theme.of(context).textTheme.labelMedium,
             textAlign: TextAlign.start,
           ),
           const SizedBox(height: 12),
@@ -131,7 +130,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
                 )
               : Theme.of(context).textTheme.headlineSmall,
         ),
-        if (widget.compact) ...[
+        ...[
           const SizedBox(height: 8),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
         ],
@@ -156,32 +155,74 @@ class _AffirmationPanelState extends State<AffirmationPanel>
             padding: EdgeInsets.only(top: 12),
             child: Text('Take a moment with these words  →'),
           ),
-        if (widget.showReflection) ...[
-          const SizedBox(height: 32),
-          Text(
-            'Let this meet you where you are',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          Text(state.reflection, style: const TextStyle(height: 1.6)),
-          const SizedBox(height: 24),
-          Text(
-            'A small way to practise',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Take one comfortable breath. Read the affirmation slowly and choose '
-            'a word that feels helpful today. Ask yourself: what is one small, '
-            'kind action I can take for myself right now? It is okay if that '
-            'action is simply pausing for a moment.',
-            style: TextStyle(height: 1.6),
-          ),
-        ],
       ],
     );
-    if (!widget.compact) return content;
     final t = context.cozyColors.wellness;
+    final box = BoxDecoration(
+      color: t.reminder(Theme.of(context).brightness),
+      border: Border.all(
+        color: MediaQuery.highContrastOf(context)
+            ? Theme.of(context).colorScheme.onSurface
+            : Theme.of(context).colorScheme.outlineVariant,
+        width: MediaQuery.highContrastOf(context) ? 2 : 1,
+      ),
+      borderRadius: BorderRadius.circular(t.radius),
+    );
+    if (!widget.compact) {
+      final heading = Theme.of(context).textTheme.titleMedium;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: EdgeInsets.all(t.gap),
+            decoration: box,
+            child: content,
+          ),
+          if (widget.showReflection) ...[
+            const SizedBox(height: 24),
+            Text('Let this meet you where you are', style: heading),
+            const SizedBox(height: 12),
+            WellnessPanel(
+              child: Text(
+                state.reflection,
+                style: const TextStyle(height: 1.6),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text('A small way to practise', style: heading),
+            const SizedBox(height: 12),
+            WellnessPanel(
+              child: Column(
+                children: [
+                  for (final (index, step) in const [
+                    'Take one comfortable breath.',
+                    'Read the affirmation slowly and choose a word that feels helpful today.',
+                    'What is one small, kind action you can take for yourself right now? It is okay if that action is simply pausing for a moment.',
+                  ].indexed)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: t.accentPanel(
+                          Theme.of(context).colorScheme,
+                        ),
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(color: wellnessAccentInk(context)),
+                        ),
+                      ),
+                      title: Text(
+                        step,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    }
     return AppPressable(
       key: const Key('home-affirmation-card'),
       label: 'Open daily affirmation',
@@ -189,16 +230,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(t.gap),
-        decoration: BoxDecoration(
-          color: t.reminder(Theme.of(context).brightness),
-          border: Border.all(
-            color: MediaQuery.highContrastOf(context)
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.outlineVariant,
-            width: MediaQuery.highContrastOf(context) ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(t.radius),
-        ),
+        decoration: box,
         child: content,
       ),
     );

@@ -67,9 +67,7 @@ class _LoadingDotsState extends State<LoadingDots>
 
   Widget _dot(double opacity, int index) {
     return Padding(
-      padding: EdgeInsets.only(
-        right: index < 2 ? widget.spacing : 0,
-      ),
+      padding: EdgeInsets.only(right: index < 2 ? widget.spacing : 0),
       child: Opacity(
         opacity: opacity,
         child: Container(

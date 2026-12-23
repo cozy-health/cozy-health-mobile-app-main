@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../community_theme.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class UserRow extends StatelessWidget {
   final Map<String, dynamic> user;
@@ -38,7 +39,7 @@ class UserRow extends StatelessWidget {
               child: Text(
                 username.substring(0, 1).toUpperCase(),
                 style: context.communityBody1.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: wellnessAccentInk(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),

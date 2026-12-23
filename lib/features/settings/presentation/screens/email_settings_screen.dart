@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class EmailSettingsScreen extends StatefulWidget {
   const EmailSettingsScreen({super.key});
@@ -61,40 +62,95 @@ class _EmailSettingsScreenState extends State<EmailSettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Email verification')),
-    body: ListView(
-      padding: const EdgeInsets.all(pageGutter),
-      children: [
-        Text(
-          LocalDbService().getUserProfile()?.email ??
-              'Sign in to view your email.',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final email = LocalDbService().getUserProfile()?.email;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Email')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(pageGutter),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 48,
+                        backgroundColor: theme.colorScheme.primary.withValues(
+                          alpha: .12,
+                        ),
+                        child: Icon(
+                          _verified
+                              ? Icons.mark_email_read_outlined
+                              : Icons.mail_outline,
+                          size: 44,
+                          color: wellnessAccentInk(context),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Confirm your email',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        email == null
+                            ? 'Sign in to view your email.'
+                            : 'We send a code to $email.',
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_codeSent && !_verified) ...[
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _code,
+                          keyboardType: TextInputType.number,
+                          autofillHints: const [AutofillHints.oneTimeCode],
+                          maxLength: 6,
+                          decoration: const InputDecoration(
+                            labelText: 'Verification code',
+                          ),
+                        ),
+                      ],
+                      if (_status != null) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(_status!, textAlign: TextAlign.center),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (!_verified)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: 60,
+                      child: FilledButton(
+                        onPressed: _busy ? null : () => _request(_codeSent),
+                        child: Text(_codeSent ? 'Verify email' : 'Send code'),
+                      ),
+                    ),
+                    if (_codeSent)
+                      TextButton(
+                        onPressed: _busy ? null : () => _request(false),
+                        child: const Text('Resend code'),
+                      ),
+                  ],
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
-        const Text(
-          'Verification is for your registered email. Changing your email address is not available here yet.',
-        ),
-        if (_codeSent && !_verified)
-          TextField(
-            controller: _code,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            maxLength: 6,
-            decoration: const InputDecoration(labelText: 'Verification code'),
-          ),
-        const SizedBox(height: 12),
-        if (!_verified)
-          FilledButton(
-            onPressed: _busy ? null : () => _request(_codeSent),
-            child: Text(_codeSent ? 'Verify email' : 'Send code'),
-          ),
-        if (_codeSent && !_verified)
-          TextButton(
-            onPressed: _busy ? null : () => _request(false),
-            child: const Text('Resend code'),
-          ),
-        if (_status != null) Semantics(liveRegion: true, child: Text(_status!)),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

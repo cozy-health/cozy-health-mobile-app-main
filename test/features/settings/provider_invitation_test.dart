@@ -125,6 +125,8 @@ void main() {
       },
     );
     await showScreen(tester, api);
+    await tester.tap(find.byTooltip('Invitation options'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Wrong provider email?'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wrong provider email?'));
@@ -185,6 +187,8 @@ void main() {
       await submitCorrection(tester, 'correct@example.test');
       expect(api.calls, ['DELETE /provider/invitations/42']);
       expect(api.provider!['provider_email'], 'wrong@example.test');
+      await tester.tap(find.byTooltip('Invitation options'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Wrong provider email?'));
       await tester.tap(find.text('Wrong provider email?'));
       await tester.pumpAndSettle();
@@ -206,7 +210,7 @@ void main() {
       expect(
         tester
             .widget<TextField>(
-              find.widgetWithText(TextField, 'therapist@example.com'),
+              find.widgetWithText(TextField, 'name@clinic.com'),
             )
             .controller!
             .text,
@@ -245,7 +249,7 @@ void main() {
       final api = InvitationApi()..failEmail = true;
       await showScreen(tester, api);
       await tester.enterText(
-        find.widgetWithText(TextField, 'therapist@example.com'),
+        find.widgetWithText(TextField, 'name@clinic.com'),
         'avery@example.test',
       );
       tester.testTextInput.hide();
@@ -281,7 +285,7 @@ void main() {
         );
       }
       await tester.enterText(
-        find.widgetWithText(TextField, 'therapist@example.com'),
+        find.widgetWithText(TextField, 'name@clinic.com'),
         'avery@example.test',
       );
       await tester.ensureVisible(

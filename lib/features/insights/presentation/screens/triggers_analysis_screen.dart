@@ -1,9 +1,8 @@
+import 'package:google_fonts/google_fonts.dart';
+import '../widgets/insights_frame.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
-import '../../../../core/theme/app_spacing.dart';
-import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/motion.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../widgets/insights_feed.dart';
@@ -20,11 +19,21 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
     if (mounted) setState(() {});
   }
 
+  int _days = 30;
+
+  void _setDays(int days) {
+    setState(() {
+      _days = days;
+      _feed.triggers = null;
+    });
+    _feed.load(trigger: true, days: days);
+  }
+
   @override
   void initState() {
     super.initState();
     _feed.addListener(_refresh);
-    _feed.load(trigger: true);
+    _feed.load(trigger: true, days: _days);
   }
 
   @override
@@ -35,79 +44,53 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
+    final rows = _feed.triggers ?? [];
+    return InsightsFrame(
+      selected: 1,
+      days: _days,
+      onDays: _setDays,
+      children: [
+        Text(
+          'What\'s been affecting your mood?',
+          style: GoogleFonts.outfit(
+            textStyle: Theme.of(context).textTheme.titleMedium,
+            fontWeight: FontWeight.w600,
           ),
-          onPressed: () => context.pop(),
         ),
-        title: Text(
-          'Triggers',
-          style: Theme.of(context).textTheme.headlineMedium,
+        const SizedBox(height: 12),
+        InsightsStatus(
+          onRetry: () => _feed.load(trigger: true, days: _days),
+          failureCount: _feed.failures,
+          loading: _feed.loading && _feed.triggers == null,
+          failed: _feed.failed,
+          empty: rows.isEmpty,
         ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: pageGutter,
-            vertical: 16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'What\'s been\naffecting your mood?',
-                style: AppTextStyles.heading1.copyWith(
-                  fontSize: 24,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  height: 1.2,
-                ),
-              ),
-              SizedBox(height: 32),
-
-              InsightsStatus(
-                onRetry: () => _feed.load(trigger: true),
-                failureCount: _feed.failures,
-                loading: _feed.loading && _feed.triggers == null,
-                failed: _feed.failed,
-                empty: (_feed.triggers ?? []).isEmpty,
-              ),
-              for (final row in (_feed.triggers ?? [])) ...[
-                _buildTriggerRow(
-                  context,
-                  title: row['name'] as String,
-                  frequency: (row['count'] as num).toInt(),
-                  maxFrequency: (_feed.triggers!.first['count'] as num).toInt(),
-                  avgMood: (row['avg_intensity'] as num).toDouble(),
-                  comparison: 'Based on your entries in the last 30 days.',
-                  barColor: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 12),
+        if (rows.isNotEmpty)
+          InsightCardBox(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (final (index, row) in rows.indexed) ...[
+                  if (index > 0) const SizedBox(height: 14),
+                  _buildTriggerRow(
+                    context,
+                    title: row['name'] as String,
+                    frequency: (row['count'] as num).toInt(),
+                    maxFrequency: (rows.first['count'] as num).toInt(),
+                    avgMood: (row['avg_intensity'] as num).toDouble(),
+                    barColor: Theme.of(context).colorScheme.primary,
+                  ),
+                ],
               ],
-
-              SizedBox(height: 48),
-
-              Text(
-                'These aren\'t causes. Just patterns worth noticing.',
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textMutedDark
-                      : AppColors.textMutedLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 64),
-            ],
+            ),
           ),
+        const SizedBox(height: 12),
+        Text(
+          'These aren\'t causes. Just patterns worth noticing.',
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
         ),
-      ),
+      ],
     );
   }
 
@@ -117,7 +100,6 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
     required int frequency,
     required int maxFrequency,
     required double avgMood,
-    required String comparison,
     required Color barColor,
   }) {
     return TweenAnimationBuilder<double>(
@@ -125,80 +107,64 @@ class _TriggersAnalysisScreenState extends State<TriggersAnalysisScreen> {
       curve: Curves.easeOutCubic,
       tween: Tween(begin: 0.0, end: frequency / maxFrequency),
       builder: (context, progress, child) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: AppSurface.border(context),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppTextStyles.body1.copyWith(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      textStyle: AppTextStyles.body1.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${frequency}x',
-                    style: AppTextStyles.body2.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.textMutedDark
-                          : AppColors.textMutedLight,
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${frequency}x',
+                  style: AppTextStyles.body2.copyWith(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.textMutedDark
+                        : AppColors.textMutedLight,
                   ),
-                ],
-              ),
-              SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  return Container(
+                ),
+              ],
+            ),
+            SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    width: constraints.maxWidth * progress,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outlineVariant,
+                      color: barColor,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: constraints.maxWidth * progress,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: barColor,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  );
-                },
+                  ),
+                );
+              },
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Average intensity: ${moodAverageToDisplay(avgMood).toStringAsFixed(1)} / 5',
+              style: AppTextStyles.body2.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
               ),
-              SizedBox(height: 16),
-              Text(
-                'Average intensity: ${moodAverageToDisplay(avgMood).toStringAsFixed(1)} / 5',
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                comparison,
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textMutedDark
-                      : AppColors.textMutedLight,
-                  fontStyle: FontStyle.italic,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

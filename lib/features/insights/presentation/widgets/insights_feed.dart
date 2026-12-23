@@ -24,9 +24,10 @@ class InsightsFeed extends ChangeNotifier {
     bool weekly = false,
     bool trigger = false,
     bool sleepMood = false,
+    int days = 30,
   }) async {
     if (DemoMode.instance.enabled) {
-      final entries = LocalInsights.moods();
+      final entries = LocalInsights.moods(days: days);
       weeks = [
         {
           'entry_count': entries.length,
@@ -75,14 +76,14 @@ class InsightsFeed extends ChangeNotifier {
         ),
       if (trigger)
         _load(
-          repository.getCachedTriggers(allowStale: true),
-          () => repository.fetchTriggers(),
+          repository.getCachedTriggers(days: days, allowStale: true),
+          () => repository.fetchTriggers(days: days),
           (rows) => triggers = rows,
         ),
       if (sleepMood)
         _load(
-          repository.getCachedSleepMood(allowStale: true),
-          () => repository.fetchSleepMood(),
+          repository.getCachedSleepMood(days: days, allowStale: true),
+          () => repository.fetchSleepMood(days: days),
           (rows) => sleep = rows,
         ),
     ]);

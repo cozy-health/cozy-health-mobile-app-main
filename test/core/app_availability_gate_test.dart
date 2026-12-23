@@ -86,7 +86,7 @@ void main() {
 
     await _pumpGate(tester, service: service!, version: '1.0.0');
 
-    expect(find.text("We're doing some quick maintenance."), findsOneWidget);
+    expect(find.text('Back in a moment'), findsOneWidget);
     expect(find.text('Finishing a quick tune-up.'), findsOneWidget);
 
     maintenance = false;
@@ -95,7 +95,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Home content'), findsOneWidget);
-    expect(find.text("We're doing some quick maintenance."), findsNothing);
+    expect(find.text('Back in a moment'), findsNothing);
   });
 
   testWidgets('crisis hub stays reachable during maintenance mode', (
@@ -120,7 +120,7 @@ void main() {
       find.widgetWithText(AppButton, 'Reach someone you trust'),
       findsOneWidget,
     );
-    expect(find.text("We're doing some quick maintenance."), findsNothing);
+    expect(find.text('Back in a moment'), findsNothing);
   });
 
   testWidgets('soft update banner can be dismissed for twenty-four hours', (

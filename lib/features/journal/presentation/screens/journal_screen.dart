@@ -1,9 +1,10 @@
+import 'journal_saved_screen.dart';
+import '../../../notifications/presentation/widgets/notification_bell.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
-import '../../../../core/widgets/cozy_toolbar_symbol.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -19,6 +20,7 @@ import '../../../../core/widgets/mood_artwork.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/security_gate.dart';
 
 import 'package:uuid/uuid.dart';
@@ -122,40 +124,49 @@ class _JournalScreenState extends State<JournalScreen>
       context,
       MediaQuery.sizeOf(context),
     );
-    final top = MediaQuery.paddingOf(context).top + (side ? 0 : kToolbarHeight);
+    const barHeight = 84.0;
+    final top = MediaQuery.paddingOf(context).top + (side ? 0 : barHeight);
+    final theme = Theme.of(context);
+    final canvas = context.cozyColors.wellness.canvas(
+      theme.brightness,
+      MediaQuery.highContrastOf(context),
+    );
     return CozyDuoPage(
+      backgroundColor: canvas,
       toolbar: AppBar(
         elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: canvas,
+        toolbarHeight: barHeight,
+        titleSpacing: 20,
+        centerTitle: false,
         automaticallyImplyLeading: false,
         leading: Navigator.of(context).canPop() ? const BackButton() : null,
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'Filter journal entries',
-            icon: const CozyToolbarSymbol(
-              name: 'slider.horizontal.3',
-              fallback: Icons.tune,
-            ),
-            initialValue: _filter,
-            itemBuilder: (_) => [
-              for (final type in ['All', 'Free', 'Guided', 'Voice'])
-                CheckedPopupMenuItem(
-                  value: type,
-                  checked: _filter == type,
-                  child: Text(type),
-                ),
-              const PopupMenuItem(
-                value: 'Tags',
-                child: Text('Tags and date range'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Your journal',
+              style: AppTextStyles.heading1.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
               ),
-            ],
-            onSelected: (value) {
-              if (value == 'Tags') {
-                _showFilterSheet();
-              } else {
-                setState(() => _filter = value);
-              }
-            },
+            ),
+            Text('Private to you', style: theme.textTheme.bodySmall),
+          ],
+        ),
+        actions: [
+          IconButton.outlined(
+            tooltip: 'Search journal',
+            onPressed: () =>
+                _openSearch(LocalDbService().getAllJournalEntries()),
+            icon: const Icon(Icons.search_rounded),
           ),
+          const SizedBox(width: 4),
+          const NotificationBell(),
+          const SizedBox(width: 12),
         ],
       ),
       body: CozyContentWidth(
@@ -172,6 +183,13 @@ class _JournalScreenState extends State<JournalScreen>
 
               final allEntries = snapshot.data ?? const [];
               final entries = _filteredEntries(allEntries);
+              final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+              final thisWeek = entries
+                  .where((e) => e.createdAt.isAfter(weekAgo))
+                  .toList();
+              final earlier = entries
+                  .where((e) => !e.createdAt.isAfter(weekAgo))
+                  .toList();
 
               if (allEntries.isEmpty) {
                 final theme = Theme.of(context);
@@ -181,8 +199,6 @@ class _JournalScreenState extends State<JournalScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _JournalHeader(onSearch: () => _openSearch(allEntries)),
-                      const SizedBox(height: 16),
                       Expanded(
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
@@ -221,18 +237,6 @@ class _JournalScreenState extends State<JournalScreen>
                     24,
                   ),
                   children: [
-                    _AnimatedIn(
-                      controller: _entranceController,
-                      interval: const Interval(
-                        0,
-                        .3,
-                        curve: Curves.easeOutCubic,
-                      ),
-                      child: _JournalHeader(
-                        onSearch: () => _openSearch(allEntries),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                     if (_activeTags.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Wrap(
@@ -248,31 +252,61 @@ class _JournalScreenState extends State<JournalScreen>
                             .toList(),
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    WellnessAction(
-                      label: 'New entry',
-                      filled: true,
+                    AppButton(
+                      text: '+ New entry',
                       onPressed: _showEntryTypePicker,
                     ),
-                    SizedBox(height: 32),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final type in ['All', 'Free', 'Guided', 'Voice'])
+                          ChoiceChip(
+                            label: Text(type),
+                            selected: _filter == type,
+                            showCheckmark: false,
+                            selectedColor: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: .14),
+                            side: _filter == type
+                                ? BorderSide(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  )
+                                : null,
+                            onSelected: (_) => setState(() => _filter = type),
+                          ),
+                        IconButton.outlined(
+                          tooltip: 'Tags and date range',
+                          onPressed: _showFilterSheet,
+                          icon: const Icon(Icons.tune, size: 20),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
                     if (entries.isEmpty)
                       _NoMatches(filter: _filter)
                     else ...[
-                      _EntrySection(
-                        title: 'Recent entries',
-                        entries: entries.take(3).toList(),
-                        controller: _entranceController,
-                        start: .45,
-                        onTap: _selectEntry,
-                        selectedId: openEntry?.id,
-                        onMore: _showEntryMenu,
-                        onDelete: _deleteEntry,
-                      ),
-                      if (entries.length > 3) ...[
-                        SizedBox(height: 32),
+                      if (thisWeek.isNotEmpty) ...[
+                        _EntrySection(
+                          title: 'This week',
+                          entries: thisWeek,
+                          controller: _entranceController,
+                          start: .45,
+                          onTap: _selectEntry,
+                          selectedId: openEntry?.id,
+                          onMore: _showEntryMenu,
+                          onDelete: _deleteEntry,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (earlier.isNotEmpty)
                         _EntrySection(
                           title: 'Earlier',
-                          entries: entries.skip(3).toList(),
+                          entries: earlier,
                           controller: _entranceController,
                           start: .65,
                           onTap: _selectEntry,
@@ -280,7 +314,6 @@ class _JournalScreenState extends State<JournalScreen>
                           onMore: _showEntryMenu,
                           onDelete: _deleteEntry,
                         ),
-                      ],
                     ],
                   ],
                 ),
@@ -345,7 +378,10 @@ class _JournalScreenState extends State<JournalScreen>
     }).toList();
   }
 
-  Future<bool> _saveEntry(JournalEntry entry) async {
+  /// Set when a save succeeded and the saved page should follow the editor.
+  JournalEntry? _justSaved;
+
+  Future<bool> _saveEntry(JournalEntry entry, {bool isNew = false}) async {
     if (!await ensurePlanAccess(
       context,
       entry.type == 'voice' ? 'voice' : 'written_journal',
@@ -402,6 +438,10 @@ class _JournalScreenState extends State<JournalScreen>
       return true;
     }
 
+    if (isNew) {
+      _justSaved = entry;
+      return true;
+    }
     AppSnackbar.show(
       context,
       AppSnackbar.saved(type: 'journal_entry', id: entry.id),
@@ -426,7 +466,7 @@ class _JournalScreenState extends State<JournalScreen>
         builder: (_) => SecurityGate(
           journal: true,
           child: JournalEditorScreen(
-            onSave: _saveEntry,
+            onSave: (entry) => _saveEntry(entry, isNew: existing == null),
             type: type,
             prompt: prompt,
             existing: existing,
@@ -435,6 +475,28 @@ class _JournalScreenState extends State<JournalScreen>
       ),
     );
     if (entry != null) await _saveEntry(entry);
+    await _showSaved(type: type);
+  }
+
+  Future<void> _showSaved({required String type}) async {
+    final saved = _justSaved;
+    _justSaved = null;
+    if (saved == null || !mounted) return;
+    final next = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => SecurityGate(
+          journal: true,
+          child: JournalSavedScreen(entry: saved),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (next == 'read') await _openEntryDetail(saved);
+    if (next == 'another') {
+      type == 'voice'
+          ? await _openVoiceRecording()
+          : await _openEditor(type: type);
+    }
   }
 
   Future<void> _openPromptLibrary() async {
@@ -475,10 +537,12 @@ class _JournalScreenState extends State<JournalScreen>
             createdAt: now,
             updatedAt: now,
           ),
+          isNew: true,
         );
         if (!saved) throw StateError('Could not save journal');
       },
     );
+    await _showSaved(type: 'voice');
   }
 
   Future<void> _openSearch(List<JournalEntry> allEntries) async {
@@ -703,6 +767,7 @@ class JournalEditorScreen extends StatefulWidget {
 
 class _JournalEditorScreenState extends State<JournalEditorScreen>
     with WidgetsBindingObserver {
+  final _openedAt = DateTime.now();
   late final TextEditingController _controller;
   late final List<String> _tags;
   late final String _draftId;
@@ -813,7 +878,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
               padding: const EdgeInsets.fromLTRB(12, 8, 24, 0),
               child: Row(
                 children: [
-                  IconButton(
+                  IconButton.outlined(
                     tooltip: 'Back',
                     onPressed: _saving ? null : _finish,
                     icon: Icon(
@@ -821,13 +886,13 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Your journal',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
                     ),
                   ),
                   const SafetyHelpAction(),
@@ -863,7 +928,10 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                   16,
                 ),
                 children: [
-                  Text(_dateStamp(), style: _captionStyle(context)),
+                  Text(
+                    _detailDate(widget.existing?.createdAt ?? _openedAt),
+                    style: _captionStyle(context),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'Your reflection',
@@ -1139,9 +1207,16 @@ class _GuidedPromptsScreenState extends State<GuidedPromptsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
-          const _CenteredIntro(
-            title: 'Need inspiration?',
-            subtitle: 'Pick a prompt.\nOr write your own.',
+          Text(
+            'Need inspiration?',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontSize: 24),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Pick a prompt. Or write your own.',
+            style: _captionStyle(context),
           ),
           SizedBox(height: 24),
           _PromptCategories(
@@ -1156,9 +1231,8 @@ class _GuidedPromptsScreenState extends State<GuidedPromptsScreen> {
             ),
             SizedBox(height: 12),
           ],
-          _DashedAction(
-            label: 'Write your own prompt',
-            onTap: () => Navigator.pop(
+          TextButton(
+            onPressed: () => Navigator.pop(
               context,
               const JournalPrompt(
                 id: 'custom',
@@ -1166,6 +1240,7 @@ class _GuidedPromptsScreenState extends State<GuidedPromptsScreen> {
                 text: 'Your own prompt',
               ),
             ),
+            child: const Text('Write your own prompt'),
           ),
         ],
       ),
@@ -1198,6 +1273,8 @@ class JournalSearchScreen extends StatefulWidget {
 class _JournalSearchScreenState extends State<JournalSearchScreen> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
+  final Set<String> _tags = {};
+  String _dateRange = 'All time';
 
   @override
   void dispose() {
@@ -1205,65 +1282,120 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
     super.dispose();
   }
 
+  bool get _filtered => _tags.isNotEmpty || _dateRange != 'All time';
+
+  bool _matches(JournalEntry entry) {
+    final haystack =
+        '${entry.body} ${entry.title} ${(entry.tags ?? []).join(' ')}'
+            .toLowerCase();
+    final days = switch (_dateRange) {
+      'Last 7 days' => 7,
+      'Last 30 days' => 30,
+      _ => null,
+    };
+    return haystack.contains(_query.toLowerCase()) &&
+        (_tags.isEmpty || (entry.tags ?? []).any(_tags.contains)) &&
+        (days == null ||
+            entry.createdAt.isAfter(
+              DateTime.now().subtract(Duration(days: days)),
+            ));
+  }
+
+  void _applyFilter(Set<String> tags, String dateRange) {
+    setState(() {
+      _tags
+        ..clear()
+        ..addAll(tags);
+      _dateRange = dateRange;
+    });
+    Navigator.pop(context);
+  }
+
+  void _showFilter() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
+      builder: (context) => _FilterSheet(
+        selectedTags: _tags,
+        dateRange: _dateRange,
+        onApply: _applyFilter,
+        onClear: () => _applyFilter({}, 'All time'),
+      ),
+    );
+  }
+
+  void _clear() {
+    _setQuery('');
+    setState(() {
+      _tags.clear();
+      _dateRange = 'All time';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final results = _query.isEmpty
-        ? <JournalEntry>[]
-        : widget.entries.where((entry) {
-            final haystack =
-                '${entry.body} ${entry.title} ${(entry.tags ?? []).join(' ')}'
-                    .toLowerCase();
-            return haystack.contains(_query.toLowerCase());
-          }).toList();
+    final browsing = _query.isEmpty && !_filtered;
+    final matches = widget.entries.where(_matches).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final results = browsing ? matches.take(3).toList() : matches;
 
     return _JournalSubScaffold(
       child: ListView(
         padding: EdgeInsets.fromLTRB(pageGutter, 20, pageGutter, 24),
         children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            decoration: _inputDecoration(
-              context,
-              'Search journal...',
-            ).copyWith(prefixIcon: Icon(Icons.search_rounded)),
-            onChanged: (value) => setState(() => _query = value),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  decoration: _inputDecoration(
+                    context,
+                    'Search journal...',
+                  ).copyWith(prefixIcon: const Icon(Icons.search_rounded)),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.outlined(
+                tooltip: 'Filter',
+                isSelected: _filtered,
+                constraints: const BoxConstraints.tightFor(
+                  width: 56,
+                  height: 56,
+                ),
+                onPressed: _showFilter,
+                icon: const Icon(Icons.tune_rounded),
+              ),
+            ],
           ),
-          SizedBox(height: 24),
-          if (_query.isEmpty) ...[
-            _SearchSection(
-              title: 'Recent searches',
-              chips: const ['work', 'anxiety', 'gratitude'],
-              onTap: _setQuery,
-            ),
-            SizedBox(height: 24),
-            _SearchSection(
-              title: 'Popular tags',
-              chips: const [
-                '#work',
-                '#family',
-                '#sleep',
-                '#health',
-                '#mood',
-                '#self',
-              ],
-              onTap: _setQuery,
-            ),
-          ] else if (results.isEmpty)
+          const SizedBox(height: 24),
+          if (!browsing && results.isEmpty)
             EmptyState(
-              title: "No entries match '$_query'.",
+              title: _query.isEmpty
+                  ? 'No entries match these filters.'
+                  : "No entries match '$_query'.",
               primaryCtaLabel: 'Clear search',
-              onPrimaryCta: () => _setQuery(''),
+              onPrimaryCta: _clear,
             )
-          else
+          else ...[
+            if (browsing && results.isNotEmpty) ...[
+              Text(
+                'Recent entries',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+            ],
             for (final entry in results) ...[
               _JournalEntryCard(
                 entry: entry,
                 onTap: () => widget.onOpen(entry),
                 onMore: () {},
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
             ],
+          ],
         ],
       ),
     );
@@ -1316,101 +1448,120 @@ class JournalEntryDetailScreen extends StatelessWidget {
         onPressed: () => _showMenu(context),
         icon: const Icon(Icons.more_horiz),
       ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(pageGutter, 24, pageGutter, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_detailDate(entry.createdAt), style: _captionStyle(context)),
-          if (mood != null) ...[
-            const SizedBox(height: 12),
-            Row(
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                pageGutter,
+                24,
+                pageGutter,
+                24,
+              ),
               children: [
-                if (MoodArtwork.assetFor(mood.mood) != null) ...[
-                  MoodArtwork(mood: mood.mood, size: 24),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Text(
-                    '${mood.displayFeeling} | Intensity ${moodIntensityToDisplay(mood.intensity)}/5',
-                    style: _captionStyle(context),
+                Text(
+                  _detailDate(entry.createdAt),
+                  style: _captionStyle(context),
+                ),
+                if (mood != null) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      if (MoodArtwork.assetFor(mood.mood) != null) ...[
+                        MoodArtwork(mood: mood.mood, size: 24),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: Text(
+                          '${mood.displayFeeling} | Intensity ${moodIntensityToDisplay(mood.intensity)} out of 5',
+                          style: _captionStyle(context),
+                        ),
+                      ),
+                    ],
                   ),
+                ],
+                const SizedBox(height: 12),
+                if ((entry.title ?? '').trim().isNotEmpty &&
+                    entry.title != 'Journal entry')
+                  Text(
+                    entry.title ?? '',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineSmall?.copyWith(fontSize: 24),
+                  ),
+                const SizedBox(height: 12),
+                if (entry.body.isNotEmpty)
+                  Text(
+                    entry.body,
+                    style: TextStyle(
+                      fontSize: 18,
+                      height: 1.6,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  )
+                else
+                  Text(
+                    '🎤 Voice note · ${_formatDuration(entry.voiceDuration ?? 0)}',
+                    style: AppTextStyles.heading2.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                SizedBox(height: 24),
+                _TagRow(tags: entry.tags ?? [], onAddTag: () {}, compact: true),
+                if (entry.type == 'voice') ...[
+                  SizedBox(height: 16),
+                  if (entry.voiceUrl?.isNotEmpty == true ||
+                      entry.localVoicePath?.isNotEmpty == true)
+                    VoicePlayer(
+                      journal: true,
+                      source: entry.voiceUrl ?? '',
+                      localPath: entry.localVoicePath,
+                      duration: entry.voiceDuration ?? 0,
+                    )
+                  else
+                    const Text('Audio is unavailable for this older entry.'),
+                  if (entry.voiceUrl?.isNotEmpty == true ||
+                      entry.localVoicePath?.isNotEmpty == true)
+                    StreamBuilder<List<SyncItem>>(
+                      stream: LocalDbService().watchPendingItems(),
+                      initialData: LocalDbService().pendingItems,
+                      builder: (context, snapshot) {
+                        final pending =
+                            snapshot.data?.any(
+                              (item) =>
+                                  item.type == 'journal_entry' &&
+                                  item.recordId == entry.id,
+                            ) ??
+                            false;
+                        final uploaded =
+                            entry.voiceUrl?.startsWith('/audio-attachments/') ==
+                            true;
+                        return Text(
+                          uploaded && !pending
+                              ? 'Synced privately to your account'
+                              : 'Saved on device - Waiting to sync',
+                          style: _captionStyle(context),
+                        );
+                      },
+                    ),
+                  if (entry.transcription?.isNotEmpty == true)
+                    Text(entry.transcription!),
+                ],
+                SizedBox(height: 32),
+                Text(
+                  'Last edited ${_detailDate(entry.updatedAt)}',
+                  style: _captionStyle(context),
                 ),
               ],
             ),
-          ],
-          SizedBox(height: 32),
-          if (entry.body.isNotEmpty)
-            Text(
-              entry.body,
-              style: TextStyle(
-                fontSize: 18,
-                height: 1.6,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            )
-          else
-            Text(
-              '🎤 Voice note · ${_formatDuration(entry.voiceDuration ?? 0)}',
-              style: AppTextStyles.heading2.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-          SizedBox(height: 24),
-          _TagRow(tags: entry.tags ?? [], onAddTag: () {}, compact: true),
-          if (entry.type == 'voice') ...[
-            SizedBox(height: 16),
-            if (entry.voiceUrl?.isNotEmpty == true ||
-                entry.localVoicePath?.isNotEmpty == true)
-              VoicePlayer(
-                journal: true,
-                source: entry.voiceUrl ?? '',
-                localPath: entry.localVoicePath,
-                duration: entry.voiceDuration ?? 0,
-              )
-            else
-              const Text('Audio is unavailable for this older entry.'),
-            if (entry.voiceUrl?.isNotEmpty == true ||
-                entry.localVoicePath?.isNotEmpty == true)
-              StreamBuilder<List<SyncItem>>(
-                stream: LocalDbService().watchPendingItems(),
-                initialData: LocalDbService().pendingItems,
-                builder: (context, snapshot) {
-                  final pending =
-                      snapshot.data?.any(
-                        (item) =>
-                            item.type == 'journal_entry' &&
-                            item.recordId == entry.id,
-                      ) ??
-                      false;
-                  final uploaded =
-                      entry.voiceUrl?.startsWith('/audio-attachments/') == true;
-                  return Text(
-                    uploaded && !pending
-                        ? 'Synced privately to your account'
-                        : 'Saved on device - Waiting to sync',
-                    style: _captionStyle(context),
-                  );
-                },
-              ),
-            if (entry.transcription?.isNotEmpty == true)
-              Text(entry.transcription!),
-          ],
-          SizedBox(height: 32),
-          Text(
-            'Last edited ${_detailDate(entry.updatedAt)}',
-            style: _captionStyle(context),
           ),
-          Wrap(
-            spacing: 12,
-            children: [
-              TextButton(
-                onPressed: () => _action(context, 'edit'),
-                child: const Text('Edit'),
-              ),
-              TextButton(
-                onPressed: () => _action(context, 'delete'),
-                child: const Text('Delete'),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: AppButton(
+              text: 'Edit',
+              onPressed: () => _action(context, 'edit'),
+            ),
           ),
         ],
       ),
@@ -1444,38 +1595,6 @@ class JournalEntryDetailScreen extends StatelessWidget {
   }
 }
 
-class _JournalHeader extends StatelessWidget {
-  const _JournalHeader({required this.onSearch});
-
-  final VoidCallback onSearch;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Your Journal',
-            style: AppTextStyles.heading1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 28,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Search journal',
-          onPressed: onSearch,
-          icon: Icon(
-            Icons.search_rounded,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _EntrySection extends StatelessWidget {
   const _EntrySection({
     required this.title,
@@ -1498,67 +1617,45 @@ class _EntrySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
-    final radius = BorderRadius.circular(
-      context.cozyColors.wellness.tileRadius,
-    );
-    final border = AppSurface.border(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          padding: border.dimensions,
-          foregroundDecoration: BoxDecoration(
-            border: border,
-            borderRadius: radius,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.surfaceSubtleDark
-                : AppColors.surfaceSubtle,
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < entries.length; i++) ...[
-                _AnimatedIn(
-                  controller: controller,
-                  interval: Interval(
-                    (start + i * .06).clamp(0, .95),
-                    1,
-                    curve: Curves.easeOutCubic,
-                  ),
-                  yOffset: 12,
-                  child: Dismissible(
-                    key: ValueKey(entries[i].id),
-                    direction: DismissDirection.endToStart,
-                    onDismissed: (_) => onDelete(entries[i]),
-                    background: Container(
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.all(16),
-                      child: Icon(
-                        Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                      ),
-                    ),
-                    child: _JournalEntryCard(
-                      entry: entries[i],
-                      grouped: true,
-                      selected: entries[i].id == selectedId,
-                      onTap: () => onTap(entries[i]),
-                      onMore: () => onMore(entries[i]),
-                    ),
+        for (var i = 0; i < entries.length; i++) ...[
+          _AnimatedIn(
+            controller: controller,
+            interval: Interval(
+              (start + i * .06).clamp(0, .95),
+              1,
+              curve: Curves.easeOutCubic,
+            ),
+            yOffset: 12,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Dismissible(
+                key: ValueKey(entries[i].id),
+                direction: DismissDirection.endToStart,
+                onDismissed: (_) => onDelete(entries[i]),
+                background: Container(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.all(16),
+                  child: Icon(
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.onErrorContainer,
                   ),
                 ),
-                if (i != entries.length - 1)
-                  const Divider(height: 1, indent: 16, endIndent: 16),
-              ],
-            ],
+                child: _JournalEntryCard(
+                  entry: entries[i],
+                  selected: entries[i].id == selectedId,
+                  onTap: () => onTap(entries[i]),
+                  onMore: () => onMore(entries[i]),
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1569,13 +1666,12 @@ class _JournalEntryCard extends StatelessWidget {
     required this.entry,
     required this.onTap,
     required this.onMore,
-    this.grouped = false,
     this.selected = false,
   });
   final JournalEntry entry;
   final VoidCallback onTap;
   final VoidCallback onMore;
-  final bool grouped, selected;
+  final bool selected;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -1587,12 +1683,8 @@ class _JournalEntryCard extends StatelessWidget {
               Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
               Theme.of(context).colorScheme.surface,
             )
-          : Theme.of(context).brightness == Brightness.dark
-          ? AppColors.surfaceSubtleDark
-          : AppColors.surfaceSubtle,
-      shape: grouped
-          ? const RoundedRectangleBorder()
-          : AppSurface.shape(context, BorderRadius.circular(8)),
+          : Theme.of(context).colorScheme.surface,
+      shape: AppSurface.shape(context, BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1614,15 +1706,17 @@ class _JournalEntryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
+                      _shortDate(entry.createdAt),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: wellnessAccentInk(context),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
                       entry.cardTitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _shortDate(entry.createdAt),
-                      style: Theme.of(context).textTheme.labelMedium,
                     ),
                     if ((entry.title?.isNotEmpty ?? false) &&
                         entry.body != entry.cardTitle) ...[
@@ -1839,32 +1933,36 @@ class _PromptCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _WarmPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '"${prompt.text}"',
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              height: 1.4,
-            ),
-          ),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onUse,
+        borderRadius: BorderRadius.circular(18),
+        child: _WarmPanel(
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   prompt.category,
                   style: AppTextStyles.body2.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: wellnessAccentInk(context),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              TextButton(onPressed: onUse, child: Text('Use →')),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  prompt.text,
+                  style: AppTextStyles.body1.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1886,7 +1984,7 @@ class _PromptPinnedCard extends StatelessWidget {
           Text(
             '💡 ${prompt.category}',
             style: AppTextStyles.body2.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+              color: wellnessAccentInk(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -2086,7 +2184,7 @@ class _DeleteConfirmation extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: onDelete,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
+                  backgroundColor: Theme.of(context).colorScheme.error,
                   foregroundColor: AppColors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -2173,44 +2271,6 @@ class _AddTagSheetState extends State<_AddTagSheet> {
   );
 }
 
-class _SearchSection extends StatelessWidget {
-  const _SearchSection({
-    required this.title,
-    required this.chips,
-    required this.onTap,
-  });
-
-  final String title;
-  final List<String> chips;
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: AppTextStyles.heading2.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: chips
-              .map(
-                (chip) =>
-                    ActionChip(label: Text(chip), onPressed: () => onTap(chip)),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
-}
-
 class _TagRow extends StatelessWidget {
   const _TagRow({
     required this.tags,
@@ -2227,6 +2287,7 @@ class _TagRow extends StatelessWidget {
     return Wrap(
       spacing: 6,
       runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final tag in tags)
           Container(
@@ -2242,12 +2303,13 @@ class _TagRow extends StatelessWidget {
             child: Text(
               '#$tag',
               style: AppTextStyles.body2.copyWith(
-                color: Theme.of(context).colorScheme.primary,
+                color: wellnessAccentInk(context),
                 fontSize: compact ? 12 : 14,
               ),
             ),
           ),
-        if (!compact) ActionChip(label: Text('+ Add tag'), onPressed: onAddTag),
+        if (!compact)
+          TextButton(onPressed: onAddTag, child: const Text('+ Add tag')),
       ],
     );
   }
@@ -2272,34 +2334,30 @@ class _EditorFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
         border: Border(
           top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 6,
           children: [
-            if (keyboardOpen)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: onAddTag,
-                  child: Text(tags.isEmpty ? 'Add tag' : '${tags.length} tags'),
-                ),
+            if (keyboardOpen || tags.isEmpty)
+              TextButton(
+                onPressed: onAddTag,
+                child: Text(tags.isEmpty ? '+ Add tag' : '${tags.length} tags'),
               )
             else
               _TagRow(tags: tags, onAddTag: onAddTag),
-            const SizedBox(height: 8),
             Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              runSpacing: 6,
+              spacing: 6,
               children: [
                 Text('$wordCount words', style: _captionStyle(context)),
+                Text('·', style: _captionStyle(context)),
                 Semantics(
                   liveRegion: true,
                   child: Text(status, style: _captionStyle(context)),
@@ -2330,7 +2388,7 @@ class _JournalSubScaffold extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
               child: Row(
                 children: [
-                  IconButton(
+                  IconButton.outlined(
                     tooltip: 'Back',
                     onPressed: onBack ?? () => Navigator.pop(context),
                     icon: Icon(
@@ -2377,42 +2435,6 @@ class _BottomSheetFrame extends StatelessWidget {
   }
 }
 
-class _CenteredIntro extends StatelessWidget {
-  const _CenteredIntro({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.heading1.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 28,
-            fontWeight: FontWeight.w600,
-            height: 1.15,
-          ),
-        ),
-        SizedBox(height: 16),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.body1.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.textMutedDark
-                : AppColors.textMutedLight,
-            height: 1.4,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _NoMatches extends StatelessWidget {
   const _NoMatches({required this.filter});
 
@@ -2427,39 +2449,6 @@ class _NoMatches extends StatelessWidget {
           color: Theme.of(context).brightness == Brightness.dark
               ? AppColors.textMutedDark
               : AppColors.textMutedLight,
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedAction extends StatelessWidget {
-  const _DashedAction({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline,
-            style: BorderStyle.solid,
-          ),
-        ),
-        child: Text(
-          '+ $label',
-          style: AppTextStyles.body1.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
         ),
       ),
     );
@@ -2489,7 +2478,7 @@ class _WarmPanel extends StatelessWidget {
         color: color != null && color!.a < 1
             ? AppSurface.tint(context, color!)
             : color ?? colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(18),
         border: Border.fromBorderSide(
           AppSurface.side(context, color: borderColor),
         ),
@@ -2663,8 +2652,6 @@ InputDecoration _inputDecoration(BuildContext context, String hint) {
   );
 }
 
-String _dateStamp() => 'Sep 28, 2026 · 9:42 AM';
-
 String _timeNow() {
   final now = DateTime.now();
   final hour = now.hour.toString().padLeft(2, '0');
@@ -2672,45 +2659,12 @@ String _timeNow() {
   return '$hour:$minute';
 }
 
-String _detailDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final hour = date.hour == 0
-      ? 12
-      : (date.hour > 12 ? date.hour - 12 : date.hour);
-  final minute = date.minute.toString().padLeft(2, '0');
-  final suffix = date.hour >= 12 ? 'PM' : 'AM';
-  return '${months[date.month - 1]} ${date.day}, ${date.year} · $hour:$minute $suffix';
-}
+String _detailDate(DateTime date) =>
+    DateFormat('d MMMM y · h:mm a').format(date);
 
 String _shortDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${months[date.month - 1]} ${date.day}';
+  final today = DateUtils.isSameDay(date, DateTime.now());
+  return DateFormat(today ? "'Today', d MMMM" : 'EEE, d MMMM').format(date);
 }
 
 String _formatDuration(int seconds) {

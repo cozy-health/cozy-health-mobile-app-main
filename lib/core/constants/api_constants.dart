@@ -1,13 +1,14 @@
 class ApiConstants {
   static const String environment = String.fromEnvironment(
     'COZY_ENVIRONMENT',
-    defaultValue: 'development',
+    defaultValue: 'production',
   );
-  static const String baseUrl = environment == 'production'
-      ? 'https://api.cozyhealth.org/api/v1'
-      : 'https://api-dev.cozyhealth.org/api/v1';
+  // Production unless a build explicitly asks for development.
+  static const String baseUrl = environment == 'development'
+      ? 'https://api-dev.cozyhealth.org/api/v1'
+      : 'https://api.cozyhealth.org/api/v1';
   static const bool internalTesting =
-      environment != 'production' &&
+      environment == 'development' &&
       bool.fromEnvironment('INTERNAL_TEST_BUILD');
 
   /*

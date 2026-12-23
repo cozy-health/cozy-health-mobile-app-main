@@ -71,6 +71,8 @@ void main() {
       final fixture = ModerationFixture();
       await show(tester, fixture);
       expect(find.text('Synthetic reason'), findsOneWidget);
+      await tester.tap(find.text('Appeal'));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byType(TextField),
         'Please review the restriction.',
@@ -110,7 +112,14 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         await show(tester, ModerationFixture(), dark: dark, scale: 2);
-        await tester.scrollUntilVisible(find.text('Submit appeal'), 250);
+        await tester.scrollUntilVisible(find.text('Appeal'), 250);
+        await tester.tap(find.text('Appeal'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Submit appeal'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Submit appeal'), findsOneWidget);

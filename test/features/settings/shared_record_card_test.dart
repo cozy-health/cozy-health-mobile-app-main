@@ -44,7 +44,7 @@ void main() {
   for (final dark in [false, true]) {
     for (final entry in examples.entries) {
       testWidgets(
-        '${entry.key} card presents owner and summary without timestamps, dark=$dark',
+        '${entry.key} card presents a summary without raw timestamps, dark=$dark',
         (tester) async {
           tester.view.physicalSize = const Size(390, 600);
           tester.view.devicePixelRatio = 1;
@@ -73,8 +73,6 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Shared by Taylor'), findsOneWidget);
-          expect(find.text('Cozy Health'), findsOneWidget);
           expect(find.textContaining('2026-10-17'), findsNothing);
           expect(find.textContaining('created_at'), findsNothing);
           expect(find.text('PRIVATE JOURNAL TEXT'), findsNothing);

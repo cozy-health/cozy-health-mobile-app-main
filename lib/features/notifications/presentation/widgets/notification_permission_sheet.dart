@@ -145,7 +145,7 @@ class _NotificationPermissionSheetState
           key: const ValueKey('reminder-enable'),
           text: busy
               ? 'Enabling\u2026'
-              : (_denied ? 'Open Settings' : 'Yes, remind me'),
+              : (_denied ? 'Open Settings' : 'Continue'),
           onPressed: busy ? null : (_denied ? _openSettings : _enable),
         ),
         SizedBox(height: w.small),
@@ -157,43 +157,45 @@ class _NotificationPermissionSheetState
       ],
     );
     return WellnessSheet(
-      title: 'Can we send you gentle reminders?',
+      title: 'Gentle reminders?',
       busy: busy,
       footer: inlineActions ? null : actions,
       children: [
-        const Text('Mood check-in reminders are included. Choose any extras.'),
+        const Text('Choose what you want. Change this any time in Settings.'),
         SizedBox(height: w.gap),
-        Text('Included', style: Theme.of(context).textTheme.labelLarge),
-        SizedBox(height: w.tight),
-        const Text(
-          'Mood check-in reminder when today’s check-in is missing.',
+        // Always on: turning on reminders at all starts with this one.
+        const WellnessSheetOption(
           key: ValueKey('reminder-mood'),
+          label: 'Mood check-in',
+          subtitle: 'Included. Only if you have not checked in',
+          selected: true,
+          onPressed: null,
         ),
-        SizedBox(height: w.gap),
         WellnessSheetOption(
           key: const ValueKey('reminder-journal'),
           label: 'Journal prompts',
+          subtitle: 'A nudge to write',
           selected: journal,
           onPressed: busy ? null : () => setState(() => journal = !journal),
         ),
         WellnessSheetOption(
           key: const ValueKey('reminder-streak'),
           label: 'Streak reminders',
+          subtitle: 'Before the day ends',
           selected: streak,
           onPressed: busy ? null : () => setState(() => streak = !streak),
         ),
         WellnessSheetOption(
           key: const ValueKey('reminder-affirmation'),
           label: 'Affirmations',
+          subtitle: 'A few kind words',
           selected: affirmation,
           onPressed: busy
               ? null
               : () => setState(() => affirmation = !affirmation),
         ),
         SizedBox(height: w.small),
-        const Text(
-          'Up to three reminders a day, at least two hours apart. Manage times and quiet hours in Settings.',
-        ),
+        const Text('No more than three a day, two hours apart.'),
         if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
         SizedBox(height: w.small),
         if (inlineActions) actions,

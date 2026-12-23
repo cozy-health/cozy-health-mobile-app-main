@@ -126,15 +126,6 @@ void main() {
         expect(bounds.right, 390);
         expect(bounds.bottom, 844);
         await capture('recording');
-        await tester.tap(find.byTooltip('How is this saved?'));
-        // The live recording timer keeps scheduling frames. Wait for the
-        // interaction rather than requiring an intentionally live UI to settle.
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.textContaining('Offline recordings'), findsOneWidget);
-        await tester.tap(find.text('Got it'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
         await tester.runAsync(() async {
           await tester.tap(find.byTooltip('Stop'));
         });
@@ -142,9 +133,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Preview recording'), findsOneWidget);
         await capture('preview');
+        await tester.ensureVisible(find.byTooltip('How is this saved?'));
+        await tester.tap(find.byTooltip('How is this saved?'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.textContaining('Offline recordings'), findsOneWidget);
+        await tester.tap(find.text('Got it'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.byTooltip('Discard recording'));
-        await tester.tap(find.byTooltip('Discard recording'));
+        await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
         await tester.pumpAndSettle();
       },
     );

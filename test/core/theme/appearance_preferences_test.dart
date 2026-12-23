@@ -120,17 +120,14 @@ void main() {
       ),
     );
     await pump(true);
-    final opacity = tester
-        .widget<FadeTransition>(find.byType(FadeTransition).last)
-        .opacity;
-    expect(opacity.value, .4);
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(opacity.value, .4);
+    await tester.pump();
+    expect(tester.binding.transientCallbackCount, 0);
     await pump(false);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(opacity.value, isNot(.4));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
     await pump(true);
-    expect(opacity.value, .4);
+    await tester.pump();
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
   testWidgets('shared snackbar content has zero animation when reduced', (

@@ -339,27 +339,19 @@ void main() {
                 await save(tester, '$name-articles');
               }
               if (screen == 'provider' && accent == 0 && !contrast) {
-                await tester.tap(find.byKey(const ValueKey('provider-tab-1')));
-                await tester.pumpAndSettle();
-                await save(
-                  tester,
-                  'provider-history-${dark ? 'dark' : 'light'}',
+                await tester.tap(
+                  find.byKey(const ValueKey('provider-profile')),
                 );
-                await tester.tap(find.byKey(const ValueKey('provider-tab-2')));
                 for (var i = 0; i < 12; i++) {
                   await tester.runAsync(
                     () =>
                         Future<void>.delayed(const Duration(milliseconds: 40)),
                   );
-                  await tester.pump();
+                  await tester.pump(const Duration(milliseconds: 100));
                 }
-                await tester.pump();
                 expect(find.byType(CircularProgressIndicator), findsNothing);
                 expect(tester.takeException(), isNull);
-                await save(
-                  tester,
-                  'provider-resources-${dark ? 'dark' : 'light'}',
-                );
+                expect(find.textContaining('Resources from'), findsOneWidget);
               }
               await unmount(tester);
             },

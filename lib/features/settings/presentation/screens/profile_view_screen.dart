@@ -1,3 +1,4 @@
+import '../../data/achievements_repository.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,16 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
         MediaQuery.highContrastOf(context),
       ),
       appBar: AppBar(title: const Text('Your profile')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(w.page, w.small, w.page, w.small),
+          child: WellnessAction(
+            label: 'Edit profile',
+            filled: true,
+            onPressed: () => context.push(AppRouter.editProfile),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: StreamBuilder<void>(
           stream: LocalDbService().accountChanges,
@@ -93,49 +104,37 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                   child: ListView(
                     padding: EdgeInsets.all(w.page),
                     children: [
-                      WellnessPanel(
-                        tinted: true,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ProfileAvatar(profile: p, size: 80),
-                            SizedBox(height: w.gap),
-                            Text(
-                              p?.name ?? 'Your profile',
-                              style: t.textTheme.headlineSmall,
-                            ),
-                            if (p != null &&
-                                p.showUsername &&
-                                (p.username?.trim().isNotEmpty ?? false)) ...[
-                              SizedBox(height: w.tight),
-                              Text(
-                                '@${p.username}',
-                                style: t.textTheme.bodyMedium?.copyWith(
-                                  color: t.colorScheme.onSurfaceVariant,
+                      Row(
+                        children: [
+                          ProfileAvatar(profile: p, size: 64),
+                          SizedBox(width: w.contentGap),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p?.name ?? 'Your profile',
+                                  style: t.textTheme.titleLarge,
                                 ),
-                              ),
-                            ],
-                            if (p?.bio?.trim().isNotEmpty ?? false) ...[
-                              SizedBox(height: w.contentGap),
-                              Text(p!.bio!),
-                            ],
-                            SizedBox(height: w.gap),
-                            WellnessAction(
-                              label: 'Edit profile',
-                              filled: true,
-                              onPressed: () =>
-                                  context.push(AppRouter.editProfile),
+                                if (p != null &&
+                                    p.showUsername &&
+                                    (p.username?.trim().isNotEmpty ?? false))
+                                  Text(
+                                    '@${p.username}',
+                                    style: t.textTheme.bodyMedium?.copyWith(
+                                      color: t.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: w.sectionSpacing),
-                      Text('Your space', style: t.textTheme.titleLarge),
-                      SizedBox(height: w.small),
-                      const Text(
-                        'Your check-ins, streak and achievements here are private.',
-                      ),
-                      SizedBox(height: w.contentGap),
+                      if (p?.bio?.trim().isNotEmpty ?? false) ...[
+                        SizedBox(height: w.contentGap),
+                        Text(p!.bio!),
+                      ],
+                      SizedBox(height: w.gap),
                       if (p?.showStats ?? true)
                         StreamBuilder<List<MoodEntry>>(
                           stream: _moods,
@@ -175,30 +174,14 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                             );
                           },
                         ),
+                      const _TrophyCard(),
+                      SizedBox(height: w.contentGap),
                       _link(
                         context,
                         Icons.history_rounded,
                         'Recent entries',
                         'Return to your mood log',
                         () => context.push(AppRouter.moodHistory),
-                      ),
-                      _link(
-                        context,
-                        Icons.emoji_events_outlined,
-                        'Achievements',
-                        'See your earned milestones',
-                        () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AchievementsScreen(),
-                          ),
-                        ),
-                      ),
-                      _link(
-                        context,
-                        Icons.bookmark_border_rounded,
-                        'Saved articles',
-                        'Keep helpful reads close',
-                        () => context.push(AppRouter.savedArticles),
                       ),
                       if (p != null &&
                           _owner != null &&
@@ -271,6 +254,82 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The latest trophies, or how to earn the first one.
+class _TrophyCard extends StatefulWidget {
+  const _TrophyCard();
+  @override
+  State<_TrophyCard> createState() => _TrophyCardState();
+}
+
+class _TrophyCardState extends State<_TrophyCard> {
+  late final _snapshot = AchievementsRepository().load();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return WellnessPanel(
+      child: FutureBuilder<AchievementSnapshot>(
+        future: _snapshot,
+        builder: (context, state) {
+          final data = state.data;
+          final titles = [
+            if (data != null) ...[
+              for (final challenge in data.challenges)
+                if (challenge.finished) challenge.title,
+              for (final milestone in WellnessMilestone.catalog.reversed)
+                if (data.awards.containsKey(milestone.id)) milestone.title,
+            ],
+          ].take(3).toList();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Trophies', style: text.titleSmall),
+              const SizedBox(height: 12),
+              if (titles.isEmpty)
+                Text(
+                  'Save a check-in to earn your first trophy.',
+                  style: text.bodySmall,
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final title in titles)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.emoji_events,
+                              size: 44,
+                              color: Color(0xFFE5A800),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: text.labelMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AchievementsScreen(),
+                  ),
+                ),
+                child: const Text('See all trophies'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

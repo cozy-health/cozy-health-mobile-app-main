@@ -228,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     }
     return AuthScaffold(
-      eyebrow: 'GOOD TO SEE YOU',
+      pinFooter: true,
       title: 'Welcome back.',
       subtitle: "It's good to see you again.",
       footer: AuthFooterLink(
@@ -249,6 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 24),
         AuthTextField(
           label: 'Password',
+          hint: 'Your password',
           error: _passwordError,
           controller: _passwordController,
           obscure: true,
@@ -260,35 +261,44 @@ class _LoginScreenState extends State<LoginScreen> {
           enabled: !_busy,
         ),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: _busy
-                ? null
-                : () => context.push(AppRouter.forgotPassword),
-            child: Text(
-              'Forgot password?',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: wellnessAccentInk(
-                  context,
-                  background: context.cozyColors.wellness.canvas(
-                    Theme.of(context).brightness,
-                    MediaQuery.highContrastOf(context),
-                  ),
-                ),
-                decoration: TextDecoration.underline,
+        Flex(
+          direction: MediaQuery.textScalerOf(context).scale(14) > 18
+              ? Axis.vertical
+              : Axis.horizontal,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              fit: MediaQuery.textScalerOf(context).scale(14) > 18
+                  ? FlexFit.loose
+                  : FlexFit.tight,
+              child: AuthSelectionRow(
+                key: const ValueKey('auth-stay-logged-in'),
+                label: 'Stay logged in',
+                value: _stayLoggedIn,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _stayLoggedIn = value),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        AuthSelectionRow(
-          key: const ValueKey('auth-stay-logged-in'),
-          label: 'Stay logged in',
-          value: _stayLoggedIn,
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _stayLoggedIn = value),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => context.push(AppRouter.forgotPassword),
+              child: Text(
+                'Forgot password?',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: wellnessAccentInk(
+                    context,
+                    background: context.cozyColors.wellness.canvas(
+                      Theme.of(context).brightness,
+                      MediaQuery.highContrastOf(context),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         if (_signInError case final message?) ...[
           SizedBox(height: context.cozyColors.wellness.small),
@@ -326,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen> {
           stayLoggedIn: _stayLoggedIn,
           onLoadingChanged: (value) => setState(() => _googleLoading = value),
         ),
-        const SizedBox(height: 24),
+        if (_biometricAvailable) const SizedBox(height: 24),
         if (_biometricAvailable)
           AuthPrimaryButton(
             isLoading: _biometricLoading,

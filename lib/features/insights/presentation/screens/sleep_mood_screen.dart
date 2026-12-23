@@ -1,12 +1,10 @@
+import '../widgets/chart_date_axis.dart';
+import '../widgets/insights_frame.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
-import '../../../../core/theme/app_spacing.dart';
-import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/motion.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../widgets/insight_card.dart';
 import '../widgets/chart_container.dart';
 import '../widgets/insights_feed.dart';
 
@@ -30,12 +28,21 @@ class _SleepMoodScreenState extends State<SleepMoodScreen>
   int get _count =>
       _points.fold<int>(0, (sum, row) => sum + (row['count'] as num).toInt());
   late Animation<double> _chartAnimation;
+  int _days = 30;
+
+  void _setDays(int days) {
+    setState(() {
+      _days = days;
+      _feed.sleep = null;
+    });
+    _feed.load(sleepMood: true, days: days);
+  }
 
   @override
   void initState() {
     super.initState();
     _feed.addListener(_refresh);
-    _feed.load(sleepMood: true);
+    _feed.load(sleepMood: true, days: _days);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -67,166 +74,61 @@ class _SleepMoodScreenState extends State<SleepMoodScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
+    return InsightsFrame(
+      selected: 2,
+      days: _days,
+      onDays: _setDays,
+      children: [
+        InsightsStatus(
+          onRetry: () => _feed.load(sleepMood: true, days: _days),
+          failureCount: _feed.failures,
+          loading: _feed.loading && _feed.sleep == null,
+          failed: _feed.failed,
+          empty: _points.isEmpty,
         ),
-        title: Text(
-          'Sleep & mood',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: pageGutter,
-            vertical: 16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const InsightCard(
-                icon: '💤',
-                title: 'Your sleep quality and\nmood patterns.',
-              ),
-              SizedBox(height: 32),
-
-              InsightsStatus(
-                onRetry: () => _feed.load(sleepMood: true),
-                failureCount: _feed.failures,
-                loading: _feed.loading && _feed.sleep == null,
-                failed: _feed.failed,
-                empty: _points.isEmpty,
-              ),
-              if (_points.isNotEmpty)
-                ChartContainer(
-                  title: 'Sleep & Mood Correlation',
-                  accessibleLabel:
-                      'Average mood intensity grouped by sleep quality over 30 days',
-                  tableColumns: const [
-                    DataColumn(label: Text('Sleep quality')),
-                    DataColumn(label: Text('Entries')),
-                    DataColumn(label: Text('Mood')),
-                  ],
-                  tableRows: _points
-                      .map(
-                        (row) => DataRow(
-                          cells: [
-                            DataCell(Text(row['sleep_quality'].toString())),
-                            DataCell(Text(row['count'].toString())),
-                            DataCell(
-                              Text(
-                                moodAverageToDisplay(
-                                  row['avg_intensity'] as num,
-                                ).toStringAsFixed(1),
-                              ),
-                            ),
-                          ],
+        if (_points.isNotEmpty) ...[
+          ChartContainer(
+            title: 'Sleep & Mood Correlation',
+            accessibleLabel:
+                'Average mood intensity grouped by sleep quality over $_days days',
+            tableColumns: const [
+              DataColumn(label: Text('Sleep quality')),
+              DataColumn(label: Text('Entries')),
+              DataColumn(label: Text('Mood')),
+            ],
+            tableRows: _points
+                .map(
+                  (row) => DataRow(
+                    cells: [
+                      DataCell(Text(row['sleep_quality'].toString())),
+                      DataCell(Text(row['count'].toString())),
+                      DataCell(
+                        Text(
+                          moodAverageToDisplay(
+                            row['avg_intensity'] as num,
+                          ).toStringAsFixed(1),
                         ),
-                      )
-                      .toList(),
-                  legend: Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _buildLegendItem(
-                        'Sleep quality (1-5)',
-                        AppColors.primary,
-                        true,
-                      ),
-                      SizedBox(width: 24),
-                      _buildLegendItem(
-                        'Mood',
-                        Theme.of(context).colorScheme.primary,
-                        false,
                       ),
                     ],
                   ),
-                  chart: AnimatedBuilder(
-                    animation: _chartAnimation,
-                    builder: (context, child) {
-                      return _buildDualLineChart();
-                    },
-                  ),
-                ),
-
-              SizedBox(height: 32),
-
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: AppSurface.border(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'What we noticed',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'Each point shows average mood intensity for a sleep quality rating. These are patterns, not causes.',
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.5,
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      '$_count mood entries included a sleep quality rating in the last 30 days.',
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 64),
+                )
+                .toList(),
+            legend: const InsightLegend(dashed: 'Sleep quality (1-5)'),
+            chart: AnimatedBuilder(
+              animation: _chartAnimation,
+              builder: (context, child) {
+                return _buildDualLineChart();
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          InsightNote(
+            lines: [
+              'Each point shows average mood intensity for a sleep quality rating. These are patterns, not causes.',
+              '$_count mood entries included a sleep quality rating in the last $_days days.',
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLegendItem(String label, Color color, bool isDashed) {
-    return Wrap(
-      children: [
-        Container(
-          width: 16,
-          height: 2,
-          color: isDashed ? Colors.transparent : color,
-          child: isDashed
-              ? Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  children: List.generate(
-                    3,
-                    (_) => Container(width: 4, height: 2, color: color),
-                  ),
-                )
-              : null,
-        ),
-        SizedBox(width: 8),
-        Text(
-          label,
-          style: AppTextStyles.body2.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.textMutedDark
-                : AppColors.textMutedLight,
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -235,16 +137,18 @@ class _SleepMoodScreenState extends State<SleepMoodScreen>
     return Column(
       children: [
         Expanded(
-          child: CustomPaint(
-            size: const Size(double.infinity, double.infinity),
-            painter: _DualLineChartPainter(
-              moodData: _points
-                  .map((row) => (row['avg_intensity'] as num).toDouble())
-                  .toList(),
-              sleepData: _points
-                  .map((row) => (row['sleep_quality'] as num).toDouble())
-                  .toList(),
-              animationValue: _chartAnimation.value,
+          child: ChartScale(
+            child: CustomPaint(
+              size: const Size(double.infinity, double.infinity),
+              painter: _DualLineChartPainter(
+                moodData: _points
+                    .map((row) => (row['avg_intensity'] as num).toDouble())
+                    .toList(),
+                sleepData: _points
+                    .map((row) => (row['sleep_quality'] as num).toDouble())
+                    .toList(),
+                animationValue: _chartAnimation.value,
+              ),
             ),
           ),
         ),
@@ -306,12 +210,12 @@ class _DualLineChartPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(0, size.height - moodData[0] / maxData * size.height),
         4,
-        Paint()..color = AppColors.success,
+        Paint()..color = AppColors.primary,
       );
       canvas.drawCircle(
         Offset(0, size.height - sleepData[0] / maxData * size.height),
         4,
-        Paint()..color = AppColors.primary,
+        Paint()..color = AppColors.textSubtleLight,
       );
     }
     _drawSleepLine(canvas, size, maxData, pointWidth);
@@ -366,8 +270,8 @@ class _DualLineChartPainter extends CustomPainter {
     }
 
     final sleepPaint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = 1.5
+      ..color = AppColors.textSubtleLight
+      ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
 
@@ -405,18 +309,8 @@ class _DualLineChartPainter extends CustomPainter {
     }
 
     final moodPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment.topCenter,
-        colors: [
-          AppColors.warmOrange,
-          AppColors.warmOrange,
-          AppColors.warmYellow,
-          AppColors.success,
-          AppColors.success,
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..strokeWidth = 2
+      ..color = AppColors.primary
+      ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
 

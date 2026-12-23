@@ -146,7 +146,7 @@ void main() {
     expect(find.text('Dr. Avery'), findsOneWidget);
     expect(
       find.textContaining(
-        'Written text is shared only after you review and confirm a copy.',
+        'Your writing is shared only when you review and send a copy.',
       ),
       findsOneWidget,
     );
@@ -154,7 +154,7 @@ void main() {
       find.textContaining('Recordings and transcripts stay private.'),
       findsOneWidget,
     );
-    expect(find.text('Link verified • Provider verified'), findsOneWidget);
+    expect(find.text('Connected · verified'), findsOneWidget);
     for (final entry in api.flags.entries) {
       final toggle = tester.widget<SwitchListTile>(
         find.byKey(ValueKey('consent-${entry.key}')),

@@ -71,10 +71,7 @@ void main() {
         actionLabel: 'Try again',
       ),
     );
-    expect(
-      tester.widget<AppButton>(find.byType(AppButton)).onPressed,
-      isNull,
-    );
+    expect(tester.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
   });
 
   testWidgets('dark icon and copy use active theme tokens', (tester) async {

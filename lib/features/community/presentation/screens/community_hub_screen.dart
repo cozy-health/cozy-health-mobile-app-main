@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -98,6 +99,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                           child: Text(
                             'Community',
                             style: t.textTheme.headlineMedium?.copyWith(
+                              fontSize: 26,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -145,12 +147,50 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     if (_groups)
                       const CommunityGroups()
                     else ...[
-                      WellnessAction(
-                        label: 'Create a post',
-                        filled: true,
-                        onPressed: CommunityModerationState.instance.restricted
-                            ? null
-                            : () => context.push(AppRouter.createPost),
+                      WellnessPanel(
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final prompt = Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: w.accentPanel(t.colorScheme),
+                                  child: Icon(
+                                    Icons.edit_outlined,
+                                    size: 20,
+                                    color: wellnessAccentInk(context),
+                                  ),
+                                ),
+                                SizedBox(width: w.contentGap),
+                                const Expanded(child: Text('Share something…')),
+                              ],
+                            );
+                            final create = WellnessAction(
+                              label: 'Create a post',
+                              filled: true,
+                              onPressed:
+                                  CommunityModerationState.instance.restricted
+                                  ? null
+                                  : () => context.push(AppRouter.createPost),
+                            );
+                            return MediaQuery.textScalerOf(context).scale(14) >
+                                    18
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      prompt,
+                                      SizedBox(height: w.contentGap),
+                                      create,
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Expanded(child: prompt),
+                                      create,
+                                    ],
+                                  );
+                          },
+                        ),
                       ),
                       SizedBox(height: w.gap),
                       SingleChildScrollView(
@@ -199,18 +239,32 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                         ),
                       ),
                       SizedBox(height: w.sectionSpacing),
-                      Text('Latest posts', style: t.textTheme.titleLarge),
-                      SizedBox(height: w.contentGap),
                       if (_repository.loading && widget.posts == null)
                         const LinearProgressIndicator(),
                       if (_repository.error != null &&
                           widget.posts == null) ...[
-                        Text(_repository.error!),
-                        const SizedBox(height: 12),
-                        WellnessAction(
-                          label: 'Retry community',
-                          onPressed: _repository.load,
+                        WellnessPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _repository.error!,
+                                style: t.textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Please check your connection and retry.',
+                              ),
+                              const SizedBox(height: 12),
+                              AppButton(
+                                text: 'Retry community',
+                                role: AppButtonRole.secondary,
+                                onPressed: _repository.load,
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(height: 16),
                       ],
                       if (posts.isEmpty &&
                           !_repository.loading &&

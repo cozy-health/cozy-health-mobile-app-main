@@ -3,11 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/models/quiz_attempt.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/clinical_assessment.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 /// Answers are visible only in the patient's result UI, never in provider payloads.
 class QuizResultContent extends StatelessWidget {
-  const QuizResultContent({super.key, required this.attempt});
+  const QuizResultContent({
+    super.key,
+    required this.attempt,
+    this.showAnswers = true,
+  });
   final QuizAttempt attempt;
+  final bool showAnswers;
   @override
   Widget build(BuildContext context) {
     final assessment = attempt.definition.isNotEmpty
@@ -40,7 +46,7 @@ class QuizResultContent extends StatelessWidget {
           ),
         Text(
           attempt.quizTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
+          style: Theme.of(context).textTheme.titleMedium,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -48,15 +54,15 @@ class QuizResultContent extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             border: AppSurface.border(context),
-            color: dark ? AppColors.accentSkyDark : AppColors.accentSky,
-            borderRadius: BorderRadius.circular(8),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
             children: [
               Text(
                 '${attempt.totalScore}',
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: wellnessAccentInk(context),
                 ),
               ),
               if (complete)
@@ -70,21 +76,24 @@ class QuizResultContent extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
+              if ((attempt.metadata['result_snapshot']
+                      as Map?)?['recommendation']
+                  case final String advice) ...[
+                const SizedBox(height: 8),
+                Text(advice, textAlign: TextAlign.center),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                'Not a substitute for professional care. This is not a diagnosis.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        if ((attempt.metadata['result_snapshot'] as Map?)?['recommendation']
-            is String)
-          Text(
-            (attempt.metadata['result_snapshot'] as Map)['recommendation']
-                as String,
-          ),
-        const Text(
-          'Not a substitute for professional care. This is not a diagnosis.',
-          textAlign: TextAlign.center,
-        ),
-        if (complete) ...[
+        if (complete && showAnswers) ...[
           const SizedBox(height: 24),
           Text('Your responses', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),

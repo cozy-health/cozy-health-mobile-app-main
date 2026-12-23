@@ -60,3 +60,13 @@ class ProductionAndroidConfigTest(unittest.TestCase):
                 config['client'][0]['client_info']['android_client_info']['package_name'] = 'org.cozyhealth.app.dev'
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.prepare(config)
+
+
+class ProductionDefaultTest(unittest.TestCase):
+    def test_builds_use_production_unless_development_is_requested(self):
+        root = Path(__file__).resolve().parents[2]
+        dart = (root / 'lib/core/constants/api_constants.dart').read_text(encoding='utf-8')
+        self.assertIn("defaultValue: 'production'", dart)
+        self.assertIn("environment == 'development'\n      ? 'https://api-dev.cozyhealth.org/api/v1'", dart)
+        gradle = (root / 'android/app/build.gradle.kts').read_text(encoding='utf-8')
+        self.assertIn('dartDefines["COZY_ENVIRONMENT"] != "development"', gradle)

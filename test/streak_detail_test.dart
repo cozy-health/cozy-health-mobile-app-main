@@ -70,10 +70,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('7 days'), findsOneWidget);
-      expect(find.text('99 days'), findsNothing);
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('99'), findsNothing);
       expect(find.text('0 of 2 rest days saved'), findsOneWidget);
-      expect(find.text('2026-10-08 · Rest day used'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('2026-10-08 · Rest day used'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -92,11 +95,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('99 days'), findsNothing);
+    expect(find.text('99'), findsNothing);
     fixture.fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
   });
 
   testWidgets(

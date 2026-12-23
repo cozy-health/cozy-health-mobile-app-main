@@ -20,6 +20,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
   bool _busy = false;
   String? _error;
   String _category = 'General';
+  late bool _idea = widget.feedback;
   String _requestId = const Uuid().v4();
   String? _lastPayload;
   Future<void> _submit() async {
@@ -32,7 +33,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       _busy = true;
       _error = null;
     });
-    final payload = '$_category:${_message.text.trim()}';
+    final payload = '$_idea:$_category:${_message.text.trim()}';
     if (_lastPayload != payload) {
       _requestId = const Uuid().v4();
       _lastPayload = payload;
@@ -41,8 +42,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       await ApiClient().post(
         '/support/reports',
         data: {
-          'subject':
-              '${widget.feedback ? 'Feedback' : 'Problem report'}: $_category',
+          'subject': '${_idea ? 'Feedback' : 'Problem report'}: $_category',
           'message': _message.text.trim(),
           'request_id': _requestId,
         },
@@ -76,47 +76,84 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       SecurityBlur(child: _buildReport(context));
 
   Widget _buildReport(BuildContext context) => SettingsReferenceScaffold(
-    appBar: AppBar(
-      title: Text(widget.feedback ? 'Share feedback' : 'Report a problem'),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(pageGutter),
-      children: [
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _category,
-          decoration: const InputDecoration(labelText: 'Category'),
-          items: [
-            for (final name in ['General', 'Bug', 'Feature request', 'Account'])
-              DropdownMenuItem(value: name, child: Text(name)),
-          ],
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _category = value ?? 'General'),
-        ),
-        const SizedBox(height: 20),
-        TextField(
-          controller: _message,
-          enabled: !_busy,
-          onChanged: (_) => setState(() {}),
-          maxLength: 10000,
-          minLines: 6,
-          maxLines: 14,
-          decoration: const InputDecoration(
-            labelText: 'Your message',
-            alignLabelWithHint: true,
+    appBar: AppBar(title: const Text('Contact us')),
+    body: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(pageGutter),
+              children: [
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('A problem')),
+                    ButtonSegment(value: true, label: Text('An idea')),
+                  ],
+                  selected: {_idea},
+                  onSelectionChanged: _busy
+                      ? null
+                      : (value) => setState(() => _idea = value.first),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [
+                    for (final name in [
+                      'General',
+                      'Bug',
+                      'Feature request',
+                      'Account',
+                    ])
+                      DropdownMenuItem(value: name, child: Text(name)),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) =>
+                            setState(() => _category = value ?? 'General'),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _message,
+                  enabled: !_busy,
+                  onChanged: (_) => setState(() {}),
+                  maxLength: 10000,
+                  minLines: 6,
+                  maxLines: 14,
+                  decoration: InputDecoration(
+                    hintText: _idea
+                        ? 'What would you like to see?'
+                        : 'What happened, and on which screen?',
+                  ),
+                ),
+                Text(
+                  'Support messages are not read in real time. If you feel unsafe, reach someone you trust.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(_error!),
+                  ),
+              ],
+            ),
           ),
-        ),
-        const Text(
-          'Screenshot attachments are not available yet. Please describe the screen and what happened.',
-        ),
-        const SizedBox(height: 16),
-        if (_error != null) Text(_error!),
-        FilledButton(
-          onPressed: _busy || _message.text.trim().isEmpty ? null : _submit,
-          child: Text(_busy ? 'Submitting…' : 'Submit'),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _busy || _message.text.trim().isEmpty
+                    ? null
+                    : _submit,
+                child: Text(_busy ? 'Sending…' : 'Send'),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

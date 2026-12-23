@@ -9,6 +9,12 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../onboarding/presentation/screens/steps/focus_areas_step.dart';
 import '../../../onboarding/presentation/screens/steps/challenges_step.dart';
+import '../widgets/reminder_step.dart';
+import '../widgets/setup_progress.dart';
+import '../../../settings/data/native_billing_service.dart';
+import '../../../settings/presentation/widgets/plan_chooser.dart';
+import '../../../../core/services/push_notification_service.dart';
+import '../../../../core/data/demo_mode.dart';
 
 class PersonalizationScreen extends StatefulWidget {
   const PersonalizationScreen({super.key});
@@ -23,6 +29,15 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
   final _local = LocalDbService();
   late final _owner = _local.activeUserId;
   final _generation = TokenStorage.generation;
+  bool _reminderStep = false;
+  bool _planStep = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPlans();
+  }
+
   bool _saving = false;
   bool _saveFailed = false;
 
@@ -36,6 +51,41 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     setState(() {
       if (!selection.add(value)) selection.remove(value);
     });
+  }
+
+  /// A reminder needs a signed-in account with a profile to save it on.
+  bool get _offersReminder =>
+      PushNotificationService.canOfferForOwner(_owner) &&
+      !DemoMode.instance.enabled &&
+      _local.getUserProfile() != null &&
+      _local.getUserProfile()?.pushConsent != true;
+
+  /// Plans appear only when the store can really sell one on this phone.
+  void _afterReminder() {
+    if (!mounted) return;
+    if (_current &&
+        !DemoMode.instance.enabled &&
+        PlanOffer.fromStore(NativeBillingService.instance).options.isNotEmpty) {
+      setState(() {
+        _reminderStep = false;
+        _planStep = true;
+      });
+    } else {
+      context.go(AppRouter.home);
+    }
+  }
+
+  /// Fetched early so the prices are ready by the time the step is reached.
+  Future<void> _loadPlans() async {
+    if (!PushNotificationService.canOfferForOwner(_owner) ||
+        DemoMode.instance.enabled) {
+      return;
+    }
+    try {
+      await NativeBillingService.instance.load();
+    } catch (_) {
+      // No prices means no plans step; Settings still offers them later.
+    }
   }
 
   Future<void> _finish({required bool skip}) async {
@@ -73,7 +123,11 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       if (_owner != null && !_owner.startsWith('guest_')) {
         _local.processSyncQueue();
       }
-      context.go(AppRouter.home);
+      if (_offersReminder) {
+        setState(() => _reminderStep = true);
+      } else {
+        _afterReminder();
+      }
     } catch (_) {
       if (!mounted || !_current) return;
       setState(() {
@@ -121,9 +175,15 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       ],
     );
     final content = [
-      Text('Step 1 of 2', style: theme.textTheme.labelLarge),
-      SizedBox(height: w.tight),
-      Text('Make Cozy yours', style: theme.textTheme.headlineMedium),
+      const SetupProgress(step: 1),
+      SizedBox(height: w.gap),
+      Text(
+        'Make Cozy yours',
+        style: theme.textTheme.headlineMedium?.copyWith(
+          fontSize: 26,
+          height: 1.25,
+        ),
+      ),
       SizedBox(height: w.small),
       Text(
         'Pick focus areas and current challenges to guide your Home suggestions. Both are optional.',
@@ -147,39 +207,59 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
         MediaQuery.highContrastOf(context),
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final scrollActions =
-                    box.maxHeight < w.touch * 8 ||
-                    MediaQuery.textScalerOf(context).scale(w.label) >
-                        w.label + w.small;
-                final list = SingleChildScrollView(
-                  padding: EdgeInsets.all(w.page),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [...content, if (scrollActions) actions],
+        child: _planStep
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: w.onboardingContentWidth,
                   ),
-                );
-                if (scrollActions) return list;
-                return Column(
-                  children: [
-                    Expanded(child: list),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: w.page,
-                        vertical: w.small,
-                      ),
-                      child: actions,
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
+                  child: PlanStep(onDone: () => context.go(AppRouter.home)),
+                ),
+              )
+            : _reminderStep
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: w.onboardingContentWidth,
+                  ),
+                  child: ReminderStep(onDone: _afterReminder),
+                ),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: w.onboardingContentWidth,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final scrollActions =
+                          box.maxHeight < w.touch * 8 ||
+                          MediaQuery.textScalerOf(context).scale(w.label) >
+                              w.label + w.small;
+                      final list = SingleChildScrollView(
+                        padding: EdgeInsets.all(w.page),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [...content, if (scrollActions) actions],
+                        ),
+                      );
+                      if (scrollActions) return list;
+                      return Column(
+                        children: [
+                          Expanded(child: list),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: w.page,
+                              vertical: w.small,
+                            ),
+                            child: actions,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
       ),
     );
   }

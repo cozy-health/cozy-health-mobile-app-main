@@ -25,15 +25,9 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('selected result'), findsOneWidget);
-    expect(
-      find.textContaining('future results remain private'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('Individual answers are not shared'),
-      findsOneWidget,
-    );
+    expect(find.text('Total score and what it means'), findsOneWidget);
+    expect(find.text('Future results, until you share them'), findsOneWidget);
+    expect(find.text('Your individual answers'), findsOneWidget);
     expect(accepted, isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

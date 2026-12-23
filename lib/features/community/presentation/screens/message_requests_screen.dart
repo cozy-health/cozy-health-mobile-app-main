@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
 import 'package:go_router/go_router.dart';
 import '../community_theme.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class MessageRequestsScreen extends StatefulWidget {
   const MessageRequestsScreen({super.key});
@@ -46,13 +47,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
       appBar: AppBar(
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text('Requests', style: context.communityHeading3),
         centerTitle: false,
       ),
@@ -102,7 +97,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                     child: Text(
                       username.substring(0, 1).toUpperCase(),
                       style: context.communityBody1.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: wellnessAccentInk(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),

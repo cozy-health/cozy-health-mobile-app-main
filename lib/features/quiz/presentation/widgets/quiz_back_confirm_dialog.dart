@@ -1,7 +1,6 @@
 import '../../../../core/widgets/cozy_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 
 class QuizBackConfirmDialog extends StatelessWidget {
@@ -39,7 +38,9 @@ class QuizBackConfirmDialog extends StatelessWidget {
           onPressed: () => context.pop(true),
           child: Text(
             'Leave',
-            style: AppTextStyles.body1.copyWith(color: AppColors.danger),
+            style: AppTextStyles.body1.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
           ),
         ),
       ],

@@ -1,9 +1,7 @@
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
 import 'package:cozy_health/core/theme/cozy_colors.dart';
-import 'package:cozy_health/core/theme/wellness_tokens.dart';
 import 'package:cozy_health/core/widgets/illustration_plate.dart';
-import 'package:cozy_health/core/artwork/content_artwork.dart';
 import 'package:cozy_health/features/content/data/published_articles_repository.dart';
 import 'package:cozy_health/features/content/presentation/widgets/recommended_article_grid.dart';
 import 'package:cozy_health/features/quiz/presentation/screen/quiz_detail_screen.dart';
@@ -18,15 +16,14 @@ const articleSlugs = [
   'putting-a-mood-check-in-into-context',
   'asking-for-the-kind-of-support-you-want',
 ];
-const assessmentArtwork = {
-  'wellbeing-check': 'assets/png/home_quiz_brain.png',
-  'cozy-coping-and-resilience': 'assets/png/copingandresilence.png',
-  'cozy-emotional-well-being': 'assets/png/emotional_wellbeing.png',
-  'cozy-low-mood': 'assets/png/depression.png',
-  'cozy-social-and-relationship-well-being':
-      'assets/png/social_relationship.png',
-  'cozy-stress-and-anxiety': 'assets/png/stressandanxiety.png',
-};
+const assessmentSlugs = [
+  'wellbeing-check',
+  'cozy-coping-and-resilience',
+  'cozy-emotional-well-being',
+  'cozy-low-mood',
+  'cozy-social-and-relationship-well-being',
+  'cozy-stress-and-anxiety',
+];
 
 Map<String, dynamic> assessment(String slug) => {
   'slug': slug,
@@ -34,22 +31,6 @@ Map<String, dynamic> assessment(String slug) => {
   'questions': <Map<String, dynamic>>[],
   'definition_version': 'published-version',
 };
-
-Future<void> captureAssessment(
-  WidgetTester tester,
-  String name,
-  String asset,
-) async {
-  if (!const bool.fromEnvironment('SURFACE_SCREENSHOTS')) return;
-  await tester.runAsync(
-    () => precacheImage(
-      AssetImage(asset),
-      tester.element(find.byType(Image).first),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await captureSurface(tester, name);
-}
 
 void main() {
   setUp(installLocalTestFonts);
@@ -77,81 +58,23 @@ void main() {
     },
   );
 
-  testWidgets('each published assessment uses its own existing illustration', (
+  testWidgets('assessment intros show no artwork in light or dark', (
     tester,
   ) async {
-    for (final entry in assessmentArtwork.entries) {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          builder: (_, child) =>
-              RepaintBoundary(key: surfaceCaptureKey, child: child!),
-          home: QuizDetailScreen(extra: {'definition': assessment(entry.key)}),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final image = tester.widget<Image>(find.byType(Image).first);
-      expect(
-        (image.image as AssetImage).assetName,
-        entry.value,
-        reason: entry.key,
-      );
-      await captureAssessment(
-        tester,
-        'e06-assessment-${entry.key}',
-        entry.value,
-      );
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      for (final slug in assessmentSlugs) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: QuizDetailScreen(extra: {'definition': assessment(slug)}),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(Image), findsNothing, reason: slug);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
-
-  testWidgets('dark assessment artwork has a legible illustration plate', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark,
-        builder: (_, child) =>
-            RepaintBoundary(key: surfaceCaptureKey, child: child!),
-        home: QuizDetailScreen(
-          extra: {'definition': assessment('cozy-stress-and-anxiety')},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final plate = find.ancestor(
-      of: find.byType(Image).first,
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration as BoxDecoration).color ==
-                const WellnessTokens().artworkSurface,
-      ),
-    );
-    expect(plate, findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await captureAssessment(
-      tester,
-      'e06-assessment-dark',
-      'assets/png/stressandanxiety.png',
-    );
-  });
-
-  test(
-    'unknown content has a neutral fallback and clinical slugs stay supported',
-    () {
-      expect(
-        ContentArtwork.assessment('unknown'),
-        'assets/png/home_quiz_brain.png',
-      );
-      expect(
-        ContentArtwork.assessment('gad-7'),
-        'assets/png/stressandanxiety.png',
-      );
-      expect(ContentArtwork.assessment('phq-9'), 'assets/png/depression.png');
-      expect(ContentArtwork.article(), 'assets/png/recommended_wellbeing.png');
-    },
-  );
 
   testWidgets(
     'article cards retain contrast and taps across themes at large text',

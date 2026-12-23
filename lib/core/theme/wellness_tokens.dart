@@ -42,7 +42,8 @@ class WellnessTokens {
     BlendMode.modulate,
   );
   Duration get transition => const Duration(milliseconds: 180);
-  Duration get launchMinimum => const Duration(milliseconds: 250);
+  // Long enough for the logo pieces and the name to arrive.
+  Duration get launchMinimum => const Duration(milliseconds: 1400);
   Duration get launchExit => const Duration(milliseconds: 280);
   Duration get launchTimeout => const Duration(seconds: 8);
   double get launchIcon => 96;

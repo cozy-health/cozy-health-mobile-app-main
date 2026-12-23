@@ -88,34 +88,75 @@ class _ReferralScreenState extends State<ReferralScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.all(w.page),
-          children: [
-            const Text(
-              'If Cozy Health has helped you, share it with someone who might need it.',
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Padding(
+                padding: EdgeInsets.all(w.page),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox.shrink(),
+                    Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 48,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: .12),
+                          child: Icon(
+                            Icons.group_outlined,
+                            size: 44,
+                            color: wellnessAccentInk(context),
+                          ),
+                        ),
+                        SizedBox(height: w.section),
+                        Text(
+                          'Share Cozy Health',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        SizedBox(height: w.small),
+                        const Text(
+                          'Send it to someone who might need it.',
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: w.gap),
+                        const SelectableText(
+                          ReferralScreen.invitationUrl,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_error != null) ...[
+                          SizedBox(height: w.contentGap),
+                          Semantics(liveRegion: true, child: Text(_error!)),
+                        ],
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: w.section),
+                        WellnessAction(
+                          key: const ValueKey('invite-share'),
+                          label: _sharing ? 'Opening sharing…' : 'Share link',
+                          filled: true,
+                          onPressed: _sharing ? null : _share,
+                        ),
+                        SizedBox(height: w.contentGap),
+                        WellnessAction(
+                          key: const ValueKey('invite-copy'),
+                          label: 'Copy link',
+                          onPressed: _copy,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-            SizedBox(height: w.gap),
-            const WellnessPanel(
-              child: SelectableText(ReferralScreen.invitationUrl),
-            ),
-            SizedBox(height: w.gap),
-            WellnessAction(
-              key: const ValueKey('invite-share'),
-              label: _sharing ? 'Opening sharing…' : 'Share link',
-              filled: true,
-              onPressed: _sharing ? null : _share,
-            ),
-            SizedBox(height: w.contentGap),
-            WellnessAction(
-              key: const ValueKey('invite-copy'),
-              label: 'Copy link',
-              onPressed: _copy,
-            ),
-            if (_error != null) ...[
-              SizedBox(height: w.contentGap),
-              Semantics(liveRegion: true, child: Text(_error!)),
-            ],
-          ],
+          ),
         ),
       ),
     );

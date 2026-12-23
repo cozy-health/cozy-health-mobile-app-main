@@ -1,3 +1,4 @@
+import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
 import 'package:cozy_health/core/widgets/security_blur.dart';
@@ -65,7 +66,7 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
     final resource = switch (event['resource_type']) {
       'client' => 'your profile',
       'mood' => 'your mood entries',
-      'journal' => 'your journal summaries',
+      'journal' => 'your journals',
       'quiz' => 'your assessment results',
       'note' => 'provider notes',
       'consent' => 'your sharing choices',
@@ -87,22 +88,38 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
     final provider = event['provider'] as Map? ?? {};
     final timestamp = DateTime.tryParse(event['created_at']?.toString() ?? '');
     final practice = provider['practice']?.toString();
-    return ListTile(
-      title: Text(provider['name']?.toString() ?? 'Provider'),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (practice != null && practice.isNotEmpty) Text(practice),
-          Text(_description(event)),
-          Text(
-            timestamp == null
-                ? 'Time unavailable'
-                : DateFormat('MMM d, y • h:mm a').format(timestamp.toLocal()),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          title: Text(provider['name']?.toString() ?? 'Provider'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (practice != null && practice.isNotEmpty) Text(practice),
+              Text(_description(event)),
+              Text(
+                timestamp == null
+                    ? 'Time unavailable'
+                    : DateFormat(
+                        'MMM d, y • h:mm a',
+                      ).format(timestamp.toLocal()),
+              ),
+            ],
           ),
-        ],
+          isThreeLine: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+        ),
       ),
-      isThreeLine: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
     );
   }
 
@@ -112,7 +129,7 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
 
   Widget _buildProtected(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Provider Access Log')),
+      appBar: AppBar(title: const Text('Provider access log')),
       body: SafeArea(
         child: RefreshIndicator.adaptive(
           onRefresh: _load,
@@ -141,10 +158,11 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
                   ),
                 if (!_loading && _error == null && _events.isEmpty)
                   const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      'No provider has accessed your data yet.',
-                      textAlign: TextAlign.center,
+                    padding: EdgeInsets.only(top: 140),
+                    child: EmptyState(
+                      icon: Icons.lock_outline,
+                      title: 'Nothing yet',
+                      subtitle: 'No provider has accessed your data yet.',
                     ),
                   ),
                 for (final event in _events) _event(event),

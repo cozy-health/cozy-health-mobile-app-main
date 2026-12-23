@@ -1,4 +1,4 @@
-import '../../../auth/presentation/widgets/auth_ui.dart';
+import '../../../../core/widgets/password_validation.dart';
 import '../../../../core/theme/app_spacing.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -83,14 +83,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-          tooltip: 'Back',
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: const Text('Change password'),
         centerTitle: false,
       ),
@@ -114,7 +107,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 onChanged: _onNewPasswordChanged,
               ),
               SizedBox(height: 12),
-              PasswordStrengthBar(password: _newController.text),
+              PasswordValidation(password: _newController.text),
               SizedBox(height: 24),
               _FormField(
                 label: 'Confirm New Password',
@@ -124,7 +117,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               SizedBox(height: 48),
               AppButton(
                 text: _isLoading ? 'Saving...' : 'Save Password',
-                onPressed: _isLoading ? null : _save,
+                onPressed:
+                    _isLoading ||
+                        !PasswordValidation.isStrong(_newController.text)
+                    ? null
+                    : _save,
               ),
               SizedBox(height: 48),
             ],

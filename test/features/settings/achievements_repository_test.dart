@@ -18,7 +18,7 @@ class AwardApi extends Fake implements ApiClient {
   int reads = 0;
   Completer<void>? gate;
   final started = Completer<void>();
-  List<Map<String, dynamic>> rows = [];
+  List<Map<String, dynamic>> rows = [], challenges = [];
   @override
   Future<dynamic> get(
     String path, {
@@ -27,6 +27,13 @@ class AwardApi extends Fake implements ApiClient {
     bool withAuth = true,
     Options? options,
   }) async {
+    if (path == '/wellness/challenges') {
+      if (fail) throw StateError('Offline');
+      return Response(
+        requestOptions: RequestOptions(path: path),
+        data: {'data': challenges},
+      );
+    }
     expect(path, '/wellness/achievements');
     reads++;
     if (!started.isCompleted) started.complete();
@@ -138,4 +145,40 @@ void main() {
     expect(result.localOnly, true);
     expect(api.reads, 0);
   });
+  test(
+    'Finished challenges count as trophies, unfinished ones do not',
+    () async {
+      final api = AwardApi()
+        ..rows = [
+          {'milestone': 'challenge_7', 'earned_date': '2026-12-20'},
+        ]
+        ..challenges = [
+          {
+            'id': 7,
+            'name': 'Breathing breaks',
+            'tasks': ['a', 'b'],
+            'completed_days': [1, 2],
+          },
+          {
+            'id': 8,
+            'name': 'A mindful week',
+            'tasks': ['a', 'b'],
+            'completed_days': [1],
+          },
+          // Finished, but this server has not kept the date yet.
+          {
+            'id': 9,
+            'name': 'Rest',
+            'tasks': ['a'],
+            'completed_days': [1],
+          },
+        ];
+      final result = await AchievementsRepository(api: api).load();
+      expect(result.challenges.map((c) => c.finished), [true, false, true]);
+      expect(result.challenges.first.earned, DateTime.utc(2026, 12, 20));
+      expect(result.challenges.last.earned, isNull);
+      expect(result.earnedCount, 2);
+      expect(result.total, 8);
+    },
+  );
 }

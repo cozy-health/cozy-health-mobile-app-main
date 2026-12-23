@@ -2,9 +2,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_reference_scaffold.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/routing/app_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class DataExportScreen extends StatefulWidget {
   const DataExportScreen({super.key, this.local, this.tokens, this.sharing});
@@ -106,28 +109,64 @@ class _DataExportScreenState extends State<DataExportScreen> {
 
   @override
   Widget build(BuildContext context) => SettingsReferenceScaffold(
-    appBar: AppBar(title: const Text('Export your saved data')),
+    appBar: AppBar(title: const Text('Your data')),
     body: ListView(
       padding: const EdgeInsets.all(pageGutter),
       children: [
-        const Text(
-          'Create a JSON file containing the account details, mood logs, journals, and conversations currently saved on this device.',
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'This is a device export, not a complete cloud archive. Cloud-only records and audio files are not included. No export email is sent.',
-        ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _busy ? null : _export,
-          child: Text(_busy ? 'Preparing…' : 'Create and share JSON'),
-        ),
-        if (_status != null)
+        _card(
           Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Text(_status!),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Copy saved on this phone',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Account details, mood logs, journals and conversations on this device. Audio and cloud-only records are not included.',
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _busy ? null : _export,
+                  child: Text(_busy ? 'Preparing…' : 'Create and share file'),
+                ),
+                if (_status != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(_status!),
+                  ),
+              ],
+            ),
           ),
+        ),
+        _request(Icons.download_outlined, 'Ask for your full account data'),
+        _request(Icons.person_outline, 'Correct your profile details'),
       ],
+    ),
+  );
+
+  Widget _card(Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
+  Widget _request(IconData icon, String title) => _card(
+    ListTile(
+      leading: Icon(icon, color: wellnessAccentInk(context)),
+      title: Text(title),
+      subtitle: const Text('Reviewed by our team.'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(AppRouter.privacyRequests),
     ),
   );
 }

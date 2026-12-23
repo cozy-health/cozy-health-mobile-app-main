@@ -227,7 +227,7 @@ void main() {
     expect(find.text('Assistant'), findsNothing);
     await tester.tap(find.text('Community'));
     expect(selected, 3);
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Journal'));
     expect(selected, 4);
   });
 
@@ -252,13 +252,13 @@ void main() {
       'Activity',
       'Provider',
       'Community',
-      'Settings',
+      'Journal',
     ]) {
       final bounds = tester.getRect(find.text(label));
       expect(bounds.left, greaterThanOrEqualTo(0));
       expect(bounds.right, lessThanOrEqualTo(320));
     }
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Journal'));
     expect(selected, 4);
     expect(tester.takeException(), isNull);
   });

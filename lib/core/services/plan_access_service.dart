@@ -5,7 +5,11 @@ import 'feature_flags_service.dart';
 import 'local_db_service.dart';
 
 class PlanAccessException extends ApiException {
-  PlanAccessException(super.message) : super(statusCode: 403);
+  PlanAccessException(super.message, {this.upgrade = false})
+    : super(statusCode: 403);
+
+  /// True when the server confirmed that a plan would unlock the action.
+  final bool upgrade;
 }
 
 /// Per-account permissions from the server. Offline use is bounded by
@@ -68,6 +72,7 @@ class PlanAccessService {
           }.contains(feature)
           ? 'An active plan is needed for this action. You can still view your records and reach someone you trust.'
           : 'This action needs an active Student or Premium plan. Your existing records remain available.',
+      upgrade: true,
     );
   }
 

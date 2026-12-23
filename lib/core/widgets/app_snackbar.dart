@@ -14,7 +14,7 @@ class AppSnackbar {
   static void dismiss() => _dismissCurrent?.call();
   static SnackBar saved({required String type, required String id}) => success(
     LocalDbService().hasPending(type, id)
-        ? 'Saved locally — will sync when online'
+        ? 'Saved on this phone. It will sync later.'
         : 'Saved',
   );
   static final _failures = <String, int>{};

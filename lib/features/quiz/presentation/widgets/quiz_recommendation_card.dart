@@ -2,6 +2,7 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/widgets/app_pressable.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class QuizRecommendationCard extends StatelessWidget {
   final VoidCallback onTap;
@@ -40,7 +41,7 @@ class QuizRecommendationCard extends StatelessWidget {
                   Text(
                     'Recommended for you',
                     style: AppTextStyles.body2.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: wellnessAccentInk(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -66,7 +67,7 @@ class QuizRecommendationCard extends StatelessWidget {
             Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Theme.of(context).colorScheme.primary,
+              color: wellnessAccentInk(context),
             ),
           ],
         ),

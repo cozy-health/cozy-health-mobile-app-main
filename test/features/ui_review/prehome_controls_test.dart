@@ -1,3 +1,5 @@
+import 'package:cozy_health/core/widgets/app_pressable.dart';
+import 'package:cozy_health/core/widgets/password_validation.dart';
 import 'package:cozy_health/features/personalization/presentation/screens/personalization_screen.dart';
 import 'package:cozy_health/features/auth/presentation/screens/congratulations_screen.dart';
 import 'package:cozy_health/core/api/api_client.dart';
@@ -147,7 +149,9 @@ void main() {
           await tester.pumpAndSettle();
           final before = tester.widget<AuthSelectionRow>(row).value;
           await tester.tap(
-            find.text(tester.widget<AuthSelectionRow>(row).label),
+            entry.key == 'login'
+                ? find.text(tester.widget<AuthSelectionRow>(row).label)
+                : find.descendant(of: row, matching: find.byType(AppPressable)),
           );
           await tester.pumpAndSettle();
           expect(tester.widget<AuthSelectionRow>(row).value, !before);
@@ -231,7 +235,13 @@ void main() {
       await tap('Continue');
       await tester.enterText(fields.first, 'SyntheticPass9!');
       await tester.pumpAndSettle();
-      expect(find.text('Strong'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PasswordValidation),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsNWidgets(5),
+      );
       await tester.enterText(fields.last, 'SyntheticPass9!');
 
       transport.status = 400;

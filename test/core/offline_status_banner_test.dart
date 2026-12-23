@@ -21,7 +21,7 @@ void main() {
       networkOffline.value = true;
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-      await tester.tap(find.byTooltip('Retry connection'));
+      await tester.tap(find.text('Retry connection'));
       expect(retries, 1);
       networkOffline.value = false;
       await tester.pumpAndSettle();

@@ -51,14 +51,33 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   Widget build(BuildContext context) {
     final value = widget.url ?? widget.profile?.avatarUrl;
     final colors = Theme.of(context).colorScheme;
+    final initials = (widget.profile?.name ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first.toUpperCase())
+        .join();
     final fallback = ColoredBox(
       color: colors.primaryContainer,
       child: Center(
-        child: Icon(
-          Icons.person_outline,
-          color: colors.onPrimaryContainer,
-          size: widget.size * .5,
-        ),
+        child: initials.isEmpty
+            ? Icon(
+                Icons.person_outline,
+                color: colors.onPrimaryContainer,
+                size: widget.size * .5,
+              )
+            : ExcludeSemantics(
+                child: Text(
+                  initials,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    color: colors.onPrimaryContainer,
+                    fontSize: widget.size * .34,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
       ),
     );
     Widget child = fallback;

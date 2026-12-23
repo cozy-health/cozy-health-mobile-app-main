@@ -42,11 +42,7 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        leading: BackButton(
           onPressed: () => context.canPop()
               ? context.pop()
               : context.go(AppRouter.contentHome),

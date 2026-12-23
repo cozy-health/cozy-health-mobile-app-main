@@ -167,7 +167,7 @@ void main() {
   }
 
   Future<void> select(WidgetTester tester) async {
-    await tap(tester, find.text('Choose a built-in avatar'));
+    await tap(tester, find.text('See all 24 avatars'));
     await tap(tester, find.bySemanticsLabel('Open Peeps avatar 2'));
   }
 
@@ -220,8 +220,7 @@ void main() {
       await tap(tester, find.byKey(const Key('edit-profile-picture')));
       expect(tester.testTextInput.isVisible, isFalse);
       await select(tester);
-      await tap(tester, find.text('Cancel selection'));
-      await tap(tester, find.byTooltip('Close'));
+      await tap(tester, find.text('Cancel').last);
       expect(
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
         'Unsaved name',
@@ -260,7 +259,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('Retry account check'), findsOneWidget);
-      await tap(tester, find.byTooltip('Close'));
+      await tap(tester, find.text('Cancel').last);
       expect(find.byType(AvatarPickerSheet), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -478,7 +477,7 @@ void main() {
   ) async {
     await mount(tester);
     await tap(tester, find.text('Change photo'));
-    await tap(tester, find.text('Choose a built-in avatar'));
+    await tap(tester, find.text('See all 24 avatars'));
     expect(find.byType(ProfileAvatar), findsNWidgets(25));
     for (var index = 1; index <= 24; index++) {
       expect(find.bySemanticsLabel('Open Peeps avatar $index'), findsOneWidget);
@@ -541,36 +540,49 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
-  iosTestWidgets(
-    'grid and preview reset their scroll position at large text sizes',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: EditProfileScreen(guestLookup: () async => false),
+  iosTestWidgets('choosing an avatar keeps your place at large text sizes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
         ),
-      );
-      await tester.pumpAndSettle();
-      await tap(tester, find.text('Change photo'));
-      await tap(tester, find.text('Choose a built-in avatar'));
-      ScrollController controller() => tester
-          .widget<SingleChildScrollView>(
-            find.descendant(
-              of: find.byType(AvatarPickerSheet),
-              matching: find.byType(SingleChildScrollView),
+        home: EditProfileScreen(guestLookup: () async => false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Change photo'));
+    await tap(tester, find.text('See all 24 avatars'));
+    ScrollController controller() => tester
+        .widget<SingleChildScrollView>(
+          find.descendant(
+            of: find.byType(AvatarPickerSheet),
+            matching: find.byType(SingleChildScrollView),
+          ),
+        )
+        .controller!;
+    final last = find.bySemanticsLabel('Open Peeps avatar 24');
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    final place = controller().offset;
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(controller().offset, place);
+    expect(
+      tester
+          .widget<WellnessAction>(
+            find.byWidgetPredicate(
+              (w) => w is WellnessAction && w.label == 'Save picture',
             ),
           )
-          .controller!;
-      expect(controller().offset, 0);
-      await tap(tester, find.bySemanticsLabel('Open Peeps avatar 24'));
-      expect(controller().offset, 0);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+          .onPressed,
+      isNotNull,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

@@ -240,12 +240,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('How are you feeling?'), findsOneWidget);
       expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byType(LinearProgressIndicator),
-            )
-            .value,
-        .2,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Check-in, step 1 of 5',
+        ),
+        findsOneWidget,
       );
       expect(find.text('You have an unsaved check-in. Resume?'), findsNothing);
       final feeling = find.byKey(
@@ -298,12 +298,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('What made you feel this way?'), findsOneWidget);
       expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byType(LinearProgressIndicator),
-            )
-            .value,
-        .6,
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Check-in, step 3 of 5',
+        ),
+        findsOneWidget,
       );
       expect(find.text('You have an unsaved check-in. Resume?'), findsNothing);
       final cause = find.byKey(

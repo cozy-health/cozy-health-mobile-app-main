@@ -160,26 +160,18 @@ void main() {
     });
   }
 
-  testWidgets(
-    'onboarding plays V2 once; returning from information is static',
-    (tester) async {
-      await mount(tester);
-      final artwork = find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName ==
-                'assets/png/cozy-onboarding-v2.webp',
-      );
-      expect(artwork, findsOneWidget);
-      await tap(tester, 'Learn more');
-      expect(find.text(OnboardingData.pages[1].title), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-      await tester.pumpAndSettle();
-      expect(find.text('Understand Your Emotions'), findsOneWidget);
-      expect(artwork, findsNothing);
-    },
-  );
+  testWidgets('Introduction advances with Next and ends at account choice', (
+    tester,
+  ) async {
+    await mount(tester);
+    for (final page in OnboardingData.pages.skip(1)) {
+      await tap(tester, 'Next');
+      expect(find.text(page.title), findsOneWidget);
+    }
+    await tap(tester, 'Continue');
+    expect(find.text('destination:${AppRouter.welcome}'), findsOneWidget);
+    expect(await OnboardingService().hasCompletedOnboarding(), isTrue);
+  });
 
   testWidgets('Reduce Motion uses the static first-page artwork in dark mode', (
     tester,
@@ -204,7 +196,7 @@ void main() {
       await mount(tester);
       expect(await OnboardingService().hasCompletedOnboarding(), isFalse);
       await capture(tester, 'intro-emotions');
-      await tap(tester, 'Get started');
+      await tap(tester, 'Skip');
       expect(find.text('destination:${AppRouter.welcome}'), findsOneWidget);
       expect(await OnboardingService().hasCompletedOnboarding(), isTrue);
       expect(await local.getUserPreferences(), isNull);
@@ -216,12 +208,11 @@ void main() {
     'Optional information retains community and privacy introductions',
     (tester) async {
       await mount(tester);
-      await tap(tester, 'Learn more');
+      await tap(tester, 'Next');
       expect(find.text(OnboardingData.pages[1].title), findsOneWidget);
+      await tap(tester, 'Next');
       expect(find.text(OnboardingData.pages[2].title), findsOneWidget);
       await capture(tester, 'intro-information');
-      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-      await tester.pumpAndSettle();
       expect(await OnboardingService().hasCompletedOnboarding(), isFalse);
       expect(await local.getUserPreferences(), isNull);
     },
@@ -231,13 +222,13 @@ void main() {
     tester,
   ) async {
     await mount(tester);
-    await tap(tester, 'Learn more');
+    await tap(tester, 'Next');
     await tester.pumpWidget(const SizedBox.shrink());
     expect(await OnboardingService().hasCompletedOnboarding(), isFalse);
     expect(local.syncQueueBox.values, isEmpty);
     await mount(tester);
     expect(find.text(OnboardingData.pages.first.title), findsOneWidget);
-    await tap(tester, 'Get started');
+    await tap(tester, 'Skip');
     expect(await OnboardingService().hasCompletedOnboarding(), isTrue);
     expect(find.text('destination:${AppRouter.welcome}'), findsOneWidget);
   });
@@ -374,7 +365,7 @@ void main() {
       'Intro and preferences remain usable at $size and enlarged text',
       (tester) async {
         await mount(tester, size: size, textScale: 2, reduceMotion: true);
-        await tap(tester, 'Get started');
+        await tap(tester, 'Skip');
         expect(find.text('destination:${AppRouter.welcome}'), findsOneWidget);
         await mount(
           tester,
@@ -400,10 +391,8 @@ void main() {
         Theme.of(tester.element(find.byType(Scaffold))).brightness,
         Brightness.dark,
       );
-      await tap(tester, 'Learn more');
-      await tester.tap(find.byKey(const ValueKey('wellness-sheet-close')));
-      await tester.pumpAndSettle();
-      expect(find.text(OnboardingData.pages[0].title), findsOneWidget);
+      await tap(tester, 'Next');
+      expect(find.text(OnboardingData.pages[1].title), findsOneWidget);
       await capture(tester, 'intro-dark');
     },
   );

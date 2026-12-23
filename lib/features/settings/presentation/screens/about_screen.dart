@@ -58,14 +58,8 @@ class AboutScreen extends StatelessWidget {
     return SettingsReferenceScaffold(
       appBar: AppBar(
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-          tooltip: 'Back',
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
+        title: const Text('About'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -79,14 +73,17 @@ class AboutScreen extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    border: AppSurface.border(context),
-                    color: AppSurface.tint(
-                      context,
-                      Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
-                    ),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(32),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: .14),
+                        blurRadius: 40,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -104,13 +101,11 @@ class AboutScreen extends StatelessWidget {
                 'Cozy Health',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.heading1.copyWith(
-                  fontSize: 28,
+                  fontSize: 22,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              SizedBox(height: 4),
-              const InstalledBuildLabel(),
-              SizedBox(height: 16),
+              SizedBox(height: 8),
               Center(
                 child: SizedBox(
                   width: 300,
@@ -125,7 +120,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: 48),
+              SizedBox(height: 16),
 
               Container(
                 decoration: BoxDecoration(
@@ -136,7 +131,6 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     _AboutRow(
-                      icon: Icons.star_border,
                       label: 'Our mission',
                       onTap: () => _showContentModal(
                         context,
@@ -155,7 +149,6 @@ class AboutScreen extends StatelessWidget {
                       ),
                     ),
                     _AboutRow(
-                      icon: Icons.eco_outlined,
                       label: 'How we\'re different',
                       onTap: () => _showContentModal(
                         context,
@@ -174,7 +167,6 @@ class AboutScreen extends StatelessWidget {
                       ),
                     ),
                     _AboutRow(
-                      icon: Icons.people_outline,
                       label: 'Team',
                       onTap: () =>
                           _showContentModal(context, 'Team', _teamText),
@@ -190,7 +182,6 @@ class AboutScreen extends StatelessWidget {
                       ),
                     ),
                     _AboutRow(
-                      icon: Icons.description_outlined,
                       label: 'Open source licenses',
                       onTap: () async {
                         final info = await PackageInfo.fromPlatform();
@@ -222,7 +213,6 @@ class AboutScreen extends StatelessWidget {
                         ),
                       ),
                       _AboutRow(
-                        icon: Icons.thumb_up_outlined,
                         label: 'Rate Cozy Health',
                         onTap: () {
                           AppSnackbar.show(
@@ -239,16 +229,8 @@ class AboutScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(height: 48),
-              Text(
-                'Made with care.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.textSubtleDark
-                      : AppColors.textSubtleLight,
-                ),
-              ),
+              SizedBox(height: 12),
+              const InstalledBuildLabel(),
               SizedBox(height: 48),
             ],
           ),
@@ -317,22 +299,17 @@ class AboutScreen extends StatelessWidget {
       "Mental health tools shouldn't feel like productivity apps. They should feel like a quiet room, a warm cup of tea, someone who listens. Cozy Health exists to make daily reflection feel gentle — not another thing to optimize. We're not here to gamify your feelings. We're here to help you notice them.";
 
   static const String _differentText =
-      "No streaks you can break. No ads. No upselling on your hardest days. Your journal is private by default. Your data is yours. We'll never sell it or train AI on it without your explicit permission. And if you ever need real help, we'll connect you — fast.";
+      "No ads. Streaks come with rest days, so one missed day doesn't undo your progress. Your journal is private by default. Your data is yours. We'll never sell it or train AI on it without your explicit permission. Cozy is not an emergency service. If you are in danger, call your local emergency number.";
 
   static const String _teamText =
       "Small team. Based in Lagos. Building for people who need this.";
 }
 
 class _AboutRow extends StatelessWidget {
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _AboutRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _AboutRow({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -345,12 +322,6 @@ class _AboutRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              Icon(
-                icon,
-                color: Theme.of(context).colorScheme.onSurface,
-                size: 24,
-              ),
-              SizedBox(width: 16),
               Expanded(
                 child: Text(
                   label,
@@ -361,7 +332,7 @@ class _AboutRow extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.arrow_forward,
+                Icons.chevron_right,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.textMutedDark
                     : AppColors.textMutedLight,

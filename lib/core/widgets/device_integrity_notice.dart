@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/device_integrity_service.dart';
+import 'app_button.dart';
+import 'wellness_panel.dart';
 
 class DeviceIntegrityNotice extends StatefulWidget {
   const DeviceIntegrityNotice({super.key, required this.child, this.service});
@@ -28,16 +30,38 @@ class _DeviceIntegrityNoticeState extends State<DeviceIntegrityNotice> {
           Align(
             alignment: Alignment.topCenter,
             child: SafeArea(
-              child: MaterialBanner(
-                content: const Text(
-                  'This device may be rooted or jailbroken. Your information may be less protected. You can continue.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => setState(() => _dismissed = true),
-                    child: const Text('Dismiss'),
+              minimum: const EdgeInsets.all(20),
+              child: Material(
+                type: MaterialType.transparency,
+                child: WellnessPanel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.shield_outlined,
+                            color: wellnessAccentInk(context),
+                          ),
+                          const SizedBox(width: 16),
+                          const Expanded(
+                            child: Text(
+                              'This device may be rooted or jailbroken. Your information may be less protected. You can continue.',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      AppButton(
+                        text: 'Dismiss',
+                        role: AppButtonRole.secondary,
+                        onPressed: () => setState(() => _dismissed = true),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

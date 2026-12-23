@@ -15,6 +15,7 @@ import '../widgets/inline_cta.dart';
 import '../widgets/save_button.dart';
 import '../widgets/article_card_compact.dart';
 import '../../data/content_repository.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class ArticleDetailScreen extends StatefulWidget {
   final Map<String, dynamic> extra;
@@ -97,11 +98,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
               AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
-                leading: IconButton(
-                  icon: Icon(
-                    Icons.arrow_back,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+                leading: BackButton(
                   onPressed:
                       widget.onBack ??
                       () {
@@ -192,7 +189,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         child: Text(
                           category,
                           style: AppTextStyles.body2.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
+                            color: wellnessAccentInk(context),
                             fontWeight: FontWeight.w500,
                             fontSize: 14,
                           ),

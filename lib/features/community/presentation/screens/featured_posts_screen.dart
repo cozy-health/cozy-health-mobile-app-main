@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/data/demo_mode.dart';
 import 'package:go_router/go_router.dart';
 import '../community_theme.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class FeaturedPostsScreen extends StatelessWidget {
   const FeaturedPostsScreen({super.key});
@@ -28,10 +29,7 @@ class FeaturedPostsScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityText),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text('Featured', style: context.communityHeading3),
         centerTitle: false,
       ),
@@ -104,17 +102,13 @@ class FeaturedPostsScreen extends StatelessWidget {
           if (isPrimary) ...[
             Row(
               children: [
-                Icon(
-                  Icons.star,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 20,
-                ),
+                Icon(Icons.star, color: wellnessAccentInk(context), size: 20),
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     'Featured',
                     style: context.communityBody2.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: wellnessAccentInk(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

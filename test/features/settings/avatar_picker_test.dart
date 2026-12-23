@@ -129,7 +129,7 @@ void main() {
     (tester) async {
       final repo = FakeAvatarRepository();
       await mount(tester, repo);
-      await tap(tester, find.text('Choose a built-in avatar'));
+      await tap(tester, find.text('See all 24 avatars'));
       expect(find.byType(ProfileAvatar), findsNWidgets(24));
       await tap(tester, find.bySemanticsLabel('Open Peeps avatar 2'));
       expect(repo.saves, 0);
@@ -155,7 +155,7 @@ void main() {
   ) async {
     final repo = FakeAvatarRepository()..fail = true;
     await mount(tester, repo);
-    await tap(tester, find.text('Choose a built-in avatar'));
+    await tap(tester, find.text('See all 24 avatars'));
     await tap(tester, find.bySemanticsLabel('Open Peeps avatar 3'));
     await tap(tester, find.text('Save picture'));
     expect(find.textContaining('Could not save'), findsOneWidget);
@@ -168,7 +168,7 @@ void main() {
   testWidgets('guests can browse avatars but cannot save', (tester) async {
     final repo = FakeAvatarRepository();
     await mount(tester, repo, guest: true);
-    await tap(tester, find.text('Choose a built-in avatar'));
+    await tap(tester, find.text('See all 24 avatars'));
     await tap(tester, find.bySemanticsLabel('Open Peeps avatar 4'));
     expect(
       tester
@@ -187,7 +187,7 @@ void main() {
     final repo = FakeAvatarRepository();
     await mount(tester, repo);
     await tap(tester, find.text('Remove photo'));
-    await tap(tester, find.text('Cancel'));
+    await tap(tester, find.text('Cancel').last);
     expect(repo.saves, 0);
     await tap(tester, find.text('Remove photo'));
     await tap(tester, find.text('Remove'));
@@ -226,7 +226,7 @@ void main() {
             final prefix =
                 'avatar_${dark ? 'dark' : 'light'}_${contrast ? 'contrast' : 'normal'}_${landscape ? 'landscape' : 'portrait'}';
             await captureSurface(tester, '${prefix}_options');
-            await tap(tester, find.text('Choose a built-in avatar'));
+            await tap(tester, find.text('See all 24 avatars'));
             await captureSurface(tester, '${prefix}_grid');
             await tap(tester, find.bySemanticsLabel('Open Peeps avatar 1'));
             await captureSurface(tester, '${prefix}_preview');

@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cozy_health/core/widgets/friendly_error.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_exceptions.dart';
@@ -472,14 +473,31 @@ class _ProviderScreenState extends State<ProviderScreen>
     }
   }
 
+  static const _sharingChoices = {
+    'moods': ('Mood check-ins', 'With triggers and coping choices'),
+    'journals': (
+      'Journal entries',
+      'Title, type, word count and date. Your writing is shared only when you review and send a copy. Recordings and transcripts stay private.',
+    ),
+    'quizzes': ('Assessment results', 'Scores and what they mean'),
+    'notes': ('Provider notes', 'Let them add notes'),
+  };
+
+  Widget _choiceCard(Widget child) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
   Widget _consentToggles() {
     final flags = _provider?['consent_flags'] as Map? ?? {};
-    const labels = {
-      'moods': 'Share mood entries',
-      'journals': 'Share journal summaries',
-      'quizzes': 'Share assessment results',
-      'notes': 'Allow provider notes',
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -489,20 +507,18 @@ class _ProviderScreenState extends State<ProviderScreen>
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        for (final entry in labels.entries)
-          SwitchListTile.adaptive(
-            key: ValueKey('consent-${entry.key}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(entry.value),
-            subtitle: entry.key == 'journals'
-                ? const Text(
-                    'Shares title, type, word count and date. Written text is shared only after you review and confirm a copy. Recordings and transcripts stay private.',
-                  )
-                : null,
-            value: flags[entry.key] == true,
-            onChanged: _offline || _updatingConsent != null || _removing
-                ? null
-                : (value) => _updateConsent(entry.key, value),
+        for (final entry in _sharingChoices.entries)
+          _choiceCard(
+            SwitchListTile.adaptive(
+              key: ValueKey('consent-${entry.key}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Text(entry.value.$1),
+              subtitle: Text(entry.value.$2),
+              value: flags[entry.key] == true,
+              onChanged: _offline || _updatingConsent != null || _removing
+                  ? null
+                  : (value) => _updateConsent(entry.key, value),
+            ),
           ),
         if (_updatingConsent != null) const LinearProgressIndicator(),
       ],
@@ -516,6 +532,28 @@ class _ProviderScreenState extends State<ProviderScreen>
   Widget _buildProvider(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Text(
+          _hasProvider
+              ? 'Connection settings'
+              : _hasPendingProvider
+              ? 'Your provider'
+              : 'Connect a provider',
+        ),
+        actions: [
+          if (_hasPendingProvider &&
+              !_hasProvider &&
+              _provider?['verification_actor'] == 'provider')
+            IconButton(
+              tooltip: 'Invitation options',
+              onPressed: _offline || _sending || _removing
+                  ? null
+                  : _showInvitationOptions,
+              icon: const Icon(Icons.more_horiz),
+            ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -527,36 +565,25 @@ class _ProviderScreenState extends State<ProviderScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        3.sh,
-                        _header(context),
-                        5.sh,
-
-                        Text(
-                          'Care Provider',
-                          style: AppTextStyles.heading1.copyWith(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-
                         2.sh,
-
-                        Text(
-                          _hasProvider
-                              ? 'Your therapist is connected to your account.'
-                              : _hasPendingProvider
-                              ? (_provider?['verification_actor'] == 'provider'
-                                    ? 'Your provider will enter the emailed code in their dashboard to connect.'
-                                    : 'Enter the verification code to complete your existing request.')
-                              : 'Add your personal therapist by entering their email address.',
-                          style: AppTextStyles.body1.copyWith(
-                            color: Theme.of(
+                        if (!_hasProvider && !_hasPendingProvider) ...[
+                          Text(
+                            'Invite your provider',
+                            style: Theme.of(
                               context,
-                            ).colorScheme.onSurfaceVariant,
-                            height: 1.4,
+                            ).textTheme.headlineSmall?.copyWith(fontSize: 24),
                           ),
-                        ),
+                          1.sh,
+                          Text(
+                            'We email them an invitation. Nothing is shared until you choose.',
+                            style: AppTextStyles.body1.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
 
                         3.sh,
 
@@ -599,71 +626,23 @@ class _ProviderScreenState extends State<ProviderScreen>
     );
   }
 
-  Widget _header(BuildContext context) {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => context.pop(),
-          child: Row(
-            children: [
-              Icon(
-                Icons.arrow_back,
-                size: 22,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-              Text(
-                'Back',
-                style: AppTextStyles.body2.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Center(
-            child: Text(
-              'Provider',
-              style: AppTextStyles.heading2.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: 14.w),
-      ],
-    );
-  }
-
   Widget _addTherapistForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('Therapist Name'),
-        _inputField(controller: nameController, hintText: 'Dr Sarah Johnson'),
+        _label('Name'),
+        _inputField(controller: nameController, hintText: 'Their name'),
 
         2.sh,
 
-        _label('Therapist Email'),
+        _label('Email'),
         _inputField(
           controller: emailController,
-          hintText: 'therapist@example.com',
+          hintText: 'name@clinic.com',
           keyboardType: TextInputType.emailAddress,
         ),
 
         2.sh,
-
-        Text(
-          'Choose what to share. Cozy will email your provider a connection code. They will review your choices before connecting.',
-          style: AppTextStyles.body2.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            height: 1.4,
-          ),
-        ),
-
-        4.sh,
 
         _invitationChoices(),
         2.sh,
@@ -678,12 +657,6 @@ class _ProviderScreenState extends State<ProviderScreen>
   }
 
   Widget _invitationChoices() {
-    const labels = {
-      'moods': 'Share mood entries, triggers and coping choices',
-      'journals': 'Share journal summaries',
-      'quizzes': 'Share assessment results',
-      'notes': 'Allow provider notes',
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -696,21 +669,19 @@ class _ProviderScreenState extends State<ProviderScreen>
         const Text(
           'All choices start off. You can connect without sharing wellness information and change your choices later.',
         ),
-        for (final entry in labels.entries)
-          SwitchListTile.adaptive(
-            key: ValueKey('invitation-${entry.key}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(entry.value),
-            subtitle: entry.key == 'journals'
-                ? const Text(
-                    'Shares title, type, word count and date. Written text is shared only after you review and confirm a copy. Recordings and transcripts stay private.',
-                  )
-                : null,
-            value: _invitationFlags[entry.key]!,
-            onChanged: _offline || _sending
-                ? null
-                : (value) =>
-                      setState(() => _invitationFlags[entry.key] = value),
+        for (final entry in _sharingChoices.entries)
+          _choiceCard(
+            SwitchListTile.adaptive(
+              key: ValueKey('invitation-${entry.key}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Text(entry.value.$1),
+              subtitle: Text(entry.value.$2),
+              value: _invitationFlags[entry.key]!,
+              onChanged: _offline || _sending
+                  ? null
+                  : (value) =>
+                        setState(() => _invitationFlags[entry.key] = value),
+            ),
           ),
       ],
     );
@@ -903,94 +874,138 @@ class _ProviderScreenState extends State<ProviderScreen>
     }
   }
 
+  Future<void> _showInvitationOptions() => showWellnessSheet<void>(
+    context: context,
+    builder: (sheet) {
+      void run(Future<void> Function() action) {
+        Navigator.pop(sheet);
+        action();
+      }
+
+      return WellnessSheet(
+        title: 'Your invitation',
+        showClose: false,
+        children: [
+          if (_canShareInvitation)
+            WellnessSheetOption(
+              icon: Icons.arrow_upward,
+              label: _resendSeconds > 0
+                  ? 'Resend in ${_resendSeconds}s'
+                  : 'Resend invitation',
+              subtitle: 'Sends a new code.',
+              onPressed: _resendSeconds > 0
+                  ? null
+                  : () => run(_requestProvider),
+            ),
+          WellnessSheetOption(
+            icon: Icons.person_outline,
+            label: 'Wrong provider email?',
+            subtitle: 'Cancels the old invitation.',
+            onPressed: () => run(_editProviderEmail),
+          ),
+          WellnessSheetOption(
+            icon: Icons.lock_outline,
+            label: 'Cancel request',
+            onPressed: () => run(_removeProvider),
+          ),
+          WellnessAction(label: 'Close', onPressed: () => Navigator.pop(sheet)),
+        ],
+      );
+    },
+  );
+
   Widget _pendingInvitation() {
     final email = _provider?['provider_email']?.toString() ?? '';
+    final text = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final chosen = [
+      for (final entry in _sharingChoices.entries)
+        if (_invitationFlags[entry.key] == true) entry.value.$1,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Waiting for your provider',
-          style: AppTextStyles.heading2.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+          style: text.headlineSmall?.copyWith(fontSize: 24),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           _provider?['invitation_sent_at'] == null
               ? 'The invitation email could not be queued. Resend it to $email or cancel this request.'
-              : 'The invitation was queued for $email. Your provider signs in with this email and selects Accept patient invitation to enter the code. Codes expire after 15 minutes.',
+              : 'They sign in with $email and enter this code in their dashboard to connect.',
+          style: text.bodyMedium?.copyWith(color: muted),
         ),
         const SizedBox(height: 16),
-        if (_canShareInvitation) ...[
-          const Text('Your connection code'),
-          SelectableText(
-            _provider!['invitation_code'].toString(),
-            key: const ValueKey('provider-invitation-code'),
-            style: Theme.of(context).textTheme.headlineMedium,
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            border: AppSurface.border(context),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(18),
           ),
-          Text(
-            'Expires ${_invitationExpiresAt!.toLocal().toString().substring(0, 16)}',
+          child: Column(
+            children: _canShareInvitation
+                ? [
+                    const Text('Your connection code'),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      _provider!['invitation_code'].toString(),
+                      key: const ValueKey('provider-invitation-code'),
+                      style: text.headlineLarge?.copyWith(
+                        color: wellnessAccentInk(context),
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Expires ${DateFormat('d MMMM, HH:mm').format(_invitationExpiresAt!.toLocal())}',
+                      style: text.bodySmall,
+                    ),
+                    TextButton(
+                      onPressed: _sending ? null : _copyInvitationCode,
+                      child: const Text('Copy code'),
+                    ),
+                  ]
+                : [
+                    Text(
+                      _invitationExpiresAt != null && _invitationExpired
+                          ? 'This connection code has expired. Resend the invitation to get a new code.'
+                          : 'Resend the invitation to get a code you can copy or share.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
           ),
-          const Text(
-            'You can share this invitation elsewhere. Only the provider signed in with the invited email can accept it.',
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: _sending ? null : _copyInvitationCode,
-                child: const Text('Copy code'),
-              ),
-              TextButton(
-                onPressed: _sending ? null : _shareInvitation,
-                child: const Text('Share invitation'),
-              ),
-            ],
-          ),
-        ] else
-          Text(
-            _invitationExpiresAt != null && _invitationExpired
-                ? 'This connection code has expired. Resend the invitation to get a new code.'
-                : 'Resend the invitation to get a code you can copy or share.',
-          ),
+        ),
         const SizedBox(height: 16),
-        for (final type in _invitationFlags.keys)
-          Text(
-            '${_invitationFlags[type]! ? "Selected to share" : "Private"}: $type',
-          ),
-        const SizedBox(height: 12),
-        const Text(
-          'No information is available to the provider until they confirm. You can cancel this invitation at any time.',
+        Text(
+          chosen.isEmpty
+              ? 'You have not chosen to share anything.'
+              : 'Shared once they connect: ${chosen.join(', ')}.',
+          textAlign: TextAlign.center,
+          style: text.bodySmall,
         ),
         const SizedBox(height: 24),
-        AppButton(
-          text: 'Check connection status',
-          onPressed: _sending || _removing ? null : _loadProvider,
-          isOutlined: true,
-        ),
-        const SizedBox(height: 12),
-        AppButton(
-          text: _resendSeconds > 0
-              ? 'Resend in ${_resendSeconds}s'
-              : 'Resend invitation',
-          isLoading: _sending,
-          onPressed: _offline || _sending || _removing || _resendSeconds > 0
-              ? null
-              : _requestProvider,
-        ),
-        const SizedBox(height: 12),
+        if (_canShareInvitation && _provider?['invitation_sent_at'] != null)
+          AppButton(
+            text: 'Share invitation',
+            isLoading: _sending,
+            onPressed: _sending ? null : _shareInvitation,
+          )
+        else
+          AppButton(
+            text: _resendSeconds > 0
+                ? 'Resend in ${_resendSeconds}s'
+                : 'Resend invitation',
+            isLoading: _sending,
+            onPressed: _offline || _sending || _removing || _resendSeconds > 0
+                ? null
+                : _requestProvider,
+          ),
         TextButton(
-          onPressed: _offline || _sending || _removing
-              ? null
-              : _editProviderEmail,
-          child: const Text('Wrong provider email?'),
-        ),
-        const SizedBox(height: 12),
-        AppButton(
-          text: 'Cancel request',
-          isLoading: _removing,
-          onPressed: _offline || _removing || _sending ? null : _removeProvider,
-          isOutlined: true,
+          onPressed: _sending || _removing ? null : _loadProvider,
+          child: const Text('Check connection status'),
         ),
       ],
     );
@@ -1086,13 +1101,20 @@ class _ProviderScreenState extends State<ProviderScreen>
           child: Row(
             children: [
               CircleAvatar(
-                radius: 28,
+                radius: 20,
                 backgroundColor: Theme.of(
                   context,
                 ).colorScheme.primary.withValues(alpha: 0.12),
-                child: Icon(
-                  Icons.medical_services_outlined,
-                  color: Theme.of(context).colorScheme.primary,
+                child: Text(
+                  name
+                      .replaceFirst(RegExp(r'^Dr\.?\s+'), '')
+                      .characters
+                      .take(1)
+                      .toString()
+                      .toUpperCase(),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: wellnessAccentInk(context),
+                  ),
                 ),
               ),
 
@@ -1128,11 +1150,10 @@ class _ProviderScreenState extends State<ProviderScreen>
                     0.8.sh,
                     Text(
                       _provider?['provider_verified'] == true
-                          ? 'Link verified • Provider verified'
-                          : 'Link verified • Provider verification pending',
+                          ? 'Connected · verified'
+                          : 'Connected · verification pending',
                       style: AppTextStyles.body2.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1144,16 +1165,18 @@ class _ProviderScreenState extends State<ProviderScreen>
 
         3.sh,
 
-        Text(
-          'Sharing permissions',
-          style: Theme.of(context).textTheme.titleMedium,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            'What they can see',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
         ),
         _consentToggles(),
 
         3.sh,
 
-        Align(
-          alignment: AlignmentDirectional.centerStart,
+        Center(
           child: TextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
@@ -1203,11 +1226,13 @@ class _ProviderScreenState extends State<ProviderScreen>
         fillColor: Theme.of(context).colorScheme.surface,
         contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: AppColors.borderLight),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
       ),

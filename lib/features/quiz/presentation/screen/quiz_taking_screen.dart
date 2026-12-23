@@ -1,3 +1,4 @@
+import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:flutter/material.dart';
@@ -183,28 +184,42 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                     : Column(
                         children: [
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Column(
                               children: [
-                                IconButton(
-                                  tooltip: 'Back',
-                                  onPressed: _currentIndex == 0
-                                      ? _leave
-                                      : () => setState(() => _currentIndex--),
-                                  icon: const Icon(Icons.chevron_left),
+                                Row(
+                                  children: [
+                                    IconButton.outlined(
+                                      tooltip: _currentIndex == 0
+                                          ? 'Close'
+                                          : 'Back',
+                                      onPressed: _currentIndex == 0
+                                          ? _leave
+                                          : () =>
+                                                setState(() => _currentIndex--),
+                                      icon: Icon(
+                                        _currentIndex == 0
+                                            ? Icons.close
+                                            : Icons.arrow_back,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      '${_currentIndex + 1} of ${_questions.length}',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelMedium,
+                                    ),
+                                    const SafetyHelpAction(),
+                                  ],
                                 ),
-                                Expanded(
-                                  child: ProgressTrack(
-                                    value:
-                                        (_currentIndex + 1) / _questions.length,
-                                    semanticLabel:
-                                        'Question ${_currentIndex + 1} of ${_questions.length}',
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Close',
-                                  onPressed: _leave,
-                                  icon: const Icon(Icons.close),
+                                const SizedBox(height: 8),
+                                ProgressTrack(
+                                  value:
+                                      (_currentIndex + 1) / _questions.length,
+                                  semanticLabel:
+                                      'Question ${_currentIndex + 1} of ${_questions.length}',
                                 ),
                               ],
                             ),
@@ -214,11 +229,6 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                               key: ValueKey(_currentIndex),
                               padding: const EdgeInsets.all(pageGutter),
                               children: [
-                                Text(
-                                  'Question ${_currentIndex + 1} of ${_questions.length}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 16),
                                 if (_assessment != null) ...[
                                   Text(
                                     _assessment.questionTimeframe,
@@ -268,7 +278,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                               context,
                                             ).colorScheme.surface,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(18),
                                         side: BorderSide(
                                           color:
                                               _answers[_currentIndex] ==
@@ -282,7 +292,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                         ),
                                       ),
                                       child: InkWell(
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(18),
                                         onTap: () => setState(
                                           () => _answers[_currentIndex] =
                                               _assessment.options(
@@ -292,7 +302,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                         ),
                                         child: Container(
                                           constraints: const BoxConstraints(
-                                            minHeight: 56,
+                                            minHeight: 72,
                                           ),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 16,
@@ -300,15 +310,6 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                           ),
                                           child: Row(
                                             children: [
-                                              Expanded(
-                                                child: Text(
-                                                  _assessment.options(
-                                                        _currentIndex,
-                                                      )[index]['label']
-                                                      as String,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
                                               Icon(
                                                 _answers[_currentIndex] ==
                                                         _assessment.options(
@@ -318,6 +319,15 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                                     : Icons
                                                           .radio_button_unchecked,
                                                 size: 20,
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Text(
+                                                  _assessment.options(
+                                                        _currentIndex,
+                                                      )[index]['label']
+                                                      as String,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -339,7 +349,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                   width: double.infinity,
                                   child: FilledButton(
                                     style: FilledButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(48),
+                                      minimumSize: const Size.fromHeight(60),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(16),
                                       ),

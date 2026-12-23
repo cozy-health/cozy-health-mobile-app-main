@@ -10,6 +10,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/chat_repository.dart';
 import '../../models/chat.dart';
 import '../../../../core/services/local_db_service.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class ConversationHistoryScreen extends StatefulWidget {
   const ConversationHistoryScreen({super.key, required this.conversations});
@@ -76,7 +77,7 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
                 child: Text(
                   '+ New conversation',
                   style: AppTextStyles.body1.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: wellnessAccentInk(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

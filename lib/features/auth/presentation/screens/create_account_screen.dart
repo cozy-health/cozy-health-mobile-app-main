@@ -1,3 +1,4 @@
+import '../../../../core/widgets/password_validation.dart';
 import '../widgets/protected_signin.dart';
 import '../../../../core/widgets/analytics_opt_in.dart';
 import '../../../../core/services/usage_analytics.dart';
@@ -7,7 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/api/api_exceptions.dart';
 import '../../../../core/theme/cozy_colors.dart';
-import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../data/auth_service.dart';
 import '../widgets/auth_ui.dart';
@@ -43,7 +43,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final password = _passwordController.text;
     return _nameController.text.trim().isNotEmpty &&
         email.contains('@') &&
-        password.length >= 8 &&
+        PasswordValidation.isStrong(password) &&
         _confirmController.text == password &&
         _agreeToTerms;
   }
@@ -90,9 +90,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       _emailError = email.contains('@')
           ? null
           : "That email doesn't look quite right.";
-      _passwordError = password.length >= 8
+      _passwordError = PasswordValidation.isStrong(password)
           ? null
-          : 'Passwords need at least 8 characters.';
+          : 'This password does not meet all the rules yet.';
       _confirmError = _confirmController.text == password
           ? null
           : "Passwords don't match yet.";
@@ -171,20 +171,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final wellness = context.cozyColors.wellness;
-    final legalStyle = TextButton.styleFrom(
-      foregroundColor: wellnessAccentInk(
-        context,
-        background: wellness.canvas(
-          Theme.of(context).brightness,
-          MediaQuery.highContrastOf(context),
-        ),
-      ),
-      minimumSize: Size(wellness.touch, wellness.touch),
-      padding: EdgeInsets.zero,
-      alignment: Alignment.centerLeft,
-    );
     return AuthScaffold(
-      eyebrow: 'A LITTLE ABOUT YOU',
       title: 'Create your account.',
       subtitle: "Let's start with the basics.",
       footer: AuthFooterLink(
@@ -215,7 +202,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         const SizedBox(height: 16),
         AuthTextField(
           label: 'Password',
-          hint: 'At least 8 characters',
+          hint: 'Create a password',
           error: _passwordError,
           controller: _passwordController,
           obscure: true,
@@ -223,7 +210,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           enabled: !_busy,
         ),
         const SizedBox(height: 12),
-        PasswordStrengthBar(password: _passwordController.text),
+        PasswordValidation(password: _passwordController.text),
         const SizedBox(height: 16),
         AuthTextField(
           label: 'Confirm Password',
@@ -243,6 +230,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           key: const ValueKey('auth-terms-consent'),
           label: 'I agree to the Terms and Privacy Policy.',
           value: _agreeToTerms,
+          links: {
+            'Terms': () => context.push(AppRouter.legalTerms),
+            'Privacy Policy': () => context.push(AppRouter.legalPrivacy),
+          },
           onChanged: _busy
               ? null
               : (value) => setState(() {
@@ -257,22 +248,18 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             child: InlineMessage(type: AuthMessageType.warning, text: message),
           ),
         ],
-        Wrap(
-          spacing: wellness.section,
-          children: [
-            TextButton(
-              style: legalStyle,
-              onPressed: () => context.push(AppRouter.legalTerms),
-              child: const Text('Terms of Use'),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
-            TextButton(
-              style: legalStyle,
-              onPressed: () => context.push(AppRouter.legalPrivacy),
-              child: const Text('Privacy Policy'),
-            ),
-          ],
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const AnalyticsOptIn(),
         ),
-        const AnalyticsOptIn(),
         if (_submissionError case final message?) ...[
           SizedBox(height: wellness.small),
           Semantics(
@@ -290,7 +277,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               'To continue, fill in every field, use matching passwords and agree to the Terms.',
         ),
         const SizedBox(height: 16),
-        const Center(child: Text('or')),
+        const Row(
+          children: [
+            Expanded(child: Divider()),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Text('or'),
+            ),
+            Expanded(child: Divider()),
+          ],
+        ),
         const SizedBox(height: 16),
         GoogleAuthButton(
           enabled: !_busy,

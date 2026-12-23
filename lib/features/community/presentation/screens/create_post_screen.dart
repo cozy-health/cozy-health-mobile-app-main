@@ -1,8 +1,8 @@
+import '../../../../core/routing/app_router.dart';
+import 'post_result_screen.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../crisis/presentation/widgets/crisis_check.dart';
 import '../../../../core/widgets/safety_help_action.dart';
-import '../../../../core/widgets/wellness_sheet.dart';
-import '../../../../core/widgets/wellness_panel.dart';
-import '../../../../core/theme/cozy_colors.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,7 +11,6 @@ import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/services/local_db_service.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../community_theme.dart';
 import '../widgets/visibility_sheet.dart';
@@ -117,24 +116,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           throw StateError('Guidelines are not available');
         }
         if (!mounted || owner != LocalDbService().activeUserId) return;
-        final yes = await showWellnessSheet<bool>(
-          context: context,
-          builder: (context) => WellnessSheet(
-            title: '${document['title']}',
-            children: [
-              Text('${document['content']}'),
-              SizedBox(height: context.cozyColors.wellness.gap),
-              WellnessAction(
-                label: 'Agree and post',
-                filled: true,
-                onPressed: () => Navigator.pop(context, true),
-              ),
-              SizedBox(height: context.cozyColors.wellness.small),
-              WellnessAction(
-                label: 'Cancel',
-                onPressed: () => Navigator.pop(context, false),
-              ),
-            ],
+        final yes = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PostRulesScreen(
+              title: '${document['title']}',
+              content: '${document['content']}',
+            ),
           ),
         );
         if (yes != true || !mounted || owner != LocalDbService().activeUserId) {
@@ -162,18 +149,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           data: _image == null ? payload : FormData.fromMap(payload),
         );
         if (!mounted || owner != LocalDbService().activeUserId) return;
-        CommunityLocalState.instance.ingestPost(
-          CommunityRepository.post(saved.data['data'] as Map),
-        );
+        final post = CommunityRepository.post(saved.data['data'] as Map);
+        CommunityLocalState.instance.ingestPost(post);
         if (!mounted) return;
-        AppSnackbar.show(
-          context,
-          AppSnackbar.info(
-            saved.data['data']['status'] == 'pending'
-                ? 'Your post was saved for review.'
-                : 'Your post was published.',
+        await offerCrisisSupport(context, 'community', _textController.text);
+        if (!mounted) return;
+        final view = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PostResultScreen(
+              pending: saved.data['data']['status'] == 'pending',
+            ),
           ),
         );
+        if (!mounted) return;
+        view == true
+            ? context.pushReplacement(
+                AppRouter.postDetail,
+                extra: {'post': post},
+              )
+            : context.pop();
+        return;
       }
       if (mounted) {
         await offerCrisisSupport(context, 'community', _textController.text);
@@ -211,52 +206,37 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Scaffold(
       backgroundColor: context.communityBackground,
       appBar: AppBar(
-        title: const Text('Create Post'),
+        title: const Text('New post'),
         backgroundColor: context.communityBackground,
         elevation: 0,
-        leading: TextButton(
-          onPressed: () => context.pop(),
-          child: Text(
-            'Cancel',
-            style: context.communityBody1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
+        centerTitle: false,
+        leading: Center(
+          child: IconButton.outlined(
+            tooltip: 'Back',
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.arrow_back),
+          ),
+        ),
+        leadingWidth: 72,
+        actions: const [SafetyHelpAction(), SizedBox(width: 8)],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: AppButton(
+              text: 'Post',
+              isLoading: _isPublishing,
+              onPressed: _canPost ? _handlePost : null,
             ),
           ),
         ),
-        leadingWidth: 80,
-        actions: [
-          const SafetyHelpAction(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: ElevatedButton(
-              onPressed: _canPost ? _handlePost : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                disabledBackgroundColor: context.communityBorder,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: _isPublishing
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      'Post',
-                      style: context.communityBody2.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -276,8 +256,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
+                  horizontal: 20,
+                  vertical: 8,
                 ),
                 child: Row(
                   children: [
@@ -327,7 +307,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               Flexible(
                                 child: Text(
                                   _visibility == PostVisibility.public
-                                      ? 'Posting publicly'
+                                      ? 'Posting with your name'
                                       : _visibility == PostVisibility.followers
                                       ? 'Followers only'
                                       : 'Posting anonymously',
@@ -353,40 +333,67 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             ),
 
-            // Text area shares the scroll view with its accessories, including above the keyboard.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: TextField(
                 controller: _textController,
-                minLines: 5,
+                minLines: 8,
                 maxLines: null,
                 maxLength: _maxLength,
+                buildCounter:
+                    (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
                 decoration: InputDecoration(
                   hintText: "What's on your mind?",
-                  border: InputBorder.none,
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surface,
+                  contentPadding: const EdgeInsets.all(16),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  ),
                 ),
                 style: context.communityBody1.copyWith(height: 1.5),
               ),
             ),
-
-            // Bottom Accessories
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                    color: Theme.of(
-                      context,
-                    ).dividerColor.withValues(alpha: 0.5),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  '$textLength / $_maxLength',
+                  style: context.communityBody2.copyWith(
+                    color: isOverLimit
+                        ? Theme.of(context).colorScheme.error
+                        : isWarning
+                        ? AppColors.warning
+                        : context.communityMuted,
                   ),
                 ),
               ),
-              child: Column(
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
                 children: [
-                  // Topic Selector
-                  GestureDetector(
-                    onTap: () async {
+                  IconButton.outlined(
+                    tooltip: 'Topic (optional)',
+                    isSelected: _selectedTopic != 'Topic (optional)',
+                    icon: const Icon(Icons.sell_outlined),
+                    onPressed: () async {
                       final topic = await Navigator.of(context).push<String>(
                         MaterialPageRoute(
                           builder: (_) =>
@@ -397,31 +404,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         setState(() => _selectedTopic = topic);
                       }
                     },
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _selectedTopic,
-                            style: context.communityBody1,
-                          ),
-                        ),
-                        Icon(
-                          Icons.keyboard_arrow_down,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ],
-                    ),
                   ),
-                  SizedBox(height: 16),
-
-                  OutlinedButton.icon(
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: _image == null ? 'Add image' : 'Change image',
+                    icon: const Icon(Icons.image_outlined),
                     onPressed: _isPublishing ? null : _pickImage,
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: Text(_image == null ? 'Add image' : 'Change image'),
                   ),
-                  if (_image != null) ...[
-                    const SizedBox(height: 12),
+                  if (_selectedTopic != 'Topic (optional)') ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _selectedTopic,
+                        style: context.communityBody2,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (_image != null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: Image.memory(
@@ -430,6 +436,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         fit: BoxFit.contain,
                       ),
                     ),
+                    const SizedBox(height: 8),
                     const Text(
                       'Image posts are reviewed before they appear in the community.',
                     ),
@@ -440,69 +447,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: const Text('Remove image'),
                     ),
                   ],
-                  SizedBox(height: 16),
-
-                  // Guidelines Reminder
-                  GestureDetector(
-                    onTap: () => context.push(AppRouter.communityGuidelines),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.warning.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.warning.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            color: AppColors.warning,
-                            size: 20,
-                          ),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Community guidelines\nBe kind. Be honest. Be safe.',
-                              style: context.communityBody2.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.arrow_forward_ios,
-                            size: 14,
-                            color: AppColors.warning,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 16),
-
-                  // Character Count
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        '$textLength / $_maxLength',
-                        style: context.communityBody2.copyWith(
-                          color: isOverLimit
-                              ? AppColors.danger
-                              : isWarning
-                              ? AppColors.warning
-                              : context.communityMuted,
-                          fontWeight: isWarning
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),

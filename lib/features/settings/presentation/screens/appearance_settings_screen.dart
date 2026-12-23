@@ -57,16 +57,11 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final dividerColor = Theme.of(context).dividerTheme.color;
 
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-          tooltip: 'Back',
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text(
           'Appearance',
           style: AppTextStyles.heading2.copyWith(color: colorScheme.onSurface),
@@ -92,71 +87,54 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Live Preview',
-                      style: AppTextStyles.body2.copyWith(
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      'Preview',
+                      style: Theme.of(context).textTheme.labelMedium,
                     ),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _selectedAccent.withValues(alpha: 0.2),
+                        CircleAvatar(
+                          backgroundColor: _selectedAccent.withValues(
+                            alpha: 0.2,
                           ),
                           child: Icon(Icons.check, color: _selectedAccent),
                         ),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                height: 12,
-                                width: 120,
-                                decoration: BoxDecoration(
-                                  color: colorScheme.onSurface,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                              Text(
+                                'How are you today?',
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
-                              SizedBox(height: 8),
-                              Container(
-                                height: 8,
-                                width: 80,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.color,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
+                              Text(
+                                'This is how the app will look.',
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
                           ),
                         ),
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _selectedAccent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Text(
-                              'Button',
-                              style: AppTextStyles.body2.copyWith(
-                                color: colorScheme.onPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
                       ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      height: 60,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _selectedAccent,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        'Sample button',
+                        style: AppTextStyles.body1.copyWith(
+                          color: _selectedAccent == AppColors.primary
+                              ? Colors.white
+                              : Colors.black,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -172,66 +150,49 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                 ),
               ),
               SizedBox(height: 8),
-              Material(
-                color: colorScheme.surface,
-                shape: AppSurface.shape(context, BorderRadius.circular(16)),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: List.generate(_themes.length, (index) {
-                    final theme = _themes[index];
-                    final isSelected = theme == _selectedTheme;
-                    return InkWell(
-                      onTap: () => _updateTheme(theme),
-                      child: Column(
-                        children: [
-                          Semantics(
-                            selected: isSelected,
-                            label: '$theme theme',
-                            child: Container(
-                              height: 56,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      theme,
-                                      style: AppTextStyles.body1.copyWith(
-                                        color: colorScheme.onSurface,
-                                        fontWeight: FontWeight.w400,
-                                      ),
-                                    ),
-                                  ),
-                                  if (isSelected)
-                                    Icon(Icons.check, color: _selectedAccent),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (index < _themes.length - 1)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                              ),
-                              child: Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: (dividerColor ?? AppColors.border)
-                                    .withValues(alpha: 0.4),
-                              ),
-                            ),
-                        ],
+              for (final theme in _themes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Semantics(
+                    selected: theme == _selectedTheme,
+                    button: true,
+                    label: '$theme theme',
+                    child: Material(
+                      color: theme == _selectedTheme
+                          ? colorScheme.primary.withValues(alpha: .12)
+                          : colorScheme.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(
+                          width: 2,
+                          color: theme == _selectedTheme
+                              ? colorScheme.primary
+                              : colorScheme.outlineVariant,
+                        ),
                       ),
-                    );
-                  }),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Icon(
+                          theme == 'Light'
+                              ? Icons.light_mode_outlined
+                              : theme == 'Dark'
+                              ? Icons.dark_mode_outlined
+                              : Icons.phone_android,
+                          color: colorScheme.primary,
+                        ),
+                        title: Text(theme),
+                        trailing: theme == _selectedTheme
+                            ? Icon(Icons.check, color: colorScheme.primary)
+                            : null,
+                        onTap: () => _updateTheme(theme),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
               SizedBox(height: 32),
 
               Text(
-                'Accent Color',
+                'Accent colour',
                 style: AppTextStyles.body1.copyWith(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,

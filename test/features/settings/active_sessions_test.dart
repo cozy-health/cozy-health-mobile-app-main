@@ -39,8 +39,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Real phone'), findsOneWidget);
-      expect(find.text('This device'), findsOneWidget);
-      await tester.tap(find.byTooltip('Sign out device'));
+      expect(find.textContaining('You are here'), findsOneWidget);
+      await tester.tap(find.text('Sign out this device'));
       await tester.pumpAndSettle();
       expect(repository.revoked, ['device-2']);
       expect(find.text('Real tablet'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
       MaterialApp(home: ActiveSessionsScreen(repository: repository)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Sign out device'));
+    await tester.tap(find.text('Sign out this device'));
     await tester.pumpAndSettle();
     expect(find.text('Real tablet'), findsOneWidget);
     expect(repository.revoked, isEmpty);

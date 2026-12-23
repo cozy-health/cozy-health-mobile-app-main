@@ -84,12 +84,12 @@ jobs:
         run: python3 tool/ci_test_scope.py --run --analyze
 
       - name: Verify internal release API connection
-        run: flutter test test/core/internal_build_api_smoke_test.dart --dart-define=INTERNAL_TEST_BUILD=true --dart-define=API_SMOKE_TEST=true
+        run: flutter test test/core/internal_build_api_smoke_test.dart --dart-define=COZY_ENVIRONMENT=development --dart-define=INTERNAL_TEST_BUILD=true --dart-define=API_SMOKE_TEST=true
 
       - name: Build iOS (no codesign)
         run: |
           xcodebuild -version
-          flutter build ipa --release --no-codesign --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file=push-defines.json --dart-define=IOS_PUSH_ENABLED=false --dart-define=INTERNAL_TEST_BUILD=true --dart-define="BUILD_SHA=$GITHUB_SHA" --dart-define="BUILD_RUN_ID=$GITHUB_RUN_ID"
+          flutter build ipa --release --no-codesign --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file=push-defines.json --dart-define=IOS_PUSH_ENABLED=false --dart-define=COZY_ENVIRONMENT=development --dart-define=INTERNAL_TEST_BUILD=true --dart-define="BUILD_SHA=$GITHUB_SHA" --dart-define="BUILD_RUN_ID=$GITHUB_RUN_ID"
 
       - name: Verify avatar assets and iOS plugin setup
         run: |

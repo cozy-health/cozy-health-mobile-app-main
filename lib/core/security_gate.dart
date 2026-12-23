@@ -1,4 +1,4 @@
-import 'theme/app_spacing.dart';
+import 'widgets/blocking_layout.dart';
 import 'widgets/cozy_dialog.dart';
 import 'package:flutter/material.dart';
 import 'widgets/startup_cover.dart';
@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'services/security_service.dart';
 import 'storage/token_storage.dart';
 import 'routing/app_router.dart';
+import 'widgets/wellness_panel.dart';
 
 class SecurityGate extends StatefulWidget {
   const SecurityGate({
@@ -198,47 +199,105 @@ class _SecurityGateState extends State<SecurityGate>
     );
   }
 
-  Widget _buildLockScreen(BuildContext context) => Scaffold(
-    appBar: widget.journal ? AppBar(title: const Text('Journal locked')) : null,
-    body: SafeArea(
-      child: Center(
-        child: Dialog(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(pageGutter),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  widget.journal
-                      ? 'Enter your journal PIN'
-                      : 'Confirm your identity',
+  Widget _buildLockScreen(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    Widget circle(IconData icon) => CircleAvatar(
+      radius: 48,
+      backgroundColor: colors.primary.withValues(alpha: .12),
+      child: Icon(icon, size: 40, color: wellnessAccentInk(context)),
+    );
+    return Scaffold(
+      appBar: widget.journal ? AppBar(title: const Text('Journal')) : null,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 8),
+                    Column(
+                      children: [
+                        if (widget.journal)
+                          circle(Icons.lock_outline)
+                        else
+                          const LogoTile(),
+                        const SizedBox(height: 24),
+                        Text(
+                          widget.journal
+                              ? 'Journal locked'
+                              : 'Confirm your identity',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 24,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          widget.journal
+                              ? 'Enter your journal PIN'
+                              : 'Cozy is locked to keep your records private.',
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: widget.journal ? 16 : 32),
+                        if (widget.journal)
+                          SizedBox(
+                            width: 200,
+                            child: TextField(
+                              controller: _pin,
+                              obscureText: true,
+                              maxLength: 6,
+                              decoration: const InputDecoration(
+                                counterText: '',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                letterSpacing: 10,
+                              ),
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              onSubmitted: (_) => _unlock(),
+                            ),
+                          )
+                        else
+                          circle(Icons.face_outlined),
+                        if (_error != null) ...[
+                          const SizedBox(height: 8),
+                          Text(_error!, textAlign: TextAlign.center),
+                        ],
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 60),
+                        child: FilledButton(
+                          onPressed: _busy || !_ready ? null : _unlock,
+                          child: Text(
+                            widget.journal
+                                ? 'Open journal'
+                                : 'Unlock with Face ID / biometrics',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                if (widget.journal)
-                  TextField(
-                    controller: _pin,
-                    obscureText: true,
-                    maxLength: 6,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onSubmitted: (_) => _unlock(),
-                  ),
-                if (_error != null) Text(_error!),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _busy || !_ready ? null : _unlock,
-                  child: Text(
-                    widget.journal
-                        ? 'Open journal'
-                        : 'Unlock with Face ID / biometrics',
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<bool> journalPinDialog(

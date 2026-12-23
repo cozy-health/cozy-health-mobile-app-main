@@ -1,6 +1,5 @@
 import 'package:cozy_health/core/storage/token_storage.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
-import 'package:cozy_health/core/widgets/wellness_panel.dart';
 import 'package:cozy_health/features/auth/data/signin_security.dart';
 import 'package:cozy_health/features/auth/presentation/screens/signin_protection_screen.dart';
 import 'package:cozy_health/features/auth/presentation/widgets/auth_ui.dart';
@@ -151,7 +150,7 @@ void main() {
       final auth = ProtectionAuth()..enabled = false;
       await open(tester, auth, settings: true, dark: true);
       expect(
-        find.textContaining('not available in this development build'),
+        find.textContaining('not available yet'),
         findsOneWidget,
       );
       expect(find.text('Confirm identity'), findsNothing);
@@ -177,7 +176,7 @@ void main() {
     await open(tester, auth, pending: pending);
     expect(
       tester
-          .widget<WellnessAction>(
+          .widget<AuthPrimaryButton>(
             find.byKey(const ValueKey('protection-verify')),
           )
           .onPressed,

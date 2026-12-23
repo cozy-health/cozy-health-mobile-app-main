@@ -103,7 +103,9 @@ class PackagePurchaseOptions extends StatelessWidget {
     required this.onPurchase,
     this.hasStorePlan = false,
     this.onRetry,
+    this.label,
   });
+  final String? label;
   final String tier;
   final BillingInterval interval;
   final List<StorePackageOption> options;
@@ -164,9 +166,11 @@ class PackagePurchaseOptions extends StatelessWidget {
             AppButton(
               key: ValueKey('purchase-${selected.key}'),
               labelStyle: Theme.of(context).textTheme.labelLarge,
-              text: canStartPurchase
-                  ? 'Subscribe · ${selected.product.price} / $period'
-                  : 'Subscribe',
+              text:
+                  label ??
+                  (canStartPurchase
+                      ? 'Subscribe · ${selected.product.price} / $period'
+                      : 'Subscribe'),
               onPressed: canStartPurchase ? () => onPurchase(selected) : null,
             ),
           ],

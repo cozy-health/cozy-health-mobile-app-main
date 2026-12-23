@@ -54,7 +54,7 @@ class MoodIntensityControl extends StatelessWidget {
         // The slider announces the same value together with the feeling.
         ExcludeSemantics(
           child: Text(
-            '$label · $value/5',
+            '$label · $value out of 5',
             key: const ValueKey('intensity-value-label'),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(

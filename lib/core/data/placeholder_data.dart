@@ -68,7 +68,12 @@ class PlaceholderData {
   static List<JournalEntry> journals({DateTime? now}) {
     final current = now ?? DateTime.now();
     return List.generate(5, (i) {
-      final scheduled = DateTime(current.year, current.month, current.day - i, 19);
+      final scheduled = DateTime(
+        current.year,
+        current.month,
+        current.day - i,
+        19,
+      );
       final date = scheduled.isAfter(current) ? current : scheduled;
       final text = [
         'I made space for a quiet moment today. I want to remember that small steps are enough.',

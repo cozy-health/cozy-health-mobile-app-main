@@ -1,13 +1,10 @@
+import 'package:intl/intl.dart';
+import '../widgets/insights_frame.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../widgets/chart_date_axis.dart';
-import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/motion.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../widgets/insight_card.dart';
 import '../widgets/chart_container.dart';
 import '../widgets/local_insights.dart';
 
@@ -22,7 +19,8 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   bool _entranceStarted = false;
-  List<Map<String, dynamic>> get _daily => LocalInsights.daily();
+  int _days = 7;
+  List<Map<String, dynamic>> get _daily => LocalInsights.daily(days: _days);
   late Animation<double> _chartAnimation;
 
   @override
@@ -58,168 +56,64 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Activity & mood',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        centerTitle: false,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: pageGutter,
-            vertical: 16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const InsightCard(
-                icon: '📓',
-                title: 'Your journaling and\nmood patterns.',
-              ),
-              SizedBox(height: 32),
-
-              if (LocalInsights.moods().length < 3)
-                const Text('Log 3 moods to see trends'),
-              if (_daily.isNotEmpty)
-                ChartContainer(
-                  title: 'Activity & Mood Correlation',
-                  accessibleLabel:
-                      'Chart showing correlation between journaling activity and mood over 7 days',
-                  tableColumns: const [
-                    DataColumn(label: Text('Day')),
-                    DataColumn(label: Text('Activity')),
-                    DataColumn(label: Text('Mood')),
-                  ],
-                  tableRows: _daily
-                      .asMap()
-                      .entries
-                      .map(
-                        (entry) => DataRow(
-                          cells: [
-                            DataCell(Text(entry.value['day'] as String)),
-                            DataCell(
-                              Text(
-                                LocalInsights.activity(
-                                  _daily,
-                                )[entry.key].toInt().toString(),
-                              ),
-                            ),
-                            DataCell(
-                              Text(
-                                moodAverageToDisplay(
-                                  entry.value['avg_intensity'] as num,
-                                ).toStringAsFixed(1),
-                              ),
-                            ),
-                          ],
+    return InsightsFrame(
+      selected: 3,
+      days: _days,
+      onDays: (days) => setState(() => _days = days),
+      children: [
+        if (LocalInsights.moods(days: _days).length < 3)
+          const Text('Log 3 moods to see trends'),
+        if (_daily.isNotEmpty) ...[
+          ChartContainer(
+            title: 'Activity & Mood Correlation',
+            accessibleLabel:
+                'Chart showing correlation between journaling activity and mood over $_days days',
+            tableColumns: const [
+              DataColumn(label: Text('Day')),
+              DataColumn(label: Text('Activity')),
+              DataColumn(label: Text('Mood')),
+            ],
+            tableRows: _daily
+                .asMap()
+                .entries
+                .map(
+                  (entry) => DataRow(
+                    cells: [
+                      DataCell(Text(entry.value['day'] as String)),
+                      DataCell(
+                        Text(
+                          LocalInsights.activity(
+                            _daily,
+                          )[entry.key].toInt().toString(),
                         ),
-                      )
-                      .toList(),
-                  legend: Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _buildLegendItem('Activity', AppColors.warmOrange, true),
-                      SizedBox(width: 24),
-                      _buildLegendItem(
-                        'Mood',
-                        Theme.of(context).colorScheme.primary,
-                        false,
+                      ),
+                      DataCell(
+                        Text(
+                          moodAverageToDisplay(
+                            entry.value['avg_intensity'] as num,
+                          ).toStringAsFixed(1),
+                        ),
                       ),
                     ],
                   ),
-                  chart: AnimatedBuilder(
-                    animation: _chartAnimation,
-                    builder: (context, child) {
-                      return _buildDualLineChart();
-                    },
-                  ),
-                ),
-
-              SizedBox(height: 32),
-
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: AppSurface.border(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'What we noticed',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      LocalInsights.activityComparison(),
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.5,
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'You journaled ${LocalInsights.journals().length} times in the last 7 days.',
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 64),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLegendItem(String label, Color color, bool isDashed) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 16,
-          height: 2,
-          color: isDashed ? Colors.transparent : color,
-          child: isDashed
-              ? Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  children: List.generate(
-                    3,
-                    (_) => Container(width: 4, height: 2, color: color),
-                  ),
                 )
-              : null,
-        ),
-        SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            label,
-            style: AppTextStyles.body2.copyWith(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.textMutedDark
-                  : AppColors.textMutedLight,
+                .toList(),
+            legend: const InsightLegend(dashed: 'Activity'),
+            chart: AnimatedBuilder(
+              animation: _chartAnimation,
+              builder: (context, child) {
+                return _buildDualLineChart();
+              },
             ),
           ),
-        ),
+          const SizedBox(height: 12),
+          InsightNote(
+            lines: [
+              LocalInsights.activityComparison(),
+              'You journaled ${LocalInsights.journals().length} times in the last 7 days.',
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -228,21 +122,27 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
     return Column(
       children: [
         Expanded(
-          child: CustomPaint(
-            size: const Size(double.infinity, double.infinity),
-            painter: _DualLineChartPainter(
-              moodData: _daily
-                  .map((row) => (row['avg_intensity'] as num).toDouble())
-                  .toList(),
-              activityData: LocalInsights.activity(_daily),
-              animationValue: _chartAnimation.value,
+          child: ChartScale(
+            child: CustomPaint(
+              size: const Size(double.infinity, double.infinity),
+              painter: _DualLineChartPainter(
+                moodData: _daily
+                    .map((row) => (row['avg_intensity'] as num).toDouble())
+                    .toList(),
+                activityData: LocalInsights.activity(_daily),
+                animationValue: _chartAnimation.value,
+              ),
             ),
           ),
         ),
         SizedBox(height: 8),
         ChartDateAxis(
           days: _daily
-              .map((row) => (row['day'] as String).substring(5))
+              .map(
+                (row) => DateFormat(
+                  'd MMM',
+                ).format(DateTime.parse(row['day'] as String)),
+              )
               .toList(),
         ),
       ],
@@ -332,8 +232,8 @@ class _DualLineChartPainter extends CustomPainter {
     }
 
     final activityPaint = Paint()
-      ..color = AppColors.warmOrange
-      ..strokeWidth = 1.5
+      ..color = AppColors.textSubtleLight
+      ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
 
@@ -371,18 +271,8 @@ class _DualLineChartPainter extends CustomPainter {
     }
 
     final moodPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment.topCenter,
-        colors: [
-          AppColors.warmOrange,
-          AppColors.warmOrange,
-          AppColors.warmYellow,
-          AppColors.success,
-          AppColors.success,
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..strokeWidth = 2
+      ..color = AppColors.primary
+      ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
 

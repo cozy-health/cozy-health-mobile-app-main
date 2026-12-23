@@ -5,6 +5,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class FaqItem {
   const FaqItem(this.category, this.question, this.answer);
@@ -148,6 +149,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     super.dispose();
   }
 
+  String? _open = helpFaqs.first.category;
+
+  Widget _card(Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
@@ -158,13 +174,20 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         )
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Help & Support')),
+      appBar: AppBar(title: const Text('Help')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: FilledButton(
+            onPressed: () => context.push(AppRouter.reportProblem),
+            child: const Text('Contact us'),
+          ),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(pageGutter),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          Text('Help center', style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 16),
           TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
@@ -183,47 +206,63 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             ),
           for (final category
               in items.map((item) => item.category).toSet()) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                category,
-                style: Theme.of(context).textTheme.titleMedium,
+            _card(
+              ListTile(
+                leading: Icon(
+                  Icons.help_outline,
+                  color: wellnessAccentInk(context),
+                ),
+                title: Text(category),
+                trailing: Icon(
+                  query.isNotEmpty || _open == category
+                      ? Icons.expand_less
+                      : Icons.chevron_right,
+                ),
+                onTap: () =>
+                    setState(() => _open = _open == category ? null : category),
               ),
             ),
-            for (final item in items.where((item) => item.category == category))
-              ExpansionTile(
-                key: ValueKey(item.question),
-                tilePadding: EdgeInsets.zero,
-                title: Text(
-                  item.question,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        item.answer,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+            if (query.isNotEmpty || _open == category)
+              _card(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      for (final item in items.where(
+                        (item) => item.category == category,
+                      ))
+                        ExpansionTile(
+                          key: ValueKey(item.question),
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            item.question,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  item.answer,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
           ],
           const SizedBox(height: 24),
-          Text(
-            'Still need help?',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          TextButton(
-            onPressed: () => context.push(AppRouter.reportProblem),
-            child: const Text('Report a problem'),
-          ),
+          Text('Still stuck?', style: Theme.of(context).textTheme.labelMedium),
           _requestLink(
             'My support conversations',
             Icons.forum_outlined,
@@ -233,10 +272,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             'Privacy requests',
             Icons.privacy_tip_outlined,
             AppRouter.privacyRequests,
-          ),
-          TextButton(
-            onPressed: () => context.push(AppRouter.feedback),
-            child: const Text('Send feedback'),
           ),
         ],
       ),

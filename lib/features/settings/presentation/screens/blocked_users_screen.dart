@@ -1,3 +1,6 @@
+import '../../../../core/utils/motion.dart';
+import '../../../../core/widgets/wellness_panel.dart';
+import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/cozy_dialog.dart';
@@ -17,6 +20,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   final _owner = LocalDbService().activeUserId;
   List<Map<String, dynamic>> _rows = [];
   bool _busy = true;
+  Object? _leaving;
   String? _error;
   @override
   void initState() {
@@ -94,7 +98,17 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     if (yes != true) return;
     try {
       await ApiClient().delete('/community/users/${row['id']}/block');
-      await _load();
+      if (!mounted) return;
+      // The row fades and closes up before it leaves the list.
+      setState(() => _leaving = row['id']);
+      await Future<void>.delayed(
+        shouldReduceMotion(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+      );
+      if (mounted) {
+        setState(() => _rows.removeWhere((item) => item['id'] == _leaving));
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not unblock this person. Please retry.');
@@ -112,18 +126,70 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
           : ListView(
               padding: const EdgeInsets.all(pageGutter),
               children: [
+                if (_rows.isEmpty && _error == null)
+                  SizedBox(height: MediaQuery.sizeOf(context).height * .2),
                 if (_error != null) ...[
                   Text(_error!),
                   TextButton(onPressed: _load, child: const Text('Retry')),
                 ],
                 if (_rows.isEmpty && _error == null)
-                  const Text("You haven't blocked anyone."),
+                  const EmptyState(
+                    title: 'No one is blocked',
+                    subtitle: 'People you block will appear here.',
+                    icon: Icons.group_outlined,
+                  ),
                 for (final row in _rows)
-                  ListTile(
-                    title: Text('${row['name']}'),
-                    trailing: TextButton(
-                      onPressed: row['id'] == null ? null : () => _unblock(row),
-                      child: const Text('Unblock'),
+                  AnimatedSize(
+                    key: ValueKey('blocked-${row['id']}-${row['name']}'),
+                    duration: const Duration(milliseconds: 200),
+                    child: row['id'] != null && row['id'] == _leaving
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: WellnessPanel(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const CircleAvatar(
+                                      child: Icon(Icons.person_outline),
+                                    ),
+                                    title: Text('${row['name']}'),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  OutlinedButton(
+                                    onPressed: row['id'] == null
+                                        ? null
+                                        : () => _unblock(row),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(56),
+                                    ),
+                                    child: const Text('Unblock'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                  ),
+                if (_rows.isNotEmpty)
+                  const WellnessPanel(
+                    tinted: true,
+                    child: Column(
+                      children: [
+                        Icon(Icons.shield_outlined, size: 36),
+                        SizedBox(height: 12),
+                        Text(
+                          'What blocking does',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Their posts are hidden from you. You can unblock them here at any time.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   ),
               ],

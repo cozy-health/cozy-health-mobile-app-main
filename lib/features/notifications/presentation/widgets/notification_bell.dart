@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/app_notification.dart';
@@ -30,9 +31,16 @@ class NotificationBell extends StatelessWidget {
               ? 'Notifications'
               : 'Notifications, $unread unread',
           onPressed: () => context.push(AppRouter.notifications),
-          child: SizedBox(
+          child: Container(
             width: context.cozyColors.wellness.touch,
             height: context.cozyColors.wellness.touch,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
             child: Center(
               child: SizedBox(
                 width: 30,
@@ -51,6 +59,10 @@ class NotificationBell extends StatelessWidget {
                         'assets/svg/home_notification_bell.svg',
                         width: 30,
                         height: 30,
+                        colorFilter: ColorFilter.mode(
+                          wellnessAccentInk(context),
+                          BlendMode.srcIn,
+                        ),
                         excludeFromSemantics: true,
                       ),
                     if (unread > 0)
@@ -60,7 +72,7 @@ class NotificationBell extends StatelessWidget {
                         child: DecoratedBox(
                           key: ValueKey('notification-unread-dot'),
                           decoration: BoxDecoration(
-                            color: AppColors.success,
+                            color: AppColors.primary,
                             shape: BoxShape.circle,
                           ),
                           child: SizedBox(width: 8, height: 8),

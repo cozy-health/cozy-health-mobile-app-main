@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/widgets/app_pressable.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/core/widgets/age_details_fields.dart';
 import 'package:cozy_health/features/auth/presentation/screens/create_account_screen.dart';
@@ -64,12 +65,18 @@ void main() {
 
         await enter('Full Name', 'Test Person');
         await enter('Email', 'signup@example.test');
-        await enter('Password', 'Synthetic-pass123');
-        await enter('Confirm Password', 'Synthetic-pass123');
-        expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNull);
+        // Everything else is valid, but the password has no capital letter.
+        await enter('Password', 'synthetic-pass123');
+        await enter('Confirm Password', 'synthetic-pass123');
         final terms = find.byKey(const ValueKey('auth-terms-consent'));
         await tester.ensureVisible(terms);
-        await tester.tap(terms);
+        await tester.tap(
+          find.descendant(of: terms, matching: find.byType(AppPressable)),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNull);
+        await enter('Password', 'Synthetic-pass123');
+        await enter('Confirm Password', 'Synthetic-pass123');
         await tester.pumpAndSettle();
         expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNotNull);
         expect(find.text('Email available'), findsNothing);

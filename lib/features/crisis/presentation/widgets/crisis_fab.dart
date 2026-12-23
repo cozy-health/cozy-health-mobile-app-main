@@ -63,7 +63,7 @@ class CrisisFab extends StatelessWidget {
               heroTag: 'crisis-support',
               elevation: 2,
               highlightElevation: 4,
-              backgroundColor: AppColors.crisisPrimary,
+              backgroundColor: AppColors.crisisHeart,
               foregroundColor: AppColors.crisisTextOnDark,
               shape: const CircleBorder(),
               onPressed: () => context.push(AppRouter.crisisContact),

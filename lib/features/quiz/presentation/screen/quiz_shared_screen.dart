@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -91,6 +93,13 @@ class _QuizSharedScreenState extends State<QuizSharedScreen>
     }
   }
 
+  String _day(Object? value) {
+    final date = DateTime.tryParse('$value');
+    return date == null
+        ? '$value'
+        : DateFormat('d MMMM').format(date.toLocal());
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -117,69 +126,88 @@ class _QuizSharedScreenState extends State<QuizSharedScreen>
             : _data == null
             ? const Center(child: Text('No result available.'))
             : widget.shareId == null
-            ? ListView(
-                children: [
-                  for (final row in (_data as Map)['data'] as List)
-                    ListTile(
-                      title: Text(row['sender'] as String),
-                      subtitle: Text(
-                        '${row['quiz_title']} · ${row['completed_at']}',
-                      ),
-                      leading: Icon(
-                        row['read_at'] == null
-                            ? Icons.markunread_outlined
-                            : Icons.drafts_outlined,
-                      ),
-                      onTap: () => context.push('/quiz-shared/${row['id']}'),
-                      trailing: IconButton(
-                        tooltip: 'Dismiss',
-                        icon: const Icon(Icons.close),
-                        onPressed: () async {
+            ? RefreshIndicator.adaptive(
+                onRefresh: () async => _load(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(pageGutter),
+                  children: [
+                    for (final row in (_data as Map)['data'] as List) ...[
+                      Dismissible(
+                        key: ValueKey(row['id']),
+                        direction: DismissDirection.endToStart,
+                        onDismissed: (_) async {
                           try {
                             await ApiClient.instance.delete(
                               '/quizzes/shared/${row['id']}',
                             );
-                            _load();
                           } catch (_) {}
+                          _load();
                         },
+                        child: WellnessPanel(
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(row['sender'] as String),
+                            subtitle: Text(
+                              '${row['quiz_title']} · ${_day(row['completed_at'])}',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (row['interpretation'] != null)
+                                  Text(row['interpretation'] as String),
+                                const Icon(Icons.chevron_right),
+                              ],
+                            ),
+                            onTap: () =>
+                                context.push('/quiz-shared/${row['id']}'),
+                          ),
+                        ),
                       ),
-                    ),
-                  if (((_data as Map)['data'] as List).isEmpty)
-                    const ListTile(title: Text('No shared results yet.')),
-                  TextButton(onPressed: _load, child: const Text('Refresh')),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      TextButton(
-                        onPressed: _page > 1
-                            ? () {
-                                _page--;
-                                _load();
-                              }
-                            : null,
-                        child: const Text('Previous'),
-                      ),
-                      Text('Page $_page of $_lastPage'),
-                      TextButton(
-                        onPressed: _page < _lastPage
-                            ? () {
-                                _page++;
-                                _load();
-                              }
-                            : null,
-                        child: const Text('Next'),
-                      ),
+                      const SizedBox(height: 12),
                     ],
-                  ),
-                  TextButton(
-                    onPressed: () => context.push('/quiz-invitation'),
-                    child: const Text('Continue pending invitation'),
-                  ),
-                  TextButton(
-                    onPressed: () => context.push('/quiz-username'),
-                    child: const Text('Set your username to receive results'),
-                  ),
-                ],
+                    if (((_data as Map)['data'] as List).isEmpty)
+                      const Text('No shared results yet.'),
+                    if (_lastPage > 1)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: _page > 1
+                                ? () {
+                                    _page--;
+                                    _load();
+                                  }
+                                : null,
+                            child: const Text('Previous'),
+                          ),
+                          Text('Page $_page of $_lastPage'),
+                          TextButton(
+                            onPressed: _page < _lastPage
+                                ? () {
+                                    _page++;
+                                    _load();
+                                  }
+                                : null,
+                            child: const Text('Next'),
+                          ),
+                        ],
+                      ),
+                    FutureBuilder<Object?>(
+                      future: QuizInvitationService.instance.pending(),
+                      builder: (context, pending) => pending.data == null
+                          ? const SizedBox.shrink()
+                          : TextButton(
+                              onPressed: () => context.push('/quiz-invitation'),
+                              child: const Text('Continue pending invitation'),
+                            ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push('/quiz-username'),
+                      child: const Text('Your username'),
+                    ),
+                  ],
+                ),
               )
             : ListView(
                 padding: const EdgeInsets.all(pageGutter),

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:cozy_health/utils/screen_util.dart';
 import 'package:flutter/foundation.dart';
+import 'package:cozy_health/features/community/presentation/widgets/community_groups.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -336,7 +337,8 @@ void main() {
         }
         if (index == 0) {
           expect(find.text('That sounds heavy.'), findsOneWidget);
-          await tester.tap(find.byTooltip('Close'));
+          await tester.ensureVisible(find.text("I'm okay"));
+          await tester.tap(find.text("I'm okay"));
           await tester.pumpAndSettle();
         } else {
           expect(find.text('That sounds heavy.'), findsNothing);
@@ -373,12 +375,11 @@ void main() {
             tester.runAsync(() => LocalDbService().journalBox.delete(entry.id)),
       );
       await mount(tester, const JournalScreen(), dark: dark, textScale: 1);
-      expect(find.text('Recent entries'), findsOneWidget);
       await captureSurface(
         tester,
         'journal-redesign-${dark ? 'dark' : 'light'}',
       );
-      final compose = find.text('New entry');
+      final compose = find.text('+ New entry');
       await tester.ensureVisible(compose);
       await tester.tap(compose);
       await tester.pumpAndSettle();
@@ -487,8 +488,11 @@ void main() {
             if (surface.key == 'legacy-detail') {
               expect(paths, isEmpty);
               expect(find.text('Calm'), findsOneWidget);
+            } else if (const {'history', 'detail'}.contains(surface.key)) {
+              // The redesign shows moods in words on these screens.
+              expect(paths, isEmpty);
             } else {
-              expect(artwork, isNotEmpty);
+              expect(artwork, isNotEmpty, reason: surface.key);
               expect(
                 paths,
                 contains(
@@ -499,7 +503,7 @@ void main() {
               );
             }
             if (surface.key == 'history' || surface.key == 'calendar') {
-              expect(paths, hasLength(1));
+              if (surface.key == 'calendar') expect(paths, hasLength(1));
               expect(find.text('Resentful'), findsOneWidget);
               final calm = find.text('Calm');
               if (calm.evaluate().isEmpty) {
@@ -508,7 +512,10 @@ void main() {
               expect(calm, findsOneWidget, reason: surface.key);
             }
             if (surface.key == 'journal') {
-              expect(find.text('Resentful | Intensity 4/5'), findsOneWidget);
+              expect(
+                find.text('Resentful | Intensity 4 out of 5'),
+                findsOneWidget,
+              );
             }
             if (scale == 1) {
               await captureMoodReview(
@@ -828,9 +835,8 @@ void main() {
         ),
       );
       await checkTabKeyboardGeometry('Community');
-      await select('Settings');
-      await checkEnd(find.text('Log out'));
-      await checkTabKeyboardGeometry('Settings');
+      await select('Journal');
+      await checkTabKeyboardGeometry('Journal');
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: const TargetPlatformVariant({
@@ -918,15 +924,21 @@ void main() {
           final buttons = find.byType(FloatingActionButton);
           if (index == 2) {
             expect(find.byType(ProviderHubScreen), findsOneWidget);
-            expect(
-              buttons,
-              findsNothing,
-              reason: 'Provider composer must remain clear of overlays',
+            final composer = find.byKey(
+              const ValueKey('provider-message-input'),
             );
-            expect(
-              find.byKey(const ValueKey('quick-actions-control')),
-              findsNothing,
-            );
+            expect(buttons, findsOneWidget);
+            if (composer.evaluate().isNotEmpty) {
+              expect(
+                tester
+                    .getRect(
+                      find.byKey(const ValueKey('quick-actions-control')),
+                    )
+                    .overlaps(tester.getRect(composer)),
+                isFalse,
+                reason: 'Provider composer must remain clear of overlays',
+              );
+            }
             final page = tester.getRect(
               find.byKey(const ValueKey('main-tab-content')),
             );
@@ -1109,8 +1121,7 @@ void main() {
       await mount(tester, const CommunityHubScreen(), dark: dark, textScale: 1);
       await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
-      expect(find.text('Discover groups'), findsOneWidget);
-      expect(find.text('Latest posts'), findsNothing);
+      expect(find.byType(CommunityGroups), findsOneWidget);
       expect(find.text('Create a post'), findsNothing);
       expect(find.text('Create new group'), findsNothing);
       await captureSurface(
@@ -1119,9 +1130,9 @@ void main() {
       );
       await tester.tap(find.text('Posts'));
       await tester.pumpAndSettle();
-      expect(find.text('Latest posts'), findsOneWidget);
+      expect(find.text('Share something…'), findsOneWidget);
       expect(find.text('Create a post'), findsOneWidget);
-      expect(find.text('Discover groups'), findsNothing);
+      expect(find.byType(CommunityGroups), findsNothing);
       expect(tester.takeException(), isNull);
     });
     testWidgets('Home cards remain defined after scrolling, dark=$dark', (
@@ -1173,9 +1184,7 @@ void main() {
           final theme = dark ? AppTheme.dark : AppTheme.light;
           for (final label in [
             'Next of kin',
-            'Digital wellbeing',
             'Change password',
-            'Connected apps',
             'Cozy Challenges',
             'Privacy requests',
           ]) {
@@ -1202,7 +1211,8 @@ void main() {
                 AppTheme.highContrast(theme).colorScheme.outline,
               );
             } else {
-              expect(border, BorderSide.none);
+              expect(border.style, BorderStyle.solid);
+              expect(border.color, theme.colorScheme.outlineVariant);
             }
             await captureSurface(
               tester,

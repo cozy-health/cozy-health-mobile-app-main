@@ -121,11 +121,11 @@ void main() {
         await tester.tap(find.byTooltip('Refresh plan status'));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.text('Manage subscription').hitTestable(),
+          find.text('Manage or cancel').hitTestable(),
           180,
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Manage subscription'));
+        await tester.tap(find.text('Manage or cancel'));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.text('View store purchase history').hitTestable(),
@@ -163,14 +163,14 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Manage subscription'));
+    await tester.tap(find.text('Manage or cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Could not open the store'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('Manage subscription'), findsOneWidget);
+    expect(find.text('Manage or cancel'), findsOneWidget);
   });
 
   testWidgets('revoked access is shown as removed rather than active', (

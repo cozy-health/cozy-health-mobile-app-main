@@ -6,9 +6,11 @@ import '../services/plan_access_service.dart';
 import '../services/local_db_service.dart';
 import '../services/feature_flags_service.dart';
 import '../storage/token_storage.dart';
-import '../theme/cozy_colors.dart';
-import 'app_pressable.dart';
-import 'wellness_panel.dart';
+import '../../features/settings/presentation/widgets/feature_paywall.dart';
+import 'app_button.dart';
+import 'blocking_layout.dart';
+import 'state_art.dart';
+import 'wellness_sheet.dart';
 
 class PlanFeatureGate extends StatefulWidget {
   const PlanFeatureGate({
@@ -104,66 +106,63 @@ class _PlanFeatureGateState extends State<PlanFeatureGate>
       if (snapshot.connectionState == ConnectionState.done && error == null) {
         return widget.child;
       }
-      final tokens = context.cozyColors.wellness;
-      final trends = widget.feature == 'trends_dashboard';
+      void close() => context.canPop() ? context.pop() : context.go('/home');
+      if (snapshot.connectionState == ConnectionState.done &&
+          error is PlanAccessException &&
+          error.upgrade) {
+        return Scaffold(
+          body: SafeArea(
+            child: FeaturePitch.of(widget.feature).sheet
+                ? SingleChildScrollView(
+                    child: WellnessSheet(
+                      title: FeaturePitch.of(widget.feature).title,
+                      onClose: close,
+                      children: [
+                        FeaturePaywall(
+                          feature: widget.feature,
+                          onUnlocked: _refresh,
+                        ),
+                      ],
+                    ),
+                  )
+                : FeaturePaywall(
+                    feature: widget.feature,
+                    onClose: close,
+                    onUnlocked: _refresh,
+                  ),
+          ),
+        );
+      }
       return Scaffold(
         appBar: AppBar(
-          title: Text(trends ? 'Trends and insights' : 'Plan access'),
-          leading: AppPressable(
+          title: Text(FeaturePitch.of(widget.feature).title),
+          leading: IconButton.outlined(
             key: const ValueKey('plan-gate-back'),
-            label: 'Back',
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go('/home'),
-            child: SizedBox(
-              width: tokens.touch,
-              height: tokens.touch,
-              child: const Icon(Icons.arrow_back),
-            ),
+            tooltip: 'Back',
+            onPressed: close,
+            icon: const Icon(Icons.arrow_back),
           ),
         ),
-        body: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.all(tokens.page),
-            children: [
-              if (snapshot.connectionState != ConnectionState.done)
-                const Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: 'Checking plan access',
+        body: snapshot.connectionState != ConnectionState.done
+            ? const Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Checking plan access',
+                ),
+              )
+            : BlockingLayout(
+                art: const StateArt(icon: Icons.wifi_rounded),
+                title: 'Your plan could not be checked',
+                message: error is ApiException
+                    ? error.message
+                    : 'Connect to the internet and try again.',
+                actions: [
+                  AppButton(
+                    key: const ValueKey('plan-gate-retry'),
+                    text: 'Retry',
+                    onPressed: _refresh,
                   ),
-                )
-              else ...[
-                if (trends) ...[
-                  Text(
-                    'Included with Premium and verified Student',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  SizedBox(height: tokens.small),
                 ],
-                Text(
-                  error is ApiException
-                      ? error.message
-                      : 'Your plan could not be checked. Connect to the internet and retry.',
-                ),
-                SizedBox(height: tokens.gap),
-                WellnessAction(
-                  key: const ValueKey('plan-gate-retry'),
-                  label: 'Retry',
-                  onPressed: _refresh,
-                ),
-                SizedBox(height: tokens.small),
-                WellnessAction(
-                  key: const ValueKey('plan-gate-plans'),
-                  label: 'View plans',
-                  onPressed: () => context.push('/subscription'),
-                ),
-                SizedBox(height: tokens.small),
-                const Text(
-                  'Purchases remain on hold. You can still view your records and reach someone you trust.',
-                ),
-              ],
-            ],
-          ),
-        ),
+              ),
       );
     },
   );

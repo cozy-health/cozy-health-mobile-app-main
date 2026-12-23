@@ -1,4 +1,3 @@
-import '../theme/app_spacing.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +10,7 @@ import '../services/app_version.dart';
 import '../services/feature_flags_service.dart';
 import '../services/local_db_service.dart';
 import 'app_button.dart';
+import 'blocking_layout.dart';
 
 typedef VersionLoader = Future<String> Function();
 typedef StoreLauncher = Future<bool> Function(Uri url);
@@ -379,66 +379,39 @@ class _BlockingAvailabilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final forceUpdate = state == _AvailabilityState.forceUpdate;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(pageGutter),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    forceUpdate
-                        ? 'Cozy Health has been updated.'
-                        : "We're doing some quick maintenance.",
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    forceUpdate
-                        ? 'Please update to continue.'
-                        : (message?.trim().isNotEmpty == true
-                              ? message!.trim()
-                              : 'Back in a moment.'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (storeError != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      storeError!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  if (forceUpdate)
-                    AppButton(
-                      text: 'Update now',
-                      isLoading: launchingStore,
-                      onPressed: onUpdate,
-                    )
-                  else
-                    AppButton(text: 'Retry', onPressed: onRetry),
-                  const SizedBox(height: 12),
-                  AppButton(
-                    text: 'Contact next of kin',
-                    isOutlined: true,
-                    onPressed: onCrisis,
-                  ),
-                ],
-              ),
-            ),
+      body: BlockingLayout(
+        title: forceUpdate ? 'Please update to continue' : 'Back in a moment',
+        message: forceUpdate
+            ? 'Cozy Health has been updated.'
+            : message?.trim().isNotEmpty == true
+            ? message!.trim()
+            : 'We are doing some quick maintenance.',
+        actions: [
+          if (forceUpdate)
+            AppButton(
+              text: 'Update now',
+              isLoading: launchingStore,
+              onPressed: onUpdate,
+            )
+          else
+            AppButton(text: 'Retry', onPressed: onRetry),
+          const SizedBox(height: 8),
+          AppButton(
+            text: 'Contact next of kin',
+            role: AppButtonRole.tertiary,
+            onPressed: onCrisis,
           ),
-        ),
+        ],
+        children: [
+          if (storeError != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              storeError!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
       ),
     );
   }

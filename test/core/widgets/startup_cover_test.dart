@@ -43,7 +43,7 @@ void main() {
       addTearDown(ready.dispose);
       await mount(tester, ready);
       expect(find.byKey(const ValueKey('startup-cover')), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 1500));
       expect(find.byKey(const ValueKey('startup-cover')), findsOneWidget);
       ready.value = true;
       await tester.pump();
@@ -66,9 +66,9 @@ void main() {
     final ready = ValueNotifier(true);
     addTearDown(ready.dispose);
     await mount(tester, ready);
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 1340));
     expect(find.byKey(const ValueKey('startup-cover')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 80));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('startup-cover')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -136,7 +136,7 @@ void main() {
       find.byKey(const ValueKey('startup-icon-scale')),
     );
     expect(scale.scale.value, 1);
-    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump(const Duration(milliseconds: 1310));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

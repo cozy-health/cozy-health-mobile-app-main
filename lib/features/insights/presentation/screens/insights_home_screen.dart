@@ -16,6 +16,7 @@ import '../widgets/insight_card.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/insights_feed.dart';
 import '../widgets/local_insights.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 String _capital(String word) =>
     word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
@@ -140,13 +141,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () => context.pop(),
-        ),
+        leading: BackButton(onPressed: () => context.pop()),
         title: Text(
           'Insights',
           style: Theme.of(context).textTheme.headlineMedium,
@@ -333,7 +328,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                             child: Text(
                               'See all',
                               style: AppTextStyles.body2.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
+                                color: wellnessAccentInk(context),
                               ),
                             ),
                           ),
@@ -369,7 +364,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                             child: Text(
                               'See all',
                               style: AppTextStyles.body2.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
+                                color: wellnessAccentInk(context),
                               ),
                             ),
                           ),
@@ -416,7 +411,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                           child: Text(
                             'View full report',
                             style: AppTextStyles.body1.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: wellnessAccentInk(context),
                               fontWeight: FontWeight.w500,
                             ),
                           ),

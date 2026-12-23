@@ -229,9 +229,12 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = _preset != null || _photo != null;
+    final preview = _photo != null;
+    final ids = AvatarRepository.presetIds;
+    final shown = _grid ? ids : ids.take(8).toList();
     return WellnessSheet(
       title: 'Profile photo',
+      showClose: false,
       busy: _busy,
       controller: _scrollController,
       children: [
@@ -263,22 +266,16 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         if (preview) ...[
           const SizedBox(height: 20),
           Center(
-            child: _photo != null
-                ? ClipOval(
-                    child: Image.memory(
-                      _photo!,
-                      width: 144,
-                      height: 144,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, error, stack) =>
-                          const Icon(Icons.broken_image_outlined, size: 64),
-                    ),
-                  )
-                : ProfileAvatar(
-                    url: 'asset:$_preset',
-                    size: 144,
-                    label: 'Selected avatar',
-                  ),
+            child: ClipOval(
+              child: Image.memory(
+                _photo!,
+                width: 144,
+                height: 144,
+                fit: BoxFit.cover,
+                errorBuilder: (_, error, stack) =>
+                    const Icon(Icons.broken_image_outlined, size: 64),
+              ),
+            ),
           ),
           const SizedBox(height: 20),
           WellnessAction(
@@ -298,47 +295,17 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
             label: 'Cancel selection',
           ),
         ],
-        if (!preview && !_grid) ...[
-          WellnessSheetOption(
-            label: 'Choose a built-in avatar',
-            subtitle: '24 Open Peeps avatars · available offline',
-            onPressed: _busy ? null : () => _changeView(() => _grid = true),
-          ),
-          WellnessSheetOption(
-            label: 'Choose from gallery',
-            onPressed: _busy ? null : () => _pick(false),
-          ),
-          WellnessSheetOption(
-            label: 'Take a photo',
-            onPressed: _busy ? null : () => _pick(true),
-          ),
-          if (_profile?.avatarUrl?.isNotEmpty == true && _canSave)
-            WellnessSheetOption(
-              destructive: true,
-              label: 'Remove photo',
-              onPressed: _busy ? null : _remove,
-            ),
-          const SizedBox(height: 12),
-          if (_recovered != null)
-            WellnessAction(
-              onPressed: _busy
-                  ? null
-                  : () => _pick(false, recovered: _recovered),
-              label: 'Recover selected photo',
-            ),
-        ],
-        if (_grid) ...[
-          const SizedBox(height: 12),
+        if (!preview) ...[
           LayoutBuilder(
             builder: (context, constraints) => Wrap(
               spacing: 12,
               runSpacing: 12,
-              children: AvatarRepository.presetIds.asMap().entries.map((entry) {
+              children: shown.asMap().entries.map((entry) {
                 final selected =
                     _preset == entry.value ||
                     (_preset == null &&
                         _profile?.avatarUrl == 'asset:${entry.value}');
-                final size = ((constraints.maxWidth - 24) / 3).clamp(
+                final size = ((constraints.maxWidth - 36) / 4).clamp(
                   48.0,
                   100.0,
                 );
@@ -350,9 +317,8 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                     borderRadius: BorderRadius.circular(size),
                     onTap: _busy
                         ? null
-                        : () => _changeView(() {
+                        : () => setState(() {
                             _preset = entry.value;
-                            _grid = false;
                             _photo = null;
                             _error = null;
                           }),
@@ -381,15 +347,47 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
               }).toList(),
             ),
           ),
+          if (!_grid)
+            WellnessAction(
+              onPressed: _busy ? null : () => setState(() => _grid = true),
+              label: 'See all ${ids.length} avatars',
+            ),
           const SizedBox(height: 12),
+          WellnessSheetOption(
+            label: 'Choose from gallery',
+            icon: Icons.image_outlined,
+            subtitle: 'JPEG or PNG, under 5 MB',
+            onPressed: _busy ? null : () => _pick(false),
+          ),
+          WellnessSheetOption(
+            label: 'Take a photo',
+            icon: Icons.photo_camera_outlined,
+            onPressed: _busy ? null : () => _pick(true),
+          ),
+          if (_profile?.avatarUrl?.isNotEmpty == true && _canSave)
+            WellnessSheetOption(
+              destructive: true,
+              label: 'Remove photo',
+              onPressed: _busy ? null : _remove,
+            ),
+          const SizedBox(height: 12),
+          if (_recovered != null)
+            WellnessAction(
+              onPressed: _busy
+                  ? null
+                  : () => _pick(false, recovered: _recovered),
+              label: 'Recover selected photo',
+            ),
           WellnessAction(
-            onPressed: _busy
+            filled: true,
+            onPressed: _busy || !_canSave || _preset == null
                 ? null
-                : () => _changeView(() {
-                    _grid = false;
-                    _preset = null;
-                  }),
-            label: 'Back to photo options',
+                : () => _save(),
+            label: 'Save picture',
+          ),
+          WellnessAction(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            label: 'Cancel',
           ),
         ],
         if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),

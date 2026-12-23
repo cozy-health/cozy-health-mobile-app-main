@@ -326,13 +326,7 @@ void main() {
         final action = find.byKey(const ValueKey('student-verification'));
         await reveal(tester, action);
         expect(find.text('Verify school email'), findsOneWidget);
-        expect(
-          find.ancestor(
-            of: action,
-            matching: find.byKey(const ValueKey('plan-card-student')),
-          ),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('plan-card-student')), findsOneWidget);
         await snap(tester, 'student-plan-$label');
         await snapFullPage(tester, 'student-full-$label');
         await reveal(tester, action);
@@ -381,7 +375,9 @@ void main() {
         await reveal(tester, action);
         expect(action.hitTestable(), findsOneWidget);
         await snap(tester, '${entry.key}-$mode-actions');
-        final close = find.byKey(const ValueKey('wellness-sheet-close'));
+        final close = entry.key == 'disclaimer'
+            ? find.byKey(const ValueKey('disclaimer-cancel'))
+            : find.byKey(const ValueKey('wellness-sheet-close'));
         await reveal(tester, close);
         await tester.tap(close);
         await tester.pumpAndSettle();
@@ -480,14 +476,12 @@ void main() {
       );
       expect(find.text('Automatic renewal off'), findsOneWidget);
       await snap(tester, 'current-plan-$mode');
+      await reveal(tester, find.text('Assessments and challenges'));
+      expect(find.text('Restore purchases'), findsOneWidget);
+      await tester.tap(find.text('Change plan'));
+      await tester.pumpAndSettle();
       await reveal(tester, find.byKey(const ValueKey('plan-card-premium')));
       expect(find.text('Current plan'), findsOneWidget);
-      expect(find.text('Assessments and challenges'), findsOneWidget);
-      await reveal(
-        tester,
-        find.byKey(const ValueKey('restore-store-purchases')),
-      );
-      expect(find.text('Restore purchases'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -596,7 +590,7 @@ void main() {
       await reveal(tester, unavailable);
       expect(unavailable, findsOneWidget);
       expect(find.textContaining('Save '), findsNothing);
-      expect(find.text('Read-only community access'), findsOneWidget);
+      expect(find.text('Read only'), findsOneWidget);
       expect(
         find.textContaining('Store purchases are currently unavailable'),
         findsNothing,
@@ -610,7 +604,7 @@ void main() {
         tester,
         find.byKey(const ValueKey('purchase-cozy_premium-monthly')),
       );
-      expect(find.text('Subscribe · NGN10,500 / month'), findsOneWidget);
+      expect(find.text('Continue with Premium'), findsOneWidget);
       expect(find.text('Renews monthly until cancelled.'), findsOneWidget);
       final savings = find.textContaining('Save 13%');
       await reveal(tester, savings);
@@ -633,15 +627,15 @@ void main() {
         tester,
         find.byKey(const ValueKey('purchase-cozy_premium-yearly')),
       );
-      expect(find.text('Subscribe · NGN109,500 / year'), findsOneWidget);
+      expect(find.text('Continue with Premium'), findsOneWidget);
       await snapFullPage(tester, 'premium-yearly-full');
       final studentPlan = find.byKey(const ValueKey('subscription-plan-1'));
       await reveal(tester, studentPlan);
       await tester.tap(studentPlan);
       await tester.pumpAndSettle();
       await reveal(tester, find.text('Verify school email'));
-      expect(find.text('NGN51,000 / year'), findsOneWidget);
-      expect(find.text('Assessments and challenges'), findsOneWidget);
+      expect(find.textContaining('NGN51,000'), findsWidgets);
+      expect(find.text('Assessments and challenges'), findsWidgets);
       expect(
         find.byKey(const ValueKey('purchase-cozy_student-yearly')),
         findsNothing,

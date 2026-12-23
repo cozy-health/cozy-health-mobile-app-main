@@ -1,5 +1,6 @@
-import '../theme/app_spacing.dart';
+import 'blocking_layout.dart';
 import 'cozy_dialog.dart';
+import 'wellness_panel.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../routing/app_router.dart';
@@ -327,6 +328,11 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Future<void> _logOut() async {
+    await AuthService().logout();
+    if (mounted) AppRouter.router.go(AppRouter.login);
+  }
+
   @override
   Widget build(BuildContext context) {
     final path = widget.observeRoutes
@@ -363,36 +369,25 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
       if (_loading) return const Scaffold(body: ScreenSkeleton());
       StartupCover.ready(context);
       return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(pageGutter),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_loadError != null) Text(_loadError!),
-                  if (!_loading)
-                    FilledButton(
-                      onPressed: _refresh,
-                      child: const Text('Retry'),
-                    ),
-                  if (widget.observeRoutes && !_loading) ...[
-                    TextButton(
-                      onPressed: () => AppRouter.router.go(AppRouter.crisisHub),
-                      child: const Text('Get urgent support'),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await AuthService().logout();
-                        if (mounted) AppRouter.router.go(AppRouter.login);
-                      },
-                      child: const Text('Log out'),
-                    ),
-                  ],
-                ],
+        body: BlockingLayout(
+          title: "We couldn't load this",
+          message: _loadError ?? 'Check your connection and try again.',
+          actions: [
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
               ),
+              onPressed: _refresh,
+              child: const Text('Retry'),
             ),
-          ),
+            if (widget.observeRoutes) ...[
+              TextButton(
+                onPressed: () => AppRouter.router.go(AppRouter.crisisHub),
+                child: const Text('Get urgent support'),
+              ),
+              TextButton(onPressed: _logOut, child: const Text('Log out')),
+            ],
+          ],
         ),
       );
     }
@@ -409,34 +404,58 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
     if (required.isNotEmpty) {
       StartupCover.ready(context);
       final doc = required.first;
+      final theme = Theme.of(context);
       return Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.observeRoutes)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: _busy ? null : _logOut,
+                      child: const Text('Log out'),
+                    ),
+                  ),
                 Text(
                   doc.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  'Read this, then accept to continue.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Expanded(
-                  child: SingleChildScrollView(child: Text(doc.content!)),
+                  child: WellnessPanel(
+                    child: SingleChildScrollView(child: Text(doc.content!)),
+                  ),
                 ),
-                if (_error != null) Text(_error!),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ],
                 if (doc.url != null)
                   TextButton(
                     onPressed: () => LegalDocuments.open(doc.url),
                     child: const Text('Read online'),
                   ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  onPressed: () => AppRouter.router.go(AppRouter.crisisHub),
-                  child: const Text('Get urgent support'),
-                ),
                 if (doc.type == 'health_data')
                   CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
                     value: _healthChoices.contains(doc.version),
                     title: const Text(
                       'I explicitly consent to the health-data processing described above.',
@@ -453,6 +472,9 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                   ),
                 const SizedBox(height: 12),
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
                   onPressed:
                       _busy ||
                           (doc.type == 'health_data' &&
@@ -460,6 +482,10 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                       ? null
                       : () => _accept(doc),
                   child: Text(_busy ? 'Saving…' : 'Accept'),
+                ),
+                TextButton(
+                  onPressed: () => AppRouter.router.go(AppRouter.crisisHub),
+                  child: const Text('Get urgent support'),
                 ),
               ],
             ),

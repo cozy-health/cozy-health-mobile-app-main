@@ -158,7 +158,9 @@ void main() {
           keyboard: kind == 'report' && !landscape,
           landscape: landscape,
         );
-        final close = find.byKey(const ValueKey('wellness-sheet-close'));
+        final close = kind == 'avatar'
+            ? find.text('Cancel')
+            : find.byKey(const ValueKey('wellness-sheet-close'));
         await tester.ensureVisible(close);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
