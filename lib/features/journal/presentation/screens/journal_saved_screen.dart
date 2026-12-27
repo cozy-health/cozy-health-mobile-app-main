@@ -17,18 +17,17 @@ class JournalSavedScreen extends StatelessWidget {
     final theme = Theme.of(context);
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Text(label, style: theme.textTheme.bodySmall),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-        ],
+      // The value drops under its label when both cannot share a line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 16,
+          children: [
+            Text(label, style: theme.textTheme.bodySmall),
+            Text(value, style: theme.textTheme.titleSmall),
+          ],
+        ),
       ),
     );
     return Scaffold(

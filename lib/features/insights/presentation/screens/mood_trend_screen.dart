@@ -184,18 +184,22 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
+      // The value drops under its label when both cannot share a line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          children: [
+            Text(
               label,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-          Text(value, style: theme.textTheme.labelLarge),
-        ],
+            Text(value, style: theme.textTheme.labelLarge),
+          ],
+        ),
       ),
     );
   }

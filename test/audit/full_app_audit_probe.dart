@@ -1,3 +1,19 @@
+import 'package:cozy_health/features/journal/presentation/screens/journal_saved_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/community_hub_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/create_post_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/post_detail_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/comments_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/post_result_screen.dart';
+import 'package:cozy_health/features/content/presentation/screens/content_home_screen.dart';
+import 'package:cozy_health/features/content/presentation/screens/article_detail_screen.dart';
+import 'package:cozy_health/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:cozy_health/features/notifications/presentation/screens/notification_detail_screen.dart';
+import 'package:cozy_health/features/settings/presentation/screens/settings_screen.dart';
+import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
+import 'package:cozy_health/features/settings/presentation/screens/student_verification_screen.dart';
+import 'package:cozy_health/features/quiz/presentation/screen/quiz_selection_screen.dart';
+import 'package:cozy_health/features/quiz/presentation/screen/quiz_history_screen.dart';
+import 'package:cozy_health/features/community/presentation/screens/community_moderation_screen.dart';
 import 'package:cozy_health/features/assistant/presentation/screens/assistant_screen.dart';
 import 'package:cozy_health/features/assistant/presentation/widgets/chat_settings_view.dart';
 import 'package:cozy_health/features/auth/presentation/screens/congratulations_screen.dart';
@@ -212,6 +228,63 @@ void main() {
   }
 
   final screens = <String, Widget Function()>{
+    'HomeScreen': () => const HomeScreen(),
+    'JournalScreen': () => const JournalScreen(),
+    'JournalSavedScreen': () => JournalSavedScreen(
+      entry: JournalEntry(
+        id: 'review-entry',
+        type: 'free_text',
+        title: 'A slower evening',
+        wordCount: 8,
+        updatedAt: DateTime(2026, 10, 14),
+        body: 'I took a walk and felt lighter afterwards.',
+        createdAt: DateTime(2026, 10, 14),
+      ),
+    ),
+    'CommunityHubScreen': () => const CommunityHubScreen(),
+    'CreatePostScreen': () => const CreatePostScreen(),
+    'PostDetailScreen': () => const PostDetailScreen(
+      post: {
+        'id': 'review-post',
+        'username': 'quiet_river',
+        'content':
+            'A long walk after class helped me slow down and sleep better tonight.',
+        'likes': 12,
+        'comments': 3,
+      },
+    ),
+    'CommentsScreen': () => const CommentsScreen(
+      post: {
+        'id': 'review-post',
+        'username': 'quiet_river',
+        'content':
+            'A long walk after class helped me slow down and sleep better tonight.',
+        'likes': 12,
+        'comments': 3,
+      },
+    ),
+    'Post result': () => const PostResultScreen(pending: false),
+    'Post pending': () => const PostResultScreen(pending: true),
+    'MoodFeelingScreen': () => const MoodFeelingScreen(),
+    'ContentHomeScreen': () => const ContentHomeScreen(),
+    'ArticleDetailScreen': () => const ArticleDetailScreen(
+      extra: {
+        'id': 'a1',
+        'title': 'Understanding the pressure you carry at school',
+        'category': 'Stress',
+        'body':
+            'Start with one small step. Breathe out slowly and notice what is around you.',
+      },
+    ),
+    'NotificationsScreen': () => const NotificationsScreen(),
+    'NotificationDetailScreen': () => const NotificationDetailScreen(),
+    'SettingsScreen': () => const SettingsScreen(),
+    'AchievementsScreen': () => const AchievementsScreen(),
+    'ProviderHubScreen': () => const ProviderHubScreen(),
+    'StudentVerificationScreen': () => const StudentVerificationScreen(),
+    'QuizSelectionScreen': () => const QuizSelectionScreen(),
+    'QuizHistoryScreen': () => const QuizHistoryScreen(),
+    'CommunityModerationScreen': () => const CommunityModerationScreen(),
     'Clinical disclaimer sheet': () =>
         const Scaffold(body: ClinicalDisclaimerSheet()),
     'Quiz support sheet': () => const Scaffold(body: QuizSupportSheet()),
@@ -366,8 +439,16 @@ void main() {
         testWidgets('audit ${entry.key} dark=$dark landscape=$landscape', (
           tester,
         ) async {
-          tester.view.physicalSize = landscape
-              ? const Size(568, 320)
+          // Tablets and iPads, upright and sideways.
+          tester.view.physicalSize =
+              const bool.fromEnvironment('SURFACE_TABLET')
+              ? (landscape ? const Size(1180, 820) : const Size(744, 1133))
+              : landscape
+              ? const bool.fromEnvironment('SURFACE_TYPICAL')
+                    ? const Size(844, 390)
+                    : const Size(568, 320)
+              : const bool.fromEnvironment('SURFACE_TYPICAL')
+              ? const Size(390, 844)
               : const Size(320, 568);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
@@ -397,7 +478,12 @@ void main() {
                   ScreenUtil.init(context);
                   return MediaQuery(
                     data: MediaQuery.of(context).copyWith(
-                      textScaler: TextScaler.linear(2),
+                      textScaler: TextScaler.linear(
+                        const bool.fromEnvironment('SURFACE_TYPICAL') ||
+                                const bool.fromEnvironment('SURFACE_TABLET')
+                            ? 1
+                            : 2,
+                      ),
                       disableAnimations: true,
                       accessibleNavigation: true,
                       highContrast: !const bool.fromEnvironment(

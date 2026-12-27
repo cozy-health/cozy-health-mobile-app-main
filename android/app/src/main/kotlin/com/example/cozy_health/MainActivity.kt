@@ -9,8 +9,31 @@ import android.app.NotificationManager
 import android.os.Build
 import android.media.AudioAttributes
 import android.net.Uri
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.Bundle
 
 class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lockPhonesUpright(resources.configuration)
+    }
+
+    // A foldable changes size when it opens or closes.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        lockPhonesUpright(newConfig)
+    }
+
+    // Phones stay upright; tablets (600dp and wider) rotate freely.
+    private fun lockPhonesUpright(configuration: Configuration) {
+        requestedOrientation = if (configuration.smallestScreenWidthDp < 600) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

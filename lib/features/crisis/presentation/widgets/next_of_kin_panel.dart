@@ -447,32 +447,37 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
       onPressed: () => setState(() => _showEmail = !_showEmail),
     );
     final empty = contact == null && !_editing && !_loading && !_loadFailed;
+    // A short or large-text screen has no room to pin three buttons, so they
+    // scroll with the page there.
+    final pinned =
+        MediaQuery.sizeOf(context).height >= 600 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final emptyActions = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        AppButton(text: 'Add someone you trust', onPressed: _edit),
+        AppButton(
+          text: 'Reach someone you trust',
+          role: AppButtonRole.secondary,
+          onPressed: () =>
+              NextOfKinPanel.shareHelpMessage(context, share: widget.share),
+        ),
+        if (!_guest)
+          AppButton(
+            key: const ValueKey('emergency-email-options'),
+            text: 'Email contact options',
+            role: AppButtonRole.tertiary,
+            onPressed: () => setState(() => _showEmail = !_showEmail),
+          ),
+      ],
+    );
     return Scaffold(
-      bottomNavigationBar: empty
+      bottomNavigationBar: empty && pinned
           ? SafeArea(
               minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  AppButton(text: 'Add someone you trust', onPressed: _edit),
-                  AppButton(
-                    text: 'Reach someone you trust',
-                    role: AppButtonRole.secondary,
-                    onPressed: () => NextOfKinPanel.shareHelpMessage(
-                      context,
-                      share: widget.share,
-                    ),
-                  ),
-                  if (!_guest)
-                    AppButton(
-                      key: const ValueKey('emergency-email-options'),
-                      text: 'Email contact options',
-                      role: AppButtonRole.tertiary,
-                      onPressed: () => setState(() => _showEmail = !_showEmail),
-                    ),
-                ],
-              ),
+              child: emptyActions,
             )
           : null,
       appBar: AppBar(
@@ -724,6 +729,11 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                               child: const Text('Copy message'),
                             ),
                         ],
+                      ],
+                      // Guests and first-time setup need these too.
+                      if (empty && !pinned) ...[
+                        SizedBox(height: wellness.section),
+                        emptyActions,
                       ],
                       if (!_guest &&
                           !widget.setup &&

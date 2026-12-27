@@ -91,132 +91,141 @@ class _StartupIconState extends State<StartupIcon>
       label: 'Cozy Health',
       image: true,
       excludeSemantics: true,
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, _) {
-          final halo = _span(.38, .66);
-          final word = _span(.34, .48);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 148,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: halo == 0 ? 0 : .5 * (1 - halo),
-                        child: Transform.scale(
-                          scale: .7 + halo,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.primary.withValues(alpha: .18),
-                              borderRadius: BorderRadius.circular(44),
+      // Shrinks as a whole on a short (sideways) screen or with large text.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: AnimatedBuilder(
+          animation: _motion,
+          builder: (context, _) {
+            final halo = _span(.38, .66);
+            final word = _span(.34, .48);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 148,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: halo == 0 ? 0 : .5 * (1 - halo),
+                          child: Transform.scale(
+                            scale: .7 + halo,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.primary.withValues(alpha: .18),
+                                borderRadius: BorderRadius.circular(44),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(44),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.primary.withValues(alpha: .14),
-                            blurRadius: 36,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(44),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.primary.withValues(alpha: .14),
+                              blurRadius: 36,
+                              offset: const Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: const SizedBox.expand(),
                       ),
-                      child: const SizedBox.expand(),
-                    ),
-                    _piece('blue', 0, centre: const Offset(54, 64), scale: .6),
-                    _piece(
-                      'orange',
-                      .06,
-                      centre: const Offset(21, 82),
-                      from: const Offset(-40, 26),
-                      turn: -25,
-                    ),
-                    _piece(
-                      'yellow',
-                      .12,
-                      centre: const Offset(65, 15),
-                      from: const Offset(-4, -40),
-                      turn: 20,
-                    ),
-                    _piece(
-                      'green',
-                      .18,
-                      centre: const Offset(102, 29),
-                      from: const Offset(40, -22),
-                      turn: 25,
-                    ),
-                  ],
+                      _piece(
+                        'blue',
+                        0,
+                        centre: const Offset(54, 64),
+                        scale: .6,
+                      ),
+                      _piece(
+                        'orange',
+                        .06,
+                        centre: const Offset(21, 82),
+                        from: const Offset(-40, 26),
+                        turn: -25,
+                      ),
+                      _piece(
+                        'yellow',
+                        .12,
+                        centre: const Offset(65, 15),
+                        from: const Offset(-4, -40),
+                        turn: 20,
+                      ),
+                      _piece(
+                        'green',
+                        .18,
+                        centre: const Offset(102, 29),
+                        from: const Offset(40, -22),
+                        turn: 25,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Opacity(
-                opacity: word,
-                child: Transform.translate(
-                  offset: Offset(0, 14 * (1 - word)),
-                  child: Text(
-                    'Cozy Health',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w600,
-                      // Lighter in dark mode so the name stays readable.
-                      color: theme.brightness == Brightness.dark
-                          ? const Color(0xFF6FA8FF)
-                          : colors.primary,
+                const SizedBox(height: 18),
+                Opacity(
+                  opacity: word,
+                  child: Transform.translate(
+                    offset: Offset(0, 14 * (1 - word)),
+                    child: Text(
+                      'Cozy Health',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w600,
+                        // Lighter in dark mode so the name stays readable.
+                        color: theme.brightness == Brightness.dark
+                            ? const Color(0xFF6FA8FF)
+                            : colors.primary,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (index, colour) in dots.indexed) ...[
-                    if (index > 0) const SizedBox(width: 9),
-                    Transform.scale(
-                      scale: _span(
-                        .48 + index * .04,
-                        .58 + index * .04,
-                        Curves.easeOutBack,
-                      ),
-                      child: SizedBox.square(
-                        dimension: 7,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colour,
-                            shape: BoxShape.circle,
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (index, colour) in dots.indexed) ...[
+                      if (index > 0) const SizedBox(width: 9),
+                      Transform.scale(
+                        scale: _span(
+                          .48 + index * .04,
+                          .58 + index * .04,
+                          Curves.easeOutBack,
+                        ),
+                        child: SizedBox.square(
+                          dimension: 7,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colour,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 18),
-              Opacity(
-                opacity: _span(.56, .68),
-                child: Text(
-                  'Your cozy space to check in.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 15,
-                    color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(height: 18),
+                Opacity(
+                  opacity: _span(.56, .68),
+                  child: Text(
+                    'Your cozy space to check in.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

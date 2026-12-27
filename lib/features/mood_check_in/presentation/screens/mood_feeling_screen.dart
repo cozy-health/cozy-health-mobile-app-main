@@ -314,13 +314,18 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                               ),
                             ),
                           ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: t.small),
-                            child: Text(
-                              '${_step + 1} of 5',
-                              style: theme.textTheme.bodySmall,
+                          // Large text leaves no room for the count; the bar
+                          // beside it still shows and announces the step.
+                          if (MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: t.small,
+                              ),
+                              child: Text(
+                                '${_step + 1} of 5',
+                                style: theme.textTheme.bodySmall,
+                              ),
                             ),
-                          ),
                           const SafetyHelpAction(),
                           AppPressable(
                             label: 'Close check-in',

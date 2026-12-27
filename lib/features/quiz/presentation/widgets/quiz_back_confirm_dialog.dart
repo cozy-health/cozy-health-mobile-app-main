@@ -34,14 +34,13 @@ class QuizBackConfirmDialog extends StatelessWidget {
             ),
           ),
         ),
+        // The colour goes on the button, so the dialog fills it red.
         TextButton(
           onPressed: () => context.pop(true),
-          child: Text(
-            'Leave',
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
           ),
+          child: Text('Leave', style: AppTextStyles.body1),
         ),
       ],
     );

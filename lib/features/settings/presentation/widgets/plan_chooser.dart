@@ -218,6 +218,20 @@ class _PlanChooserState extends State<PlanChooser> {
       color: colors.onSurfaceVariant,
     );
     final selected = _option(_tier);
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    Widget price(String tier, CrossAxisAlignment align) => Column(
+      crossAxisAlignment: align,
+      children: [
+        Text(
+          _option(tier)?.product.price ?? '—',
+          style: theme.textTheme.titleMedium,
+        ),
+        Text(
+          _interval == BillingInterval.monthly ? 'per month' : 'per year',
+          style: muted,
+        ),
+      ],
+    );
     final needsStudentCheck =
         _tier == 'student' && !widget.offer.studentEligible;
     final name = _plans.firstWhere((plan) => plan.tier == _tier).name;
@@ -382,25 +396,15 @@ class _PlanChooserState extends State<PlanChooser> {
                                 color: wellnessAccentInk(context),
                               ),
                             ),
+                          if (stacked)
+                            price(plan.tier, CrossAxisAlignment.start),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          _option(plan.tier)?.product.price ?? '—',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        Text(
-                          _interval == BillingInterval.monthly
-                              ? 'per month'
-                              : 'per year',
-                          style: muted,
-                        ),
-                      ],
-                    ),
+                    if (!stacked) ...[
+                      const SizedBox(width: 12),
+                      price(plan.tier, CrossAxisAlignment.end),
+                    ],
                   ],
                 ),
               ),
