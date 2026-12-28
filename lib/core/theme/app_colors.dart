@@ -36,7 +36,7 @@ class AppColors {
   static const Color navBarLight = Color(0xFFFFFFFF);
   static const Color bottomSheetLight = Color(0xFFFFFFFF);
   static const Color dialogLight = Color(0xFFFFFFFF);
-  static const Color textLight = Color(0xFF373737);
+  static const Color textLight = Color(0xFF333333);
   static const Color textMutedLight = Color(0xFF737373);
   static const Color textSubtleLight = Color(0xFFA3A3A3);
   static const Color borderLight = Color(0xFFD4D4D4);
@@ -49,7 +49,7 @@ class AppColors {
   static const Color navBarDark = Color(0xFF000000);
   static const Color bottomSheetDark = Color(0xFF242424);
   static const Color dialogDark = Color(0xFF242424);
-  static const Color textDark = Color(0xFFFAFAFA);
+  static const Color textDark = Color(0xFFF2F2EE);
   static const Color textMutedDark = Color(0xFFB5B5B5);
   static const Color textSubtleDark = Color(0xFFA3A3A3);
   static const Color borderDark = Color(0xFF404040);

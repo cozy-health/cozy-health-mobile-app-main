@@ -69,47 +69,58 @@ class _AppPressableState extends State<AppPressable> {
           ),
         },
         onShowFocusHighlight: (value) => setState(() => _focused = value),
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? _handleTap : null,
-          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-          onTapUp: (_) {
-            if (_pressed) setState(() => _pressed = false);
-          },
-          onTapCancel: () {
-            if (_pressed) setState(() => _pressed = false);
-          },
-          child: AnimatedScale(
-            scale: _pressed && enabled && !reduced ? tokens.pressScale : 1,
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: _pressed && enabled && !reduced && isApple ? 0.72 : 1.0,
+        child: Material(
+          type: MaterialType.transparency,
+          textStyle: DefaultTextStyle.of(context).style,
+          child: InkWell(
+            canRequestFocus: false,
+            excludeFromSemantics: true,
+            splashFactory: isApple || reduced
+                ? NoSplash.splashFactory
+                : InkRipple.splashFactory,
+            highlightColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(tokens.controlRadius),
+            onTap: enabled ? _handleTap : null,
+            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+            onTapUp: (_) {
+              if (_pressed) setState(() => _pressed = false);
+            },
+            onTapCancel: () {
+              if (_pressed) setState(() => _pressed = false);
+            },
+            child: AnimatedScale(
+              scale: _pressed && enabled && !reduced ? tokens.pressScale : 1,
               duration: duration,
               curve: Curves.easeOutCubic,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(tokens.controlRadius),
-                  border: _focused
-                      ? Border.all(
-                          color: tokens.controlColor(
-                            Theme.of(context).colorScheme.primary,
-                            Theme.of(context).colorScheme.surface,
-                            Theme.of(context).colorScheme.onSurface,
-                            minimumContrast: 3,
-                          ),
-                          width: tokens.selectedBorder,
-                        )
-                      : null,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: tokens.touch,
-                    minHeight: tokens.touch,
+              child: AnimatedOpacity(
+                opacity: _pressed && enabled && !reduced && isApple
+                    ? 0.72
+                    : 1.0,
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(tokens.controlRadius),
+                    border: _focused
+                        ? Border.all(
+                            color: tokens.controlColor(
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.surface,
+                              Theme.of(context).colorScheme.onSurface,
+                              minimumContrast: 3,
+                            ),
+                            width: tokens.selectedBorder,
+                          )
+                        : null,
                   ),
-                  child: widget.child,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: tokens.touch,
+                      minHeight: tokens.touch,
+                    ),
+                    child: widget.child,
+                  ),
                 ),
               ),
             ),

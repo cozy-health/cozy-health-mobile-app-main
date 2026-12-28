@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/cozy_colors.dart';
 import 'app_pressable.dart';
+import '../theme/app_colors.dart';
 import 'app_button.dart';
 
 /// Allows scrollable wellness pages to paint behind the floating iPhone tabs.
@@ -119,7 +120,9 @@ class WellnessAction extends StatelessWidget {
       selected: selected,
       onPressed: onPressed,
       child: Container(
-        constraints: BoxConstraints(minHeight: w.touch),
+        constraints: BoxConstraints(
+          minHeight: filled ? w.buttonHeight : w.touch,
+        ),
         padding: EdgeInsets.symmetric(
           horizontal: w.contentGap,
           vertical: w.small,
@@ -128,12 +131,12 @@ class WellnessAction extends StatelessWidget {
           color: onPressed == null
               ? disabledActionBackground(c)
               : filled
-              ? c.primary
+              ? (c.primary == AppColors.primary ? w.actionBlue : c.primary)
               : Colors.transparent,
           border: MediaQuery.highContrastOf(context)
               ? Border.all(color: c.outline)
               : null,
-          borderRadius: BorderRadius.circular(w.tileRadius),
+          borderRadius: BorderRadius.circular(w.buttonRadius),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

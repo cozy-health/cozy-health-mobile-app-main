@@ -219,9 +219,17 @@ void main() {
       );
       networkOffline.value = true;
       final api = MessagingApi();
+      final visibility = <bool>[];
+      var left = false;
       await tester.runAsync(
         () => tester.pumpWidget(
-          MaterialApp(home: ProviderHubScreen(apiClient: api)),
+          MaterialApp(
+            home: ProviderHubScreen(
+              apiClient: api,
+              onChatChanged: visibility.add,
+              onLeaveChat: () => left = true,
+            ),
+          ),
         ),
       );
       await tester.runAsync(
@@ -229,6 +237,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Saved care message'), findsOneWidget);
+      expect(visibility, [true]);
+      await tester.tap(find.byType(BackButton));
+      expect(left, isTrue);
       expect(
         tester
             .widget<AppPressable>(find.byKey(const ValueKey('provider-send')))

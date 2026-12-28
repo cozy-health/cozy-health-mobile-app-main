@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../utils/motion.dart';
+import '../theme/cozy_colors.dart';
 
 // The app's small set of in-screen motions. Each one explains a change, and
 // each one is instant when the person has asked for less motion.
@@ -39,7 +40,10 @@ class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_started) {
+    if (shouldReduceMotion(context)) {
+      _started = true;
+      _controller.value = 1;
+    } else if (!_started) {
       _started = true;
       _play();
     }
@@ -273,27 +277,41 @@ class TrophyRise extends StatelessWidget {
 /// A new row, such as a chat message, rises in once. [animate] is read only
 /// when the row first appears.
 class ArriveIn extends StatelessWidget {
-  const ArriveIn({super.key, required this.animate, required this.child});
+  const ArriveIn({
+    super.key,
+    required this.animate,
+    required this.child,
+    this.index = 0,
+  }) : assert(index >= 0);
   final bool animate;
   final Widget child;
+  final int index;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(
-      begin: animate && !shouldReduceMotion(context) ? 0 : 1,
-      end: 1,
-    ),
-    duration: const Duration(milliseconds: 200),
-    curve: Curves.easeOut,
-    builder: (context, value, child) => Opacity(
-      opacity: value,
-      child: Transform.translate(
-        offset: Offset(0, (1 - value) * 12),
-        child: child,
+  Widget build(BuildContext context) {
+    final w = context.cozyColors.wellness;
+    final enabled =
+        animate && index < w.staggerLimit && !shouldReduceMotion(context);
+    final delay = enabled ? w.stagger * index : Duration.zero;
+    final total = delay + _quick;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: enabled ? 0 : 1, end: 1),
+      duration: enabled ? total : Duration.zero,
+      curve: Interval(
+        delay.inMilliseconds / total.inMilliseconds,
+        1,
+        curve: Curves.easeOut,
       ),
-    ),
-    child: child,
-  );
+      builder: (context, value, child) => Opacity(
+        opacity: enabled ? value : 1,
+        child: Transform.translate(
+          offset: Offset(0, enabled ? (1 - value) * w.small : 0),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// The dot that breathes while the microphone is on. Still with reduced motion.

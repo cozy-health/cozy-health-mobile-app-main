@@ -27,6 +27,14 @@ class AppHaptics {
     if (_supported) HapticFeedback.lightImpact();
   }
 
+  static void success() {
+    if (_supported) HapticFeedback.successNotification();
+  }
+
+  static void warning() {
+    if (_supported) HapticFeedback.warningNotification();
+  }
+
   static void medium() {
     if (_supported) HapticFeedback.mediumImpact();
   }

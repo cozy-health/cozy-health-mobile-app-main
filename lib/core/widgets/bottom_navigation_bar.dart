@@ -18,6 +18,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
   final GlobalKey? providerTourKey;
   final GlobalKey? journalTourKey;
   final bool showProvider;
+  final bool floating;
   final bool rail;
   final Widget? railHeader;
   final bool native;
@@ -31,6 +32,7 @@ class CustomBottomNavigationBar extends StatefulWidget {
     this.providerTourKey,
     this.journalTourKey,
     this.showProvider = true,
+    this.floating = false,
     this.rail = false,
     this.railHeader,
     this.native = false,
@@ -133,7 +135,10 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       Scrollable.ensureVisible(
         selectedContext,
         alignment: .5,
-        duration: motionDuration(context, const Duration(milliseconds: 200)),
+        duration: motionDuration(
+          context,
+          context.cozyColors.wellness.tabDuration,
+        ),
       );
     });
   }
@@ -146,6 +151,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
 
     final labels = CustomBottomNavigationBar._labels(widget.showProvider);
     final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
+    if (widget.floating) return _floating(context, labels, indices);
     if (widget.native && !widget.rail) {
       return _NativeTabBar(
         key: ValueKey(widget.showProvider),
@@ -212,6 +218,220 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         }
         return _buildOpaqueBar(context, labels, indices, assets, compactLabels);
       },
+    );
+  }
+
+  // SetHome1 exports the same glyphs for both themes. Tint at paint time.
+  static const _glyphs = [
+    (
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>',
+      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M10.8 3.6a1.9 1.9 0 012.4 0l7 5.800c.500.4.800 1 .8 1.600V19a2 2 0 01-2 2h-3.500a1 1 0 01-1-1v-4.500a1 1 0 00-1-1h-3a1 1 0 00-1 1V20a1 1 0 01-1 1H5a2 2 0 01-2-2v-8c0-.6.3-1.2.8-1.600z" fill-rule="evenodd"></path></svg>',
+    ),
+    (
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 5h16v5H4zM4 14h7v5H4zM14 14h6v5h-6z"></path></svg>',
+      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M5 4h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM5 13h4.5a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM14.5 13H19a2 2 0 012 2v3a2 2 0 01-2 2h-4.500a2 2 0 01-2-2v-3a2 2 0 012-2z" fill-rule="evenodd"></path></svg>',
+    ),
+    (
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 8h16v12H4zM9 8V4h6v4M12 11v6M9 14h6"></path></svg>',
+      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M9.500 3h5A1.500 1.500 0 0116 4.500V7h3a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h3V4.500A1.500 1.500 0 019.500 3zM10 5v2h4V5zM11 10.500V13H8.500v2H11v2.500h2V15h2.500v-2H13v-2.500z" fill-rule="evenodd"></path></svg>',
+    ),
+    (
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a2.5 2.5 0 100-5M17 14a5 5 0 014 5"></path></svg>',
+      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M9 4a3.800 3.800 0 110 7.600A3.800 3.800 0 019 4zM9 13c3.900 0 7 2.700 7 6.200 0 .500-.4.800-.9.800H2.900c-.5 0-.9-.3-.9-.8C2 15.700 5.100 13 9 13zM16.500 5.200a3.200 3.200 0 110 6.200 5.600 5.600 0 000-6.200zM17 13.200c2.900.3 5 2.500 5 5.400 0 .500-.4.800-.9.800h-3.300c0-2.400-1-4.600-2.700-6.100z" fill-rule="evenodd"></path></svg>',
+    ),
+    (
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"></path></svg>',
+      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M7 2.500h10a2 2 0 012 2v15a2 2 0 01-2 2H7a2 2 0 01-2-2v-15a2 2 0 012-2zM8.500 7v1.800h7V7zM8.500 11.100v1.800h7v-1.800zM8.500 15.200V17H13v-1.800z" fill-rule="evenodd"></path></svg>',
+    ),
+  ];
+
+  Widget _floating(
+    BuildContext context,
+    List<String> labels,
+    List<int> indices,
+  ) {
+    final w = context.cozyColors.wellness;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final contrast = MediaQuery.highContrastOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: w.tabLabel,
+      height: 16 / 12,
+      fontWeight: FontWeight.w600,
+    );
+    final duration = motionDuration(context, w.tabDuration);
+    final selected = indices.indexOf(widget.currentIndex);
+    final height =
+        w.tabHeight +
+        (scaler.scale(w.tabLabel) - w.tabLabel).clamp(0.0, double.infinity) *
+            style.height!;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          w.contentGap,
+          w.small,
+          w.contentGap,
+          w.tabBottom,
+        ),
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: w.barMaxWidth),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(w.tabRadius),
+                border: Border.all(
+                  color: contrast
+                      ? theme.colorScheme.onSurface
+                      : w.tabBorder(dark),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: w.tabShadow(dark),
+                    offset: Offset(0, w.small),
+                    blurRadius: w.radius,
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: w.tabInset,
+                  vertical: w.small,
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final painter = TextPainter(
+                      textDirection: Directionality.of(context),
+                      textScaler: scaler,
+                      maxLines: 1,
+                    );
+                    final widths = <double>[];
+                    for (final label in labels) {
+                      painter.text = TextSpan(text: label, style: style);
+                      painter.layout();
+                      widths.add(
+                        painter.width.ceilToDouble().clamp(
+                          w.touch,
+                          double.infinity,
+                        ),
+                      );
+                    }
+                    painter.dispose();
+                    // Keep the board's equal inactive slots wherever the labels fit.
+                    // Reserve longer labels first, then split the remaining width.
+                    if (selected >= 0) {
+                      widths[selected] = widths[selected].clamp(
+                        w.highlightWidth,
+                        double.infinity,
+                      );
+                      var remaining = box.maxWidth - widths[selected];
+                      final inactive = [
+                        for (var i = 0; i < widths.length; i++)
+                          if (i != selected) i,
+                      ]..sort((a, b) => widths[b].compareTo(widths[a]));
+                      for (final (position, index) in inactive.indexed) {
+                        final share = remaining / (inactive.length - position);
+                        if (widths[index] < share) widths[index] = share;
+                        remaining -= widths[index];
+                      }
+                    }
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Stack(
+                        children: [
+                          if (selected >= 0)
+                            AnimatedPositionedDirectional(
+                              key: const ValueKey('tab-highlight'),
+                              start: widths
+                                  .take(selected)
+                                  .fold<double>(0, (a, b) => a + b),
+                              top: 0,
+                              width: widths[selected],
+                              height: height,
+                              duration: duration,
+                              curve: Curves.easeOutCubic,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: contrast
+                                      ? theme.colorScheme.primary
+                                      : w.tabFill(dark),
+                                  borderRadius: BorderRadius.circular(
+                                    w.highlightRadius,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: List.generate(indices.length, (i) {
+                              final index = indices[i];
+                              final active = i == selected;
+                              final ink = contrast
+                                  ? (active
+                                        ? theme.colorScheme.onPrimary
+                                        : theme.colorScheme.onSurface)
+                                  : (active
+                                        ? w.tabInk(dark)
+                                        : w.tabMuted(dark));
+                              final glyph = _glyphs[index];
+                              return SizedBox(
+                                key: index == 2
+                                    ? widget.providerTourKey
+                                    : index == 4
+                                    ? widget.journalTourKey
+                                    : null,
+                                width: widths[i],
+                                height: height,
+                                child: AppPressable(
+                                  key: active ? _selectedKey : null,
+                                  label: labels[i],
+                                  selected: active,
+                                  haptic: false,
+                                  onPressed: () => widget.onTap(index),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SvgPicture.string(
+                                        active ? glyph.$2 : glyph.$1,
+                                        width: w.actionIcon,
+                                        height: w.actionIcon,
+                                        colorFilter: ColorFilter.mode(
+                                          ink,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      SizedBox(height: w.tight),
+                                      Text(
+                                        labels[i],
+                                        maxLines: 1,
+                                        style: style.copyWith(
+                                          color: ink,
+                                          fontWeight:
+                                              active ||
+                                                  MediaQuery.boldTextOf(context)
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../routing/app_router.dart';
 import '../services/local_db_service.dart';
 import '../utils/motion.dart';
+import '../utils/haptics.dart';
 
 enum _NoticeKind { success, error, info, warning }
 
@@ -12,10 +13,14 @@ class AppSnackbar {
   static OverlayEntry? _entry;
   static VoidCallback? _dismissCurrent;
   static void dismiss() => _dismissCurrent?.call();
-  static SnackBar saved({required String type, required String id}) => success(
-    LocalDbService().hasPending(type, id)
-        ? 'Saved on this phone. It will sync later.'
-        : 'Saved',
+  static SnackBar saved({required String type, required String id}) => _Notice(
+    Text(
+      LocalDbService().hasPending(type, id)
+          ? 'Saved on this phone. It will sync later.'
+          : 'Saved',
+    ),
+    _NoticeKind.success,
+    saved: true,
   );
   static final _failures = <String, int>{};
   static String friendly(String message) {
@@ -97,6 +102,7 @@ class AppSnackbar {
         failures++;
       } else if (snack.kind == _NoticeKind.success) {
         failures = 0;
+        if (snack.saved) AppHaptics.success();
       }
       _failures[route] = failures;
       snack = _Notice(
@@ -252,6 +258,7 @@ class _Notice extends SnackBar {
   _Notice(
     this.message,
     this.kind, {
+    this.saved = false,
     super.action,
     VoidCallback? support,
     ShapeBorder? outline,
@@ -314,4 +321,5 @@ class _Notice extends SnackBar {
        );
   final Widget message;
   final _NoticeKind kind;
+  final bool saved;
 }

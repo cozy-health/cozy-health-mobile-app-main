@@ -14,50 +14,65 @@ Future<T?> showWellnessSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool dismissible = true,
-}) => showModalBottomSheet<T>(
-  context: context,
-  showDragHandle: dismissible,
-  sheetAnimationStyle: shouldReduceMotion(context)
-      ? AnimationStyle.noAnimation
-      : AnimationStyle(
-          duration: context.cozyColors.wellness.transition,
-          reverseDuration: context.cozyColors.wellness.transition,
-        ),
-  isScrollControlled: true,
-  useSafeArea: true,
-  isDismissible: dismissible,
-  enableDrag: dismissible,
-  backgroundColor: Theme.of(context).colorScheme.surface,
-  barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .32),
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(
-      top: Radius.circular(context.cozyColors.wellness.radius),
-    ),
-  ),
-  clipBehavior: Clip.antiAlias,
-  builder: (context) => Padding(
+}) {
+  final theme = Theme.of(context);
+  final reduced = shouldReduceMotion(context);
+  final w = context.cozyColors.wellness;
+  final shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(w.sheetRadius)),
+  );
+  Widget content(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
     child: builder(context),
-  ),
-);
+  );
+  if (theme.platform == TargetPlatform.iOS && !reduced) {
+    return showCupertinoModalPopup<T>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: dismissible,
+      semanticsDismissible: dismissible,
+      builder: (context) => SafeArea(
+        bottom: false,
+        child: Material(
+          shape: shape,
+          color: theme.colorScheme.surface,
+          clipBehavior: Clip.antiAlias,
+          child: content(context),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    showDragHandle: dismissible,
+    sheetAnimationStyle: reduced ? AnimationStyle.noAnimation : null,
+    isScrollControlled: true,
+    useSafeArea: true,
+    isDismissible: dismissible,
+    enableDrag: dismissible,
+    backgroundColor: theme.colorScheme.surface,
+    barrierColor: theme.colorScheme.scrim.withValues(alpha: .32),
+    shape: shape,
+    clipBehavior: Clip.antiAlias,
+    builder: content,
+  );
+}
 
 /// Centred task dialog using the same tokens and scroll behavior as sheets.
 Future<T?> showWellnessDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool dismissible = true,
+  double maxWidth = 560,
 }) => showDialog<T>(
   context: context,
   barrierDismissible: dismissible,
   animationStyle: shouldReduceMotion(context)
       ? AnimationStyle.noAnimation
-      : AnimationStyle(
-          duration: context.cozyColors.wellness.transition,
-          reverseDuration: context.cozyColors.wellness.transition,
-        ),
+      : null,
   builder: (context) => Dialog(
     insetPadding: EdgeInsets.all(context.cozyColors.wellness.gap),
-    constraints: const BoxConstraints(maxWidth: 560),
+    constraints: BoxConstraints(maxWidth: maxWidth),
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(context.cozyColors.wellness.radius),
@@ -141,7 +156,11 @@ class WellnessSheet extends StatelessWidget {
                 : MediaQuery.sizeOf(context).height -
                       MediaQuery.viewInsetsOf(context).bottom;
             final height = math.max(0.0, available * .9);
-            final titleStyle = Theme.of(context).textTheme.headlineSmall!;
+            final titleStyle = Theme.of(context).textTheme.titleLarge!.copyWith(
+              fontSize: w.sheetHeading,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            );
             final scaler = MediaQuery.textScalerOf(context);
             final width = math.min(box.maxWidth, 560.0);
             final titleMeasure =
@@ -278,14 +297,17 @@ class WellnessSheetOption extends StatelessWidget {
           )
         : wellnessAccentInk(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: w.small),
+      padding: EdgeInsets.only(bottom: w.sheetRowGap),
       child: AppPressable(
         label: subtitle == null ? label : '$label. $subtitle',
         selected: selected,
         onPressed: onPressed,
         child: Container(
           constraints: BoxConstraints(minHeight: w.touch),
-          padding: EdgeInsets.all(w.gap),
+          padding: EdgeInsets.symmetric(
+            horizontal: w.label,
+            vertical: w.sheetRowGap,
+          ),
           decoration: BoxDecoration(
             color: selected == true ? w.accentPanel(c) : c.surface,
             border: outlined
@@ -306,12 +328,21 @@ class WellnessSheetOption extends StatelessWidget {
                     Text(
                       label,
                       style: t.textTheme.titleMedium?.copyWith(
+                        fontSize: w.sheetLabel,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
                         color: destructive ? ink : c.onSurface,
                       ),
                     ),
                     if (subtitle != null) ...[
                       SizedBox(height: w.tight),
-                      Text(subtitle!, style: t.textTheme.bodyMedium),
+                      Text(
+                        subtitle!,
+                        style: t.textTheme.bodyMedium?.copyWith(
+                          fontSize: w.sheetCaption,
+                          height: 1.3,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -351,14 +382,14 @@ class WellnessDestructiveAction extends StatelessWidget {
       onPressed: onPressed,
       child: Container(
         alignment: Alignment.center,
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: BoxConstraints(minHeight: w.buttonHeight),
         padding: EdgeInsets.all(w.contentGap),
         decoration: BoxDecoration(
           color: onPressed == null ? c.surface : fill,
           border: onPressed == null || highContrast
               ? Border.all(color: c.outlineVariant)
               : null,
-          borderRadius: BorderRadius.circular(w.tileRadius),
+          borderRadius: BorderRadius.circular(w.buttonRadius),
         ),
         child: Text(
           label,
@@ -381,7 +412,11 @@ Future<bool> confirmWellnessAction(
   bool destructive = true,
   void Function(Route<dynamic>?)? onRoute,
 }) async {
-  AppHaptics.medium();
+  void confirm(BuildContext context) {
+    if (destructive) AppHaptics.warning();
+    Navigator.pop(context, true);
+  }
+
   final platform = Theme.of(context).platform;
   if (platform == TargetPlatform.iOS || platform == TargetPlatform.macOS) {
     final result = await showAdaptiveDialog<bool>(
@@ -400,7 +435,7 @@ Future<bool> confirmWellnessAction(
               CupertinoDialogAction(
                 isDestructiveAction: destructive,
                 isDefaultAction: !destructive,
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () => confirm(context),
                 child: Text(action),
               ),
             ],
@@ -412,6 +447,7 @@ Future<bool> confirmWellnessAction(
   }
   final result = await showWellnessDialog<bool>(
     context: context,
+    maxWidth: context.cozyColors.wellness.confirmationWidth,
     builder: (context) {
       onRoute?.call(ModalRoute.of(context));
       return WellnessSheet(
@@ -423,13 +459,13 @@ Future<bool> confirmWellnessAction(
           if (destructive)
             WellnessDestructiveAction(
               label: action,
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => confirm(context),
             )
           else
             WellnessAction(
               label: action,
               filled: true,
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => confirm(context),
             ),
           SizedBox(height: context.cozyColors.wellness.small),
           WellnessAction(

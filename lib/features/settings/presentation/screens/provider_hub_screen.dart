@@ -31,7 +31,15 @@ import '../../../../core/widgets/wellness_panel.dart';
 import '../widgets/provider_record_picker.dart';
 
 class ProviderHubScreen extends StatefulWidget {
-  const ProviderHubScreen({super.key, this.apiClient, this.settingsService});
+  const ProviderHubScreen({
+    super.key,
+    this.apiClient,
+    this.settingsService,
+    this.onLeaveChat,
+    this.onChatChanged,
+  });
+  final VoidCallback? onLeaveChat;
+  final ValueChanged<bool>? onChatChanged;
   final ApiClient? apiClient;
   final SettingsService? settingsService;
   @override
@@ -108,7 +116,18 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
 
   final _seenMessages = <Object?>{};
   List<Map<String, dynamic>> _threads = [], _messages = [], _selected = [];
-  Map<String, dynamic>? _thread, _pending;
+  Map<String, dynamic>? _activeThread, _pending;
+  Map<String, dynamic>? get _thread => _activeThread;
+  set _thread(Map<String, dynamic>? value) {
+    final changed = (_activeThread == null) != (value == null);
+    _activeThread = value;
+    if (changed && widget.onChatChanged != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onChatChanged?.call(_activeThread != null);
+      });
+    }
+  }
+
   bool _loading = true,
       _busy = false,
       _sending = false,
@@ -542,7 +561,9 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
             child: LayoutBuilder(
               builder: (context, box) {
                 final compact = box.maxHeight < 400;
+                final showBack = _thread != null && widget.onLeaveChat != null;
                 final scrollSafetyNote =
+                    (compact && showBack) ||
                     MediaQuery.textScalerOf(context).scale(14) > 21;
                 final name = _thread?['name']?.toString() ?? 'Your provider';
                 return Column(
@@ -560,7 +581,13 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                           // On short screens the note is hidden, so keep Help here.
                           SizedBox(
                             width: 72,
-                            child: compact && !scrollSafetyNote
+                            child: showBack
+                                ? Row(
+                                    children: [
+                                      BackButton(onPressed: widget.onLeaveChat),
+                                    ],
+                                  )
+                                : compact && !scrollSafetyNote
                                 ? const Center(child: SafetyHelpAction())
                                 : null,
                           ),

@@ -8,7 +8,7 @@ import 'wellness_tokens.dart';
 
 /// The one corner shape for buttons; matches AppButton and WellnessAction.
 const buttonShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(16)),
+  borderRadius: BorderRadius.all(Radius.circular(WellnessTokens.actionRadius)),
 );
 
 Widget _backIcon(BuildContext context) {
@@ -181,6 +181,7 @@ class AppTheme {
         // Puts the round back button on the page margin, as on the board.
         leadingWidth: 64,
         titleTextStyle: AppTextStyles.heading2.copyWith(
+          fontSize: const WellnessTokens().headerSize,
           color: scheme.onSurface,
         ),
       ),

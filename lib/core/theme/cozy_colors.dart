@@ -159,8 +159,8 @@ class MoodRecordingTokens {
   double get faceSize => 36;
   double get iconSize => 22;
   double get dotSize => 10;
-  double get pressScale => .98;
-  Duration get pressDuration => const Duration(milliseconds: 90);
+  double get pressScale => .97;
+  Duration get pressDuration => const Duration(milliseconds: 100);
   Duration get transitionDuration => const Duration(milliseconds: 200);
   // Blue only: one ink for every group, readable on light and dark.
   List<Color> get categoryInks => const [

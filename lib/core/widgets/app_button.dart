@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/cozy_colors.dart';
 import 'app_pressable.dart';
+import '../theme/app_colors.dart';
 
 enum AppButtonRole { primary, secondary, tertiary, destructive }
 
@@ -72,6 +73,9 @@ class AppButton extends StatelessWidget {
         label: isLoading ? (loadingText ?? '$text. Loading') : text,
         onPressed: enabled ? onPressed : null,
         child: Container(
+          constraints: BoxConstraints(
+            minHeight: padding == null && !tertiary ? w.buttonHeight : w.touch,
+          ),
           padding: padding ?? EdgeInsets.all(w.gap),
           decoration: BoxDecoration(
             color: tertiary
@@ -80,8 +84,12 @@ class AppButton extends StatelessWidget {
                 ? disabledActionBackground(c)
                 : outlined
                 ? c.surface
-                : (destructive ? c.error : c.primary),
-            borderRadius: BorderRadius.circular(w.tileRadius),
+                : (destructive
+                      ? c.error
+                      : c.primary == AppColors.primary
+                      ? w.actionBlue
+                      : c.primary),
+            borderRadius: BorderRadius.circular(w.buttonRadius),
             border: outlined || MediaQuery.highContrastOf(context)
                 ? Border.all(color: active && outlined ? ink : c.outline)
                 : null,
