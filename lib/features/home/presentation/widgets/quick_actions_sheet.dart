@@ -42,6 +42,11 @@ class QuickActionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WellnessSheet(
     title: 'What would you like to do?',
+    showClose: false,
+    footer: TextButton(
+      onPressed: () => Navigator.of(context).pop(),
+      child: const Text('Cancel'),
+    ),
     children: [
       WellnessSheetOption(
         key: const ValueKey('quick-mood'),

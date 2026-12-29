@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:cozy_health/features/community/presentation/widgets/community_groups.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +63,7 @@ import 'package:cozy_health/features/settings/presentation/screens/settings_scre
 import 'package:cozy_health/features/settings/presentation/screens/provider_hub_screen.dart';
 import 'package:cozy_health/features/crisis/presentation/widgets/next_of_kin_panel.dart';
 import 'package:cozy_health/features/quiz/presentation/screen/quiz_taking_screen.dart';
+import 'implemented_activity_provider_review_test.dart' show ReviewArticles;
 import 'package:cozy_health/features/settings/presentation/screens/privacy_settings_screen.dart';
 
 void main() {
@@ -76,17 +76,6 @@ void main() {
       visualFontPath: 'test/golden_assets/Outfit.ttf',
       useRealFonts: true,
     );
-    // The journal intentionally uses Georgia for its body. Load the installed
-    // face for Windows review captures rather than rendering test-font blocks.
-    if (Platform.isWindows) {
-      final font = File('${Platform.environment['WINDIR']}/Fonts/georgia.ttf');
-      if (font.existsSync()) {
-        await (FontLoader('Georgia')..addFont(
-              Future.value(ByteData.sublistView(font.readAsBytesSync())),
-            ))
-            .load();
-      }
-    }
     directory = await Directory.systemTemp.createTemp('cozy_ui_review_');
     Hive.init(directory.path);
     Hive.registerAdapter(UserProfileAdapter());
@@ -205,6 +194,40 @@ void main() {
   }
 
   for (final dark in [false, true]) {
+    for (final MapEntry(key: name, value: create)
+        in <String, Widget Function()>{
+          'HomeScreen': () => const HomeScreen(),
+          'ActivityScreen': () =>
+              ActivityScreen(articlesRepository: ReviewArticles()),
+          'CommunityHubScreen': () => const CommunityHubScreen(),
+          'JournalScreen': () => const JournalScreen(),
+        }.entries) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('Tab layout $name dark=$dark scale=$scale', (tester) async {
+          for (final size in const [
+            Size(360, 640),
+            Size(390, 844),
+            Size(430, 932),
+            Size(768, 1024),
+            Size(1024, 768),
+          ]) {
+            await mount(
+              tester,
+              create(),
+              dark: dark,
+              size: size,
+              textScale: scale,
+            );
+            expect(tester.takeException(), isNull, reason: '$name at $size');
+            expect(find.byType(Scrollable), findsWidgets);
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+        });
+      }
+    }
+  }
+
+  for (final dark in [false, true]) {
     testWidgets(
       'journal writing surface stays usable with keyboard and large text dark=$dark',
       (tester) async {
@@ -237,6 +260,8 @@ void main() {
         await tester.pump();
         final field = find.byKey(const ValueKey('journal-editor-body'));
         final input = tester.widget<TextField>(field);
+        expect(input.style?.fontFamily, contains('Outfit'));
+        expect(input.decoration?.hintStyle?.fontFamily, contains('Outfit'));
         expect(input.decoration?.focusedBorder, InputBorder.none);
         expect(input.decoration?.enabledBorder, InputBorder.none);
         expect(input.decoration?.filled, isFalse);
@@ -365,6 +390,21 @@ void main() {
   );
 
   for (final dark in [false, true]) {
+    testWidgets('Journal list and entry use Outfit dark=$dark', (tester) async {
+      final entry = DemoMode.instance.journals.first;
+      for (final screen in <Widget>[
+        const JournalScreen(),
+        JournalEntryDetailScreen(entry: entry),
+      ]) {
+        await mount(tester, screen, dark: dark, textScale: 1);
+        final body = find.text(entry.body).first;
+        expect(
+          tester.renderObject<RenderParagraph>(body).text.style?.fontFamily,
+          contains('Outfit'),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
     testWidgets('Journal layout and entry picker remain readable dark=$dark', (
       tester,
     ) async {
@@ -670,10 +710,7 @@ void main() {
         tester.getSize(navigation).height,
         GlassTokens().height + GlassTokens().margins.vertical + 24,
       );
-      expect(
-        tester.widget<AnimatedContainer>(lens).duration,
-        Duration.zero,
-      );
+      expect(tester.widget<AnimatedContainer>(lens).duration, Duration.zero);
       final initialLensStart = tester.getRect(lens).left;
       final nav = tester.widget<CustomBottomNavigationBar>(navigation);
       expect(
@@ -757,10 +794,7 @@ void main() {
       await checkEnd(find.text('Small steps. Your pace. Your cozy space.'));
       await checkTabKeyboardGeometry('Home');
       await select('Activity');
-      expect(
-        tester.getRect(lens).left,
-        greaterThan(initialLensStart),
-      );
+      expect(tester.getRect(lens).left, greaterThan(initialLensStart));
       expect(
         tester
             .widget<AppPressable>(find.widgetWithText(AppPressable, 'Activity'))
@@ -909,111 +943,129 @@ void main() {
     const Size(430, 932),
   ]) {
     for (final dark in [false, true]) {
-      testWidgets('Main controls overlay full-height tabs: $size dark=$dark', (
-        tester,
-      ) async {
-        final settings = await LocalDbService().settingsBox();
-        await tester.runAsync(() => settings.put('has_seen_tour', true));
-        await mount(tester, const MainScreen(), dark: dark, size: size);
-        final nav = tester.widget<CustomBottomNavigationBar>(
-          find.byType(CustomBottomNavigationBar),
-        );
-        for (final index in [0, 1, 2, 3, 4]) {
-          nav.onTap(index);
-          await tester.pump(const Duration(milliseconds: 500));
-          final buttons = find.byType(FloatingActionButton);
-          if (index == 2) {
-            expect(find.byType(ProviderHubScreen), findsOneWidget);
-            final composer = find.byKey(
-              const ValueKey('provider-message-input'),
-            );
-            expect(buttons, findsOneWidget);
-            if (composer.evaluate().isNotEmpty) {
-              expect(
-                tester
-                    .getRect(
-                      find.byKey(const ValueKey('quick-actions-control')),
-                    )
-                    .overlaps(tester.getRect(composer)),
-                isFalse,
-                reason: 'Provider composer must remain clear of overlays',
+      testWidgets(
+        'Floating controls follow scroll direction: $size dark=$dark',
+        (tester) async {
+          final settings = await LocalDbService().settingsBox();
+          await tester.runAsync(() => settings.put('has_seen_tour', true));
+          await mount(tester, const MainScreen(), dark: dark, size: size);
+          final nav = tester.widget<CustomBottomNavigationBar>(
+            find.byType(CustomBottomNavigationBar),
+          );
+          for (final index in [0, 1, 2, 3, 4]) {
+            nav.onTap(index);
+            await tester.pump(const Duration(milliseconds: 500));
+            final buttons = find.byType(FloatingActionButton);
+            if (index == 2) {
+              expect(find.byType(ProviderHubScreen), findsOneWidget);
+              final composer = find.byKey(
+                const ValueKey('provider-message-input'),
               );
+              expect(buttons, findsOneWidget);
+              if (composer.evaluate().isNotEmpty) {
+                expect(
+                  tester
+                      .getRect(
+                        find.byKey(const ValueKey('quick-actions-control')),
+                      )
+                      .overlaps(tester.getRect(composer)),
+                  isFalse,
+                  reason: 'Provider composer must remain clear of overlays',
+                );
+              }
+              final page = tester.getRect(
+                find.byKey(const ValueKey('main-tab-content')),
+              );
+              final navigation = tester.getRect(
+                find.byType(CustomBottomNavigationBar),
+              );
+              expect(page.bottom, closeTo(navigation.top, 0.01));
+              expect(tester.takeException(), isNull, reason: 'Provider tab');
+              continue;
             }
+            expect(buttons, findsOneWidget);
+            expect(
+              find.byKey(const ValueKey('quick-actions-control')),
+              findsOneWidget,
+            );
+            final crisis = tester.getRect(find.byType(CrisisFab));
+            final quick = tester.getRect(
+              find.byKey(const ValueKey('quick-actions-control')),
+            );
             final page = tester.getRect(
               find.byKey(const ValueKey('main-tab-content')),
             );
             final navigation = tester.getRect(
               find.byType(CustomBottomNavigationBar),
             );
-            expect(page.bottom, closeTo(navigation.top, 0.01));
-            expect(tester.takeException(), isNull, reason: 'Provider tab');
-            continue;
+            final action = find.byKey(const ValueKey('quick-actions-control'));
+            expect(crisis.size, const Size(48, 48));
+            expect(quick.size, const Size(48, 48));
+            expect(find.text('Actions'), findsNothing);
+            expect(
+              find.descendant(
+                of: action,
+                matching: find.byIcon(Icons.grid_view_rounded),
+              ),
+              findsOneWidget,
+            );
+            expect(quick.top - crisis.bottom, 16);
+            expect(quick.right, crisis.right);
+            expect(quick.bottom, lessThan(navigation.top));
+            final viewport = tester.getRect(
+              find.byKey(const ValueKey('main-tab-viewport')),
+            );
+            expect(viewport, page);
+            expect(viewport.bottom, closeTo(navigation.top, .01));
+            expect(viewport.contains(crisis.center), isTrue);
+            expect(viewport.contains(quick.center), isTrue);
+            if (index == 0) {
+              final drag = await tester.startGesture(viewport.center);
+              await drag.moveBy(const Offset(0, -55));
+              await tester.pump();
+              await drag.moveBy(const Offset(0, -45));
+              await tester.pump();
+              await tester.pump();
+              expect(action, findsNothing);
+              expect(tester.getRect(find.byType(CrisisFab)), crisis);
+              await drag.moveBy(const Offset(0, 40));
+              await tester.pump();
+              await tester.pump();
+              expect(action.hitTestable(), findsOneWidget);
+              await drag.up();
+              await tester.pump(const Duration(seconds: 1));
+              await tester.pump();
+            }
+            expect(tester.takeException(), isNull, reason: 'Tab $index');
           }
-          expect(buttons, findsOneWidget);
-          expect(
+          await tester.tap(find.byKey(const ValueKey('quick-actions-control')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.text('What would you like to do?'), findsOneWidget);
+          await tester.ensureVisible(find.text('Open your journal'));
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.tap(find.text('Open your journal'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.text('destination:${AppRouter.journal}'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          GoRouter.of(
+            tester.element(find.text('destination:${AppRouter.journal}')),
+          ).pop();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.longPress(
             find.byKey(const ValueKey('quick-actions-control')),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(
+            find.text('destination:${AppRouter.crisisContact}'),
             findsOneWidget,
           );
-          final crisis = tester.getRect(find.byType(CrisisFab));
-          final quick = tester.getRect(
-            find.byKey(const ValueKey('quick-actions-control')),
-          );
-          final page = tester.getRect(
-            find.byKey(const ValueKey('main-tab-content')),
-          );
-          final navigation = tester.getRect(
-            find.byType(CustomBottomNavigationBar),
-          );
-          expect(crisis.size, const Size(56, 56));
-          expect(quick.height, greaterThanOrEqualTo(48));
-          expect(find.text('Actions').hitTestable(), findsOneWidget);
-          expect(
-            quick.contains(tester.getRect(find.text('Actions')).topLeft),
-            isTrue,
-          );
-          expect(
-            quick.contains(tester.getRect(find.text('Actions')).bottomRight),
-            isTrue,
-          );
-          expect(quick.top - crisis.bottom, 16);
-          expect(quick.width, greaterThan(quick.height));
-          expect(page.contains(crisis.center), isTrue);
-          expect(page.contains(quick.center), isTrue);
-          expect(crisis.overlaps(quick), isFalse);
-          expect(crisis.right, quick.right);
-          expect(crisis.bottom, lessThan(quick.top));
-          // Overlay controls must reserve no panel or dock in the page layout.
-          expect(page.bottom, closeTo(navigation.top, 0.01));
-          expect(quick.bottom, lessThan(navigation.top));
-          expect(tester.takeException(), isNull, reason: 'Tab $index');
-        }
-        await tester.tap(find.byKey(const ValueKey('quick-actions-control')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text('What would you like to do?'), findsOneWidget);
-        await tester.ensureVisible(find.text('Open your journal'));
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.tap(find.text('Open your journal'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text('destination:${AppRouter.journal}'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        GoRouter.of(
-          tester.element(find.text('destination:${AppRouter.journal}')),
-        ).pop();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.longPress(
-          find.byKey(const ValueKey('quick-actions-control')),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(
-          find.text('destination:${AppRouter.crisisContact}'),
-          findsOneWidget,
-        );
-        await tester.pumpWidget(const SizedBox.shrink());
-      });
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
     }
   }
 

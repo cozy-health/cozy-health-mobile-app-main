@@ -103,14 +103,27 @@ void main() {
       await tester.tap(find.text('Notify'));
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
-      expect(find.byKey(const Key('app-top-notice')), findsOneWidget);
+      expect(find.byKey(const Key('app-saved-notice')), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(find.byTooltip('Dismiss notification'), findsNothing);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('app-saved-notice'))).dy,
+        12,
+      );
       await tester.fling(
-        find.byKey(const Key('app-top-notice')),
+        find.byKey(const Key('app-saved-notice')),
         const Offset(0, -300),
         1000,
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('app-top-notice')), findsNothing);
+      expect(find.byKey(const Key('app-saved-notice')), findsNothing);
+      await tester.tap(find.text('Notify'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2900));
+      expect(find.byKey(const Key('app-saved-notice')), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump();
+      expect(find.byKey(const Key('app-saved-notice')), findsNothing);
     },
   );
 

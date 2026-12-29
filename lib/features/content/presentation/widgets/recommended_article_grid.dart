@@ -85,7 +85,7 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness, t = Theme.of(context);
-    return FadeIn(
+    final content = FadeIn(
       loading: _loading && _articles.isEmpty,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +122,7 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
               opening: _opening,
             )
           else
-            for (final article in _articles.take(2)) ...[
+            for (final article in _articles.take(3)) ...[
               ListTile(
                 key: ValueKey('article-${article.id}'),
                 contentPadding: EdgeInsets.zero,
@@ -174,6 +174,9 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
         ],
       ),
     );
+    return widget.library || _articles.isEmpty
+        ? content
+        : WellnessPanel(child: content);
   }
 }
 

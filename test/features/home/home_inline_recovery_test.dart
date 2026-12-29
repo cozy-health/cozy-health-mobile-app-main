@@ -117,10 +117,10 @@ void main() {
       routes: [
         GoRoute(path: AppRouter.home, builder: (_, _) => const MainScreen()),
         GoRoute(
-          path: AppRouter.insights,
+          path: AppRouter.moodHistory,
           builder: (_, _) => Scaffold(
             appBar: AppBar(),
-            body: const Text('Insights destination'),
+            body: const Text('Mood log destination'),
           ),
         ),
       ],
@@ -251,33 +251,30 @@ void main() {
             width: compact ? 320 : 390,
             scale: compact ? 1.5 : 1,
           );
-          final insight = find.byWidgetPredicate(
-            (widget) =>
-                widget is AppPressable && widget.label == 'View insights',
-          );
+          expect(find.text('View insights'), findsNothing);
+          expect(find.text('View mood log'), findsNothing);
           final moodLog = find.byWidgetPredicate(
-            (widget) =>
-                widget is AppPressable && widget.label == 'View mood log',
+            (widget) => widget is AppPressable && widget.label == 'Mood log',
           );
           final actions = find.byKey(const ValueKey('quick-actions-control'));
           await Scrollable.ensureVisible(
-            tester.element(insight),
+            tester.element(moodLog),
             alignment: .25,
           );
           await tester.pumpAndSettle();
-          final insightsRect = tester.getRect(insight);
-          final moodLogRect = tester.getRect(moodLog);
-          expect(insightsRect.height, greaterThanOrEqualTo(48));
-          if (compact) {
-            expect(insightsRect.top, greaterThanOrEqualTo(moodLogRect.bottom));
-          } else {
-            expect(insightsRect.top, closeTo(moodLogRect.top, 1));
-            expect(insightsRect.left, greaterThanOrEqualTo(moodLogRect.right));
-          }
-          await capture(tester, boundary, 'rhythm-$variant');
-          await tester.tap(insight);
+          expect(tester.getRect(moodLog).height, greaterThanOrEqualTo(48));
+          expect(actions, findsNothing);
+          await tester.dragFrom(const Offset(65, 200), const Offset(0, 70));
           await tester.pumpAndSettle();
-          expect(find.text('Insights destination'), findsOneWidget);
+          expect(actions.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(moodLog).overlaps(tester.getRect(actions)),
+            isFalse,
+          );
+          await capture(tester, boundary, 'rhythm-$variant');
+          await tester.tap(moodLog);
+          await tester.pumpAndSettle();
+          expect(find.text('Mood log destination'), findsOneWidget);
           await tester.pageBack();
           await tester.pumpAndSettle();
 
@@ -290,7 +287,9 @@ void main() {
           expect(breathing.hitTestable(), findsOneWidget);
           expect(tester.getRect(breathing).height, greaterThanOrEqualTo(48));
           await capture(tester, boundary, 'quick-actions-$variant');
-          final close = find.byKey(const ValueKey('wellness-sheet-close'));
+          final close = find.text('Cancel');
+          await tester.ensureVisible(close);
+          await tester.pumpAndSettle();
           await tester.tap(close);
           await tester.pumpAndSettle();
           expect(find.text('What would you like to do?'), findsNothing);

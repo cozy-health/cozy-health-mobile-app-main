@@ -507,11 +507,17 @@ void main() {
             ),
             same(routeBefore),
           );
-          await tester.tap(
+          expect(
             find.descendant(
               of: find.byKey(const Key('app-top-notice')),
               matching: find.byIcon(Icons.close),
             ),
+            findsNothing,
+          );
+          await tester.fling(
+            find.byKey(const Key('app-top-notice')),
+            const Offset(0, -300),
+            1000,
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 450));

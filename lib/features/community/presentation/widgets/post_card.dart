@@ -51,11 +51,18 @@ class PostCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name, style: t.textTheme.titleSmall),
+              Text(
+                name,
+                style: w.bodyStyle.copyWith(
+                  color: w.primaryText(context),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               if (time.isNotEmpty)
                 Text(
                   time,
-                  style: t.textTheme.bodySmall?.copyWith(
+                  style: w.bodyStyle.copyWith(
+                    fontSize: w.tabCaption,
                     color: c.onSurfaceVariant,
                   ),
                 ),
@@ -108,7 +115,9 @@ class PostCard extends StatelessWidget {
                 ),
                 child: Text(
                   post['topic'] as String,
-                  style: t.textTheme.labelMedium?.copyWith(
+                  style: w.bodyStyle.copyWith(
+                    fontSize: w.tabCaption,
+                    fontWeight: FontWeight.w600,
                     color: wellnessAccentInk(context),
                   ),
                 ),
@@ -136,7 +145,7 @@ class PostCard extends StatelessWidget {
                 post['content'] as String? ?? '',
                 maxLines: 6,
                 overflow: TextOverflow.ellipsis,
-                style: t.textTheme.bodyLarge?.copyWith(height: 1.5),
+                style: w.bodyStyle.copyWith(color: w.primaryText(context)),
               ),
             ),
             SizedBox(height: w.small),

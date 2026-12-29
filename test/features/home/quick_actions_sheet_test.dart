@@ -74,9 +74,12 @@ void main() {
       ]) {
         expect(find.text(title).hitTestable(), findsOneWidget);
       }
-      expect(find.text('Cancel'), findsNothing);
+      expect(find.text('Cancel').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await captureSurface(tester, 'quick-actions-${dark ? 'dark' : 'light'}');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuickActionsSheet), findsNothing);
     });
   }
 
@@ -141,15 +144,15 @@ void main() {
     });
   }
 
-  for (final method in ['close', 'outside', 'back', 'swipe']) {
+  for (final method in ['cancel', 'outside', 'back', 'swipe']) {
     testWidgets('$method dismisses without selecting an action', (
       tester,
     ) async {
       int? selected;
       await open(tester, onAction: (value) => selected = value);
       switch (method) {
-        case 'close':
-          await tester.tap(find.byTooltip('Close'));
+        case 'cancel':
+          await tester.tap(find.text('Cancel'));
         case 'outside':
           await tester.tapAt(const Offset(10, 40));
         case 'back':

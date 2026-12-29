@@ -129,9 +129,12 @@ void main() {
     int accent = 0,
     bool contrast = false,
     bool large = false,
+    Size? logicalSize,
   }) async {
     tester.view.devicePixelRatio = 2;
-    tester.view.physicalSize = Size(large ? 640 : 750, 1624);
+    tester.view.physicalSize = logicalSize == null
+        ? Size(large ? 640 : 750, 1624)
+        : logicalSize * tester.view.devicePixelRatio;
     var theme = AppTheme.withAccent(
       dark ? AppTheme.dark : AppTheme.light,
       AppColors.brandPalette[accent],
@@ -292,6 +295,35 @@ void main() {
     debugDisableShadows = previousShadows;
     repaint(boundary);
     await tester.pump();
+  }
+
+  for (final dark in [false, true]) {
+    for (final large in [false, true]) {
+      testWidgets('Tab layout Provider dark=$dark large=$large', (
+        tester,
+      ) async {
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        for (final size in const [
+          Size(360, 640),
+          Size(390, 844),
+          Size(430, 932),
+          Size(768, 1024),
+          Size(1024, 768),
+        ]) {
+          await pump(
+            tester,
+            'provider',
+            dark: dark,
+            large: large,
+            logicalSize: size,
+          );
+          expect(find.byType(ProviderHubScreen), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'Provider at $size');
+          await unmount(tester);
+        }
+      });
+    }
   }
 
   for (final dark in [false, true]) {

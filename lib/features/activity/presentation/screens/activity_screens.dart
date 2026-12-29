@@ -1,4 +1,6 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../notifications/presentation/widgets/notification_bell.dart';
+
 import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/core/widgets/skeleton_loader.dart';
@@ -42,7 +44,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   }
 
   String _range(DateTime a, DateTime b) =>
-      '${DateFormat('d MMM').format(a)}–${DateFormat('d MMM y').format(activityDateOffset(b, -1))}';
+      '${DateFormat('d MMMM').format(a)} – ${DateFormat('d MMMM y').format(activityDateOffset(b, -1))}';
   @override
   Widget build(BuildContext context) {
     final w = context.cozyColors.wellness,
@@ -50,10 +52,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         c = t.colorScheme;
     Widget heading(String label) => Padding(
       padding: EdgeInsets.only(top: w.sectionSpacing, bottom: w.contentGap),
-      child: Text(
-        label,
-        style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-      ),
+      child: Text(label, style: w.sectionStyle(context)),
     );
     return Scaffold(
       backgroundColor: w.canvas(
@@ -99,13 +98,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                 Text(
                                   'Your activity',
                                   style: t.textTheme.headlineMedium?.copyWith(
-                                    fontSize: 26,
+                                    fontSize: w.tabTitle,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
                                   _range(s.start, s.end),
-                                  style: t.textTheme.bodySmall?.copyWith(
+                                  style: w.subtitleStyle.copyWith(
                                     color: c.onSurfaceVariant,
                                   ),
                                 ),
@@ -200,6 +199,19 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                         color: c.onSurfaceVariant,
                                       ),
                                     ),
+                                  SizedBox(height: w.small),
+                                  Semantics(
+                                    label: s.rhythmDates
+                                        .map(
+                                          (day) =>
+                                              '${DateFormat.yMMMMd().format(day)}: ${s.checkedDays.contains(day) ? 'checked in' : 'no check-in'}',
+                                        )
+                                        .join(', '),
+                                    child: Text(
+                                      '${s.checkedDays.length} of 7 days checked in',
+                                      style: t.textTheme.bodyMedium,
+                                    ),
+                                  ),
                                   SizedBox(height: w.gap),
                                   if (s.average != null ||
                                       s.previousAverage != null) ...[
@@ -274,104 +286,62 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                 ],
                               ),
                             ),
-                            heading('Your check-in rhythm'),
-                            WellnessPanel(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${s.checkedDays.length} of 7 days checked in',
-                                    style: t.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  SizedBox(height: w.contentGap),
-                                  Row(
-                                    children: [
-                                      for (final day in s.rhythmDates)
-                                        Expanded(
-                                          child: Semantics(
-                                            label:
-                                                '${DateFormat.yMMMMd().format(day)}: ${s.checkedDays.contains(day) ? 'checked in' : 'no check-in'}',
-                                            child: ExcludeSemantics(
-                                              child: Column(
-                                                children: [
-                                                  Text(
-                                                    DateFormat(
-                                                      'EEEEE',
-                                                    ).format(day),
-                                                    style:
-                                                        t.textTheme.labelSmall,
-                                                  ),
-                                                  SizedBox(height: w.small),
-                                                  Container(
-                                                    width: 28,
-                                                    height: 28,
-                                                    alignment: Alignment.center,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color:
-                                                          s.checkedDays
-                                                              .contains(day)
-                                                          ? w.accentPanel(c)
-                                                          : c.surface,
-                                                      border: Border.all(
-                                                        color: day == s.today
-                                                            ? c.onSurface
-                                                            : c.outlineVariant,
-                                                      ),
-                                                    ),
-                                                    child: Icon(
-                                                      s.checkedDays.contains(
-                                                            day,
-                                                          )
-                                                          ? Icons.check_rounded
-                                                          : Icons
-                                                                .remove_rounded,
-                                                      size: 16,
-                                                    ),
-                                                  ),
-                                                  SizedBox(height: w.tight),
-                                                  Text(
-                                                    '${day.day}',
-                                                    style:
-                                                        t.textTheme.labelSmall,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
+
                             SizedBox(height: w.small),
                           ],
                         ),
                         trailing: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text('Journal'),
-                              subtitle: Text(
-                                '${s.writingStreak}-day writing streak',
-                              ),
-                              trailing: const Icon(
-                                Icons.chevron_right,
-                                size: 20,
-                              ),
-                              onTap: () => context.push(AppRouter.journal),
-                            ),
-                            const Divider(height: 1),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: TextButton(
-                                onPressed: () =>
-                                    context.push(AppRouter.insights),
-                                child: const Text('View insights'),
+                            WellnessPanel(
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Container(
+                                      width: w.articleImage,
+                                      height: w.articleImage,
+                                      decoration: BoxDecoration(
+                                        color: w.tabFill(
+                                          t.brightness == Brightness.dark,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          w.chipRadius,
+                                        ),
+                                      ),
+                                      child: SvgPicture.asset(
+                                        'assets/svg/journaling.svg',
+                                        excludeFromSemantics: true,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      'Journal',
+                                      style: w.bodyStyle.copyWith(
+                                        fontSize: w.gap,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${s.writingStreak}-day writing streak',
+                                      style: w.subtitleStyle,
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.chevron_right,
+                                      size: 20,
+                                    ),
+                                    onTap: () =>
+                                        context.push(AppRouter.journal),
+                                  ),
+                                  const Divider(height: 1),
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: TextButton(
+                                      onPressed: () =>
+                                          context.push(AppRouter.insights),
+                                      child: const Text('View insights'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             Padding(
@@ -381,7 +351,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                   Expanded(
                                     child: Text(
                                       'Common causes',
-                                      style: t.textTheme.titleLarge,
+                                      style: w.sectionStyle(context),
                                     ),
                                   ),
                                   if (s.causes.isNotEmpty)
@@ -477,7 +447,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final change = s.average! - s.previousAverage!;
     return change.abs() < .05
         ? 'The same as the previous period'
-        : '${change.abs().toStringAsFixed(1)} ${change > 0 ? 'higher' : 'lower'} than the previous period';
+        : '${change.abs().toStringAsFixed(1)} ${change > 0 ? 'higher' : 'lower'} than ${_period == 0 ? 'last week' : 'the previous period'}';
   }
 
   Widget _legend(String label, bool dashed) => Row(

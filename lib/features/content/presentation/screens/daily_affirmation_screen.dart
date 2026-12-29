@@ -18,15 +18,7 @@ class DailyAffirmationScreen extends StatelessWidget {
     try {
       await Clipboard.setData(ClipboardData(text: state.text));
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('Affirmation copied'),
-              duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        AppSnackbar.show(context, AppSnackbar.success('Affirmation copied'));
       }
     } catch (_) {
       if (context.mounted) {

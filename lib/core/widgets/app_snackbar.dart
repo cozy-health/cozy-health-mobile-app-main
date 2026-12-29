@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/app_surface.dart';
+import '../theme/wellness_tokens.dart';
 import 'package:go_router/go_router.dart';
 import '../routing/app_router.dart';
 import '../services/local_db_service.dart';
@@ -10,13 +11,14 @@ import '../utils/haptics.dart';
 enum _NoticeKind { success, error, info, warning }
 
 class AppSnackbar {
+  static const _pendingMessage = 'Saved on this phone. It will sync later.';
   static OverlayEntry? _entry;
   static VoidCallback? _dismissCurrent;
   static void dismiss() => _dismissCurrent?.call();
   static SnackBar saved({required String type, required String id}) => _Notice(
     Text(
       LocalDbService().hasPending(type, id)
-          ? 'Saved on this phone. It will sync later.'
+          ? AppSnackbar._pendingMessage
           : 'Saved',
     ),
     _NoticeKind.success,
@@ -108,6 +110,14 @@ class AppSnackbar {
       snack = _Notice(
         snack.message,
         snack.kind,
+        saved:
+            snack.saved ||
+            (snack.kind == _NoticeKind.success &&
+                snack.message is Text &&
+                RegExp(
+                  r'\bsaved\b',
+                  caseSensitive: false,
+                ).hasMatch((snack.message as Text).data ?? '')),
         action: snack.action,
         support: failures >= 3 && snack.kind == _NoticeKind.error
             ? () => context.push(AppRouter.helpSupport)
@@ -142,7 +152,7 @@ class AppSnackbar {
   }
 }
 
-/// One top position for app notices, independent of the selected tab/keyboard.
+/// Safe overlay position for app notices, independent of the selected tab/keyboard.
 class _TopNotice extends StatefulWidget {
   const _TopNotice({required this.snack, required this.onDismiss});
   final SnackBar snack;
@@ -159,9 +169,7 @@ class _TopNoticeState extends State<_TopNotice> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!MediaQuery.accessibleNavigationOf(context)) {
-      _timer = Timer(widget.snack.duration, widget.onDismiss);
-    }
+    _timer = Timer(const Duration(seconds: 3), widget.onDismiss);
   }
 
   @override
@@ -174,6 +182,7 @@ class _TopNoticeState extends State<_TopNotice> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final reduced = shouldReduceMotion(context);
+    final saved = widget.snack is _Notice && (widget.snack as _Notice).saved;
     return Positioned(
       top: 0,
       left: 16,
@@ -194,13 +203,15 @@ class _TopNoticeState extends State<_TopNotice> {
             ),
             child: Dismissible(
               key: ObjectKey(widget.snack),
-              direction: DismissDirection.up,
+              direction: DismissDirection.vertical,
               onDismissed: (_) => widget.onDismiss(),
               child: Semantics(
                 liveRegion: true,
                 child: Material(
-                  key: const Key('app-top-notice'),
-                  color: colors.inverseSurface,
+                  key: Key(saved ? 'app-saved-notice' : 'app-top-notice'),
+                  color: saved
+                      ? WellnessTokens.savedSurface
+                      : colors.inverseSurface,
                   elevation: 4,
                   shape: widget.snack.shape,
                   child: ConstrainedBox(
@@ -210,10 +221,11 @@ class _TopNoticeState extends State<_TopNotice> {
                     child: SingleChildScrollView(
                       child: DefaultTextStyle(
                         style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: colors.onInverseSurface,
+                          color: saved ? Colors.white : colors.onInverseSurface,
+                          fontWeight: saved ? FontWeight.w600 : null,
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+                          padding: const EdgeInsets.all(16),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -229,15 +241,6 @@ class _TopNoticeState extends State<_TopNotice> {
                                   },
                                   child: Text(action.label),
                                 ),
-                              IconButton(
-                                tooltip: 'Dismiss notification',
-                                onPressed: widget.onDismiss,
-                                icon: Icon(
-                                  Icons.close,
-                                  color: colors.onInverseSurface,
-                                  size: 20,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -281,12 +284,20 @@ class _Notice extends SnackBar {
                  Opacity(opacity: value, child: child),
              child: Row(
                children: [
-                 Icon(switch (kind) {
-                   _NoticeKind.success => Icons.check_circle_outline,
-                   _NoticeKind.error => Icons.error_outline,
-                   _NoticeKind.info => Icons.info_outline,
-                   _NoticeKind.warning => Icons.warning_amber_rounded,
-                 }, color: Theme.of(context).colorScheme.onInverseSurface),
+                 Icon(
+                   switch (kind) {
+                     _NoticeKind.success => Icons.check_rounded,
+                     _NoticeKind.error => Icons.error_outline,
+                     _NoticeKind.info => Icons.info_outline,
+                     _NoticeKind.warning => Icons.warning_amber_rounded,
+                   },
+                   color: kind == _NoticeKind.success
+                       ? (message is Text &&
+                                 message.data == AppSnackbar._pendingMessage
+                             ? WellnessTokens.pendingTick
+                             : WellnessTokens.savedTick)
+                       : Theme.of(context).colorScheme.onInverseSurface,
+                 ),
                  const SizedBox(width: 12),
                  Expanded(
                    child: Column(

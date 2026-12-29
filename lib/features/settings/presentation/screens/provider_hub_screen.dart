@@ -629,13 +629,38 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
   Widget _who(String name, {required bool compact}) {
     final t = Theme.of(context), c = t.colorScheme;
     final ready = _thread != null;
-    final avatar = CircleAvatar(
-      radius: compact ? 14 : 24,
-      backgroundColor: c.primary,
-      foregroundColor: c.onPrimary,
+    final w = context.cozyColors.wellness;
+    final avatar = Container(
+      width: w.providerSize,
+      height: w.providerSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            w.accentPanel(c),
+            t.brightness == Brightness.dark
+                ? w.tabFill(true)
+                : w.providerGradientEnd,
+          ],
+        ),
+      ),
       child: ready
-          ? Text(_initials(name), style: const TextStyle(fontSize: 15))
-          : const Icon(Icons.medical_services_outlined, size: 20),
+          ? Text(
+              _initials(name),
+              style: t.textTheme.titleLarge?.copyWith(
+                color: t.brightness == Brightness.dark
+                    ? w.tabInk(true)
+                    : c.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          : Icon(
+              Icons.medical_services_outlined,
+              color: wellnessAccentInk(context),
+            ),
     );
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -848,7 +873,9 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
   }
 
   Widget _providerList() => ListView(
-    padding: EdgeInsets.all(context.cozyColors.wellness.page),
+    padding: EdgeInsets.all(
+      context.cozyColors.wellness.page,
+    ).copyWith(bottom: wellnessFloatingClearance(context)),
     children: [
       Text('Conversations', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
@@ -876,7 +903,9 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         ? 'Your provider is connected'
         : 'Connect a provider';
     return ListView(
-      padding: EdgeInsets.all(w.page),
+      padding: EdgeInsets.all(
+        w.page,
+      ).copyWith(bottom: wellnessFloatingClearance(context)),
       children: [
         if (showSafetyNote) const SafetyHelpAction(providerNote: true),
         WellnessPanel(
@@ -1058,7 +1087,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
             padding: EdgeInsets.symmetric(vertical: w.contentGap),
             child: Center(
               child: Text(
-                DateFormat.yMMMd().format(date),
+                DateFormat('EEE HH:mm').format(date),
                 style: t.textTheme.bodySmall,
               ),
             ),
@@ -1110,23 +1139,43 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
   Widget _message(Map<String, dynamic> m) {
     final w = context.cozyColors.wellness, c = Theme.of(context).colorScheme;
     final mine = m['sender'] == 'patient', records = _maps(m['records'] ?? []);
-    final date = DateTime.tryParse('${m['created_at']}')?.toLocal();
     // Plain text of my own gets the solid bubble; cards and audio keep a light one.
     final solid = mine && records.isEmpty && m['audio'] is! Map;
     return Padding(
       padding: EdgeInsets.only(bottom: w.contentGap),
       child: Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: records.isEmpty ? 0.8 : 1,
-          child: Column(
-            crossAxisAlignment: mine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(records.isEmpty ? w.contentGap : 0),
+        child: Row(
+          mainAxisAlignment: mine
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (!mine && records.isEmpty) ...[
+              CircleAvatar(
+                radius: w.label,
+                backgroundColor: w.accentPanel(c),
+                child: Text(
+                  _initials(_thread?['name']?.toString() ?? ''),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: wellnessAccentInk(context),
+                  ),
+                ),
+              ),
+              SizedBox(width: w.small),
+            ],
+            Flexible(
+              child: Container(
+                constraints: records.isEmpty
+                    ? BoxConstraints(maxWidth: mine ? 250 : 282)
+                    : null,
+                width: records.isNotEmpty ? double.infinity : null,
+                padding: records.isEmpty
+                    ? EdgeInsets.symmetric(
+                        horizontal: w.gap,
+                        vertical: w.contentGap,
+                      )
+                    : EdgeInsets.zero,
                 decoration: BoxDecoration(
                   color: records.isNotEmpty
                       ? Colors.transparent
@@ -1138,7 +1187,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                   border: records.isEmpty && !mine
                       ? Border.all(color: c.outlineVariant)
                       : null,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(w.messageRadius),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,7 +1220,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                     if ((m['content'] ?? '').toString().isNotEmpty)
                       Text(
                         m['content'].toString(),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: solid ? c.onPrimary : c.onSurface,
                           height: 1.35,
                         ),
@@ -1179,15 +1228,8 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                   ],
                 ),
               ),
-              if (records.isEmpty && date != null) ...[
-                SizedBox(height: w.tight),
-                Text(
-                  '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(date))}${mine ? ' · Sent' : ''}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1316,14 +1358,16 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
         hintText: 'Write a message…',
+        filled: true,
+        fillColor: c.surface,
         counterText: '',
         contentPadding: EdgeInsets.all(w.contentGap),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(w.tileRadius),
           borderSide: BorderSide(color: c.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(w.tileRadius),
           borderSide: BorderSide(color: c.outlineVariant),
         ),
       ),
@@ -1365,14 +1409,12 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     );
     return Container(
       padding: EdgeInsets.symmetric(horizontal: w.page, vertical: w.small),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: BorderSide(color: c.outlineVariant)),
-      ),
       child: Row(
         children: [
           share,
+          SizedBox(width: w.small),
           Expanded(child: input),
+          SizedBox(width: w.small),
           voice,
           send,
         ],

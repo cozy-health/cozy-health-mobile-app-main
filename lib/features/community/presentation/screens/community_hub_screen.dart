@@ -1,3 +1,4 @@
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -83,7 +84,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
           child: ListView.builder(
             padding: EdgeInsets.fromLTRB(
               w.page,
-              w.page,
+              w.contentGap,
               w.page,
               wellnessFloatingClearance(context),
             ),
@@ -96,20 +97,28 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Community',
-                            style: t.textTheme.headlineMedium?.copyWith(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Community',
+                                style: t.textTheme.headlineMedium?.copyWith(
+                                  fontSize: w.tabTitle,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                'Share at your own pace.',
+                                style: w.subtitleStyle.copyWith(
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const NotificationBell(),
                       ],
                     ),
-                    SizedBox(height: w.small),
-                    const Text('Share at your own pace.'),
-                    SizedBox(height: w.small),
                     if (CommunityModerationState.instance.restricted) ...[
                       const Text(
                         'Community participation is restricted. You can still read, report, block and appeal.',
@@ -124,13 +133,28 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     AppPressable(
                       label: 'Search community',
                       onPressed: () => context.push(AppRouter.communitySearch),
-                      child: WellnessPanel(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: w.label,
+                          vertical: w.small,
+                        ),
+                        constraints: BoxConstraints(minHeight: w.touch),
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          border: Border.all(color: c.outlineVariant),
+                          borderRadius: BorderRadius.circular(w.tileRadius),
+                        ),
                         child: Row(
                           children: [
                             const Icon(Icons.search_rounded),
                             SizedBox(width: w.contentGap),
-                            const Expanded(
-                              child: Text('Search posts and groups'),
+                            Expanded(
+                              child: Text(
+                                'Search posts and groups',
+                                style: w.bodyStyle.copyWith(
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -161,12 +185,30 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                                   ),
                                 ),
                                 SizedBox(width: w.contentGap),
-                                const Expanded(child: Text('Share something…')),
+                                Expanded(
+                                  child: Text(
+                                    'Share something…',
+                                    style: w.bodyStyle.copyWith(
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
                               ],
                             );
-                            final create = WellnessAction(
-                              label: 'Create a post',
-                              filled: true,
+                            final create = AppButton(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: w.gap,
+                                vertical: w.small,
+                              ),
+                              labelStyle: w.subtitleStyle.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              width:
+                                  MediaQuery.textScalerOf(context).scale(14) >
+                                      18
+                                  ? double.infinity
+                                  : 124,
+                              text: 'Create a post',
                               onPressed:
                                   CommunityModerationState.instance.restricted
                                   ? null
@@ -215,20 +257,23 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: _filter == topic
-                                          ? c.primary
+                                          ? w.accentPanel(c)
                                           : c.surface,
                                       border: Border.all(
-                                        color: c.outlineVariant,
+                                        color: _filter == topic
+                                            ? wellnessAccentInk(context)
+                                            : c.outlineVariant,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        w.tileRadius,
+                                        w.chipRadius,
                                       ),
                                     ),
                                     child: Text(
                                       topic,
-                                      style: t.textTheme.labelLarge?.copyWith(
+                                      style: w.subtitleStyle.copyWith(
+                                        fontWeight: FontWeight.w600,
                                         color: _filter == topic
-                                            ? c.onPrimary
+                                            ? wellnessAccentInk(context)
                                             : c.onSurface,
                                       ),
                                     ),
@@ -240,7 +285,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                       ),
                       SizedBox(height: w.sectionSpacing),
                       if (_repository.loading && widget.posts == null)
-                        const LinearProgressIndicator(),
+                        const ScreenSkeleton(),
                       if (_repository.error != null &&
                           widget.posts == null) ...[
                         WellnessPanel(

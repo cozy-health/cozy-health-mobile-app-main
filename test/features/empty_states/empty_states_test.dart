@@ -154,17 +154,14 @@ void main() {
     expect(find.text('Your first check-in starts here.'), findsNothing);
     expect(find.byType(HomeRhythmCard), findsOneWidget);
     expect(find.text('Your check-in rhythm'), findsOneWidget);
-    expect(
-      find.text('A small check-in can be a place to start.'),
-      findsOneWidget,
-    );
+    expect(find.text('Last 7 days'), findsOneWidget);
     await tester.ensureVisible(find.text('Your journal'));
     expect(find.byType(HomeFeatureCards), findsOneWidget);
     await tapCta(tester, 'Happy', AppRouter.moodFeeling);
   });
 
   testWidgets(
-    'Home partial data confirms the check-in and keeps insights reachable',
+    'Home partial data confirms the check-in and keeps mood history reachable',
     (tester) async {
       final now = DateTime.now();
       await tester.runAsync(
@@ -182,11 +179,8 @@ void main() {
       expect(find.text('Your first check-in starts here.'), findsNothing);
       final rhythm = tester.widget<HomeRhythmCard>(find.byType(HomeRhythmCard));
       expect(rhythm.entries.map((entry) => entry.id), contains('one'));
-      await tester.ensureVisible(
-        find.text('Your check-in is saved for today.'),
-      );
-      expect(find.text('Your check-in is saved for today.'), findsOneWidget);
-      await tapCta(tester, 'View insights', AppRouter.insights);
+      expect(find.text('Today'), findsOneWidget);
+      await tapCta(tester, 'Mood log', AppRouter.moodHistory);
     },
   );
 

@@ -301,7 +301,6 @@ class _HomeScreenState extends State<HomeScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const _GuestBanner(),
                               const SyncQueueBadge(),
                               const BackgroundRestoreBadge(),
                               _AnimatedIn(
@@ -363,6 +362,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   controller: widget.affirmationController,
                                 ),
                               ),
+                              const _GuestBanner(),
                             ],
                           ),
                         ),
@@ -430,7 +430,11 @@ class _HomeEmotionStrip extends StatelessWidget {
         children: [
           Text(
             'A MOMENT TO CHECK IN',
-            style: Theme.of(context).textTheme.labelMedium,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontSize: t.tabCaption,
+              letterSpacing: .91,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           SizedBox(height: t.contentGap),
           Text(
@@ -445,7 +449,12 @@ class _HomeEmotionStrip extends StatelessWidget {
           SizedBox(height: t.gap),
           const MoodChipsRow(),
           SizedBox(height: t.gap),
-          const Text('One small check-in. A little more clarity.'),
+          Text(
+            'One small check-in. A little more clarity.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontSize: t.tabCaption),
+          ),
         ],
       ),
     );
@@ -476,12 +485,7 @@ class _HomeDesignCards extends StatelessWidget {
     final t = context.cozyColors.wellness;
     Widget title(String label) => Padding(
       padding: EdgeInsets.only(bottom: t.small),
-      child: Text(
-        label,
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      ),
+      child: Text(label, style: t.sectionStyle(context)),
     );
     return CozyContentWidth(
       maxWidth: 1120,
@@ -552,16 +556,21 @@ class _Header extends StatelessWidget {
         final profile = snapshot.data;
         final profileName = profile?.name.trim();
         final name = profileName == null || profileName.isEmpty
-            ? ''
+            ? 'Guest'
             : profileName;
 
         return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             AppPressable(
               label: 'Open settings',
               onPressed: () => context.push(AppRouter.settings),
-              child: Center(child: ProfileAvatar(profile: profile, size: 40)),
+              child: Center(
+                child: ProfileAvatar(
+                  profile: profile,
+                  size: context.cozyColors.wellness.profileSize,
+                ),
+              ),
             ),
             SizedBox(width: context.cozyColors.wellness.small),
             Expanded(
@@ -569,8 +578,9 @@ class _Header extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Welcome',
+                    'Welcome back',
                     style: AppTextStyles.body1.copyWith(
+                      fontSize: context.cozyColors.wellness.tabCaption,
                       color: Theme.of(context).brightness == Brightness.dark
                           ? AppColors.textMutedDark
                           : AppColors.textMutedLight,
@@ -581,6 +591,7 @@ class _Header extends StatelessWidget {
                     Text(
                       name,
                       style: AppTextStyles.heading2.copyWith(
+                        fontSize: context.cozyColors.wellness.greetingSize,
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),

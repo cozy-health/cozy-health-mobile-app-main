@@ -15,10 +15,15 @@ class SafetyHelpAction extends StatelessWidget {
     final label = providerNote
         ? 'Messages here are not read in real time. If you feel unsafe, reach someone you trust.'
         : 'Help';
+    final w = context.cozyColors.wellness;
     final text = Text(
       label,
       style: providerNote
-          ? Theme.of(context).textTheme.bodyMedium
+          ? w.bodyStyle.copyWith(
+              fontSize: w.tabCaption,
+              height: 1.35,
+              color: w.tabText(Theme.of(context).brightness == Brightness.dark),
+            )
           : Theme.of(context).textTheme.labelLarge,
     );
     return AppPressable(
@@ -42,19 +47,28 @@ class SafetyHelpAction extends StatelessWidget {
   Widget _note(BuildContext context, Widget text) {
     final theme = Theme.of(context), c = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: c.primary.withValues(alpha: .10),
+        color: context.cozyColors.wellness.tabFill(
+          theme.brightness == Brightness.dark,
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          Icon(Icons.shield_outlined, size: 18, color: c.primary),
-          const SizedBox(width: 10),
+          Icon(Icons.shield_outlined, size: 12, color: c.primary),
+          const SizedBox(width: 6),
           Expanded(child: text),
-          const SizedBox(width: 10),
-          Text('Help', style: theme.textTheme.labelLarge),
-          const Icon(Icons.chevron_right, size: 18),
+          const SizedBox(width: 6),
+          Text(
+            'Help',
+            style: TextStyle(
+              fontSize: context.cozyColors.wellness.tabCaption,
+              fontWeight: FontWeight.w600,
+              color: c.primary,
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 12, color: c.primary),
         ],
       ),
     );

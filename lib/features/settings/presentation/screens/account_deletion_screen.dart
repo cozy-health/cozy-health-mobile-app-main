@@ -1,4 +1,6 @@
+import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/motion_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -44,7 +46,7 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
       _busy = true;
       _error = null;
     });
-    final messenger = ScaffoldMessenger.of(context);
+
     final router = GoRouter.of(context);
     try {
       if (google) {
@@ -53,9 +55,12 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
         await _service.deleteWithPassword(_password.text);
       }
       router.go(AppRouter.welcome);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Your account was deleted.')),
-      );
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          AppSnackbar.success('Your account was deleted.'),
+        );
+      }
     } on AccountDeletionException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {

@@ -80,8 +80,9 @@ class NextOfKinPanel extends StatefulWidget {
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open sharing. Try again.')),
+        AppSnackbar.show(
+          context,
+          AppSnackbar.error('Could not open sharing. Try again.'),
         );
       }
     }

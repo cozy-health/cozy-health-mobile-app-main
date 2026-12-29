@@ -7,6 +7,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/widgets/mood_artwork.dart';
+import '../../../../core/widgets/wellness_panel.dart';
 
 class HomeDesignCard extends StatelessWidget {
   const HomeDesignCard({super.key, required this.child, this.color});
@@ -68,11 +69,7 @@ class HomeRhythmCard extends StatelessWidget {
                   date.day == today.day;
             }));
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final action = context.cozyColors.recording.controlColor(
-      theme.colorScheme.primary,
-      theme.colorScheme.surface,
-      theme.colorScheme.onSurface,
-    );
+    final action = wellnessAccentInk(context);
     final days =
         progress?.week ??
         [
@@ -83,41 +80,93 @@ class HomeRhythmCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppPressable(
-            label: '$streak day streak. View streak',
-            onPressed: onStreak,
-            child: Row(
-              children: [
-                Icon(
-                  Icons.local_fire_department_rounded,
-                  color: context.cozyColors.triggerMed,
-                  size: t.streakIcon,
+          Builder(
+            builder: (context) {
+              final streakLink = AppPressable(
+                label: '$streak day streak. View streak',
+                onPressed: onStreak,
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: t.section,
+                      backgroundColor: t.warmPlate(
+                        theme.brightness == Brightness.dark,
+                      ),
+                      child: Icon(
+                        Icons.local_fire_department_rounded,
+                        color: context.cozyColors.triggerMed,
+                        size: t.section,
+                      ),
+                    ),
+                    SizedBox(width: t.small),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '$streak day streak',
+                            style: TextStyle(
+                              fontSize: t.streakTitle,
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
+                          ),
+                          Text(
+                            'Last 7 days',
+                            style: TextStyle(
+                              fontSize: t.tabCaption,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(width: t.small),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              );
+              final logLink = AppPressable(
+                label: 'Mood log',
+                onPressed: () => context.push(AppRouter.moodHistory),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: t.touch),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '$streak day streak',
-                        style: theme.textTheme.titleLarge?.copyWith(
+                        'Mood log',
+                        style: TextStyle(
+                          fontSize: t.label,
                           fontWeight: FontWeight.w600,
+                          color: action,
                         ),
                       ),
-                      Text(
-                        progress?.estimated == true
-                            ? 'Saved on this device. Waiting to confirm progress.'
-                            : 'A little consistency. A little more you.',
+                      Icon(
+                        Icons.chevron_right,
+                        size: t.sectionTitle,
+                        color: action,
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              );
+              if (MediaQuery.textScalerOf(context).scale(t.label) > 20 ||
+                  MediaQuery.sizeOf(context).width < 350) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [streakLink, logLink],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: streakLink),
+                  logLink,
+                ],
+              );
+            },
           ),
+          if (progress?.estimated == true)
+            const Text('Saved on this device. Waiting to confirm progress.'),
           SizedBox(height: t.gap),
-          const Text('Your last 7 days'),
-          SizedBox(height: t.small),
           LayoutBuilder(
             builder: (context, box) {
               final large =
@@ -173,6 +222,14 @@ class HomeRhythmCard extends StatelessWidget {
                             ? 'rest day used'
                             : latest?.displayFeeling ??
                                   (completed ? 'check-in saved' : 'no entry');
+                        // Older entries stored a feeling instead of the category slug.
+                        final mood = switch (latest?.mood
+                            .trim()
+                            .toLowerCase()) {
+                          'calm' || 'okay' || 'neutral' => 'good',
+                          'anxious' => 'upset',
+                          final value => value,
+                        };
                         return SizedBox(
                           width: width,
                           child: Semantics(
@@ -182,127 +239,75 @@ class HomeRhythmCard extends StatelessWidget {
                             ),
                             label:
                                 '${weekdays[day.weekday - 1]}, ${day.day}/${day.month}, $status${isToday ? ', today' : ''}',
-                            child: Container(
-                              padding: EdgeInsets.symmetric(vertical: t.small),
-                              decoration: BoxDecoration(
-                                color: isToday
-                                    ? context.cozyColors.wellness.accentPanel(
-                                        theme.colorScheme,
-                                      )
-                                    : theme.colorScheme.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(
-                                  t.tileRadius,
-                                ),
-                                border: Border.all(
-                                  color: isToday
-                                      ? action
-                                      : MediaQuery.highContrastOf(context)
-                                      ? theme.colorScheme.outline
-                                      : Colors.transparent,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    weekdays[day.weekday - 1],
-                                    style: theme.textTheme.labelSmall,
+                            child: Column(
+                              children: [
+                                Text(
+                                  isToday ? 'Today' : weekdays[day.weekday - 1],
+                                  style: TextStyle(
+                                    fontSize: t.contentGap,
+                                    fontWeight: isToday
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: isToday
+                                        ? action
+                                        : theme.colorScheme.onSurfaceVariant,
                                   ),
-                                  SizedBox(height: t.small),
-                                  if (latest != null &&
-                                      MoodArtwork.assetFor(latest.mood) != null)
-                                    MoodArtwork(
-                                      mood: latest.mood,
-                                      size: t.section,
-                                    )
-                                  else
-                                    SizedBox(
-                                      height: t.section,
-                                      child: Center(
-                                        child: rested
-                                            ? Icon(
-                                                Icons.nightlight_outlined,
-                                                color: action,
-                                                size: t.section,
-                                              )
-                                            : completed
-                                            ? Icon(
-                                                Icons.check_circle_outline,
-                                                color: action,
-                                                size: t.section,
-                                              )
-                                            : const Text('—'),
-                                      ),
+                                ),
+                                SizedBox(height: t.small),
+                                Container(
+                                  width: t.dayWidth,
+                                  height: t.dayHeight,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: t.dayColor(
+                                      mood,
+                                      theme.brightness == Brightness.dark,
                                     ),
-                                  SizedBox(height: t.small),
-                                  Text(
-                                    '${day.day}',
-                                    style: theme.textTheme.labelSmall,
+                                    borderRadius: BorderRadius.circular(
+                                      t.dayWidth / 2,
+                                    ),
+                                    border: Border.all(
+                                      width: 2,
+                                      color: isToday
+                                          ? action
+                                          : MediaQuery.highContrastOf(context)
+                                          ? theme.colorScheme.outline
+                                          : Colors.transparent,
+                                    ),
                                   ),
-                                ],
-                              ),
+                                  child:
+                                      mood != null &&
+                                          MoodArtwork.assetFor(mood) != null
+                                      ? MoodArtwork(mood: mood, size: t.dayFace)
+                                      : rested
+                                      ? Icon(
+                                          Icons.nightlight_outlined,
+                                          color: action,
+                                          size: t.section,
+                                        )
+                                      : completed
+                                      ? Icon(
+                                          Icons.circle,
+                                          color: action,
+                                          size: t.small,
+                                        )
+                                      : const Text('—'),
+                                ),
+                                SizedBox(height: t.small),
+                                Text(
+                                  '${day.day}',
+                                  style: TextStyle(
+                                    fontSize: t.tabCaption,
+                                    fontWeight: FontWeight.w500,
+                                    color: isToday ? action : null,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         );
                       },
                     ),
-                ],
-              );
-            },
-          ),
-          SizedBox(height: t.small),
-          Text(
-            recordedToday
-                ? 'Your check-in is saved for today.'
-                : 'A small check-in can be a place to start.',
-          ),
-          SizedBox(height: t.small),
-          LayoutBuilder(
-            builder: (context, box) {
-              Widget actionButton(String label, String route) => AppPressable(
-                label: label,
-                onPressed: () => context.push(route),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: t.touch),
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: t.small,
-                    vertical: t.small,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: theme.colorScheme.outline),
-                    borderRadius: BorderRadius.circular(t.tileRadius),
-                  ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: action,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              );
-              if (MediaQuery.textScalerOf(context).scale(t.label) > 20 ||
-                  box.maxWidth < t.breakpoint) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    actionButton('View mood log', AppRouter.moodHistory),
-                    SizedBox(height: t.small),
-                    actionButton('View insights', AppRouter.insights),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(
-                    child: actionButton('View mood log', AppRouter.moodHistory),
-                  ),
-                  SizedBox(width: t.small),
-                  Expanded(
-                    child: actionButton('View insights', AppRouter.insights),
-                  ),
                 ],
               );
             },
@@ -318,112 +323,78 @@ class HomeFeatureCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), t = context.cozyColors.wellness;
-    final action = context.cozyColors.recording.controlColor(
-      theme.colorScheme.primary,
-      theme.colorScheme.surface,
-      theme.colorScheme.onSurface,
-    );
-    Widget card(bool journal, {bool paired = false, double titleHeight = 0}) =>
-        AppPressable(
-          label: journal
-              ? 'Your journal. Start journaling'
-              : 'Well-being check. Take a quiz',
-          onPressed: () => context.push(
-            journal ? AppRouter.journal : AppRouter.quizSelection,
-          ),
-          child: HomeDesignCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: t.small),
-                SizedBox(
-                  height: t.tileHeight,
-                  width: double.infinity,
-                  child: journal
-                      ? SvgPicture.asset(
-                          'assets/svg/journaling.svg',
-                          excludeFromSemantics: true,
-                        )
-                      : Image.asset(
-                          'assets/png/home_quiz_brain.png',
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
-                        ),
-                ),
-                SizedBox(height: t.small),
-                ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: titleHeight),
-                  child: Text(
+    final action = wellnessAccentInk(context);
+    Widget card(bool journal) => AppPressable(
+      label: journal
+          ? 'Your journal. Start journaling'
+          : 'Well-being check. Take a quiz',
+      onPressed: () =>
+          context.push(journal ? AppRouter.journal : AppRouter.quizSelection),
+      child: HomeDesignCard(
+        child: Row(
+          children: [
+            Container(
+              width: t.illustrationSize,
+              height: t.illustrationSize,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(t.buttonRadius),
+                color: journal
+                    ? t.tabFill(theme.brightness == Brightness.dark)
+                    : t.warmPlate(theme.brightness == Brightness.dark),
+              ),
+              padding: EdgeInsets.all(
+                (t.illustrationSize - t.featureImage) / 2,
+              ),
+              child: journal
+                  ? SvgPicture.asset(
+                      'assets/svg/journaling.svg',
+                      excludeFromSemantics: true,
+                    )
+                  : Image.asset(
+                      'assets/png/emotional_wellbeing.png',
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                    ),
+            ),
+            SizedBox(width: t.contentGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     journal ? 'Your journal' : 'Well-being check',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                SizedBox(height: t.tight),
-                Text(
-                  journal
-                      ? 'Write or record what’s on your mind.'
-                      : 'Take a quick self-assessment at your own pace.',
-                ),
-                if (paired) const Spacer(),
-                SizedBox(height: t.contentGap),
-                Text(
-                  journal ? 'Start journaling →' : 'Take a quiz →',
-                  style: TextStyle(color: action, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
-        );
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth < t.breakpoint ||
-            MediaQuery.textScalerOf(context).scale(t.label) > 20) {
-          return Column(
-            children: [
-              card(true),
-              SizedBox(height: t.gap),
-              card(false),
-            ],
-          );
-        }
-        final titleWidth = (box.maxWidth - t.small) / 2 - t.gap * 2 - 2;
-        double measure(String text) {
-          final painter = TextPainter(
-            text: TextSpan(
-              text: text,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                  SizedBox(height: t.tight),
+                  Text(
+                    journal
+                        ? 'Write or record what’s on your mind.'
+                        : 'A quick self-assessment at your own pace.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  SizedBox(height: t.tight),
+                  Text(
+                    journal ? 'Start journaling →' : 'Take a quiz →',
+                    style: TextStyle(
+                      color: action,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout(maxWidth: titleWidth);
-          final height = painter.height;
-          painter.dispose();
-          return height;
-        }
-
-        final titleHeight = [
-          measure('Your journal'),
-          measure('Well-being check'),
-        ].reduce((a, b) => a > b ? a : b);
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: card(true, paired: true, titleHeight: titleHeight),
-              ),
-              SizedBox(width: t.small),
-              Expanded(
-                child: card(false, paired: true, titleHeight: titleHeight),
-              ),
-            ],
-          ),
-        );
-      },
+          ],
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        card(true),
+        SizedBox(height: t.contentGap),
+        card(false),
+      ],
     );
   }
 }

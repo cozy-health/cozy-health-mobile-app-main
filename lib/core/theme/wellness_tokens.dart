@@ -5,6 +5,56 @@ import 'package:flutter/material.dart';
 class WellnessTokens {
   const WellnessTokens();
   double get page => 20;
+  Color primaryText(BuildContext context) {
+    final theme = Theme.of(context);
+    return MediaQuery.highContrastOf(context)
+        ? theme.colorScheme.onSurface
+        : tabText(theme.brightness == Brightness.dark);
+  }
+
+  double get sectionTitle => 18;
+  double get tabBody => 15;
+  double get dayWidth => 42;
+  double get dayHeight => 58;
+  double get dayFace => 32;
+  double get streakTitle => 20;
+  double get illustrationSize => 80;
+  double get featureImage => 68;
+  double get articleImage => 44;
+  Color tabText(bool dark) => Color(dark ? 0xFFF2F2EE : 0xFF333333);
+  Color warmPlate(bool dark) => Color(dark ? 0xFF3A2317 : 0xFFFDEDE4);
+  Color dayColor(String? mood, bool dark) => switch (mood) {
+    'happy' => Color(dark ? 0xFF1C2C4C : 0xFFE3ECFD),
+    'good' => Color(dark ? 0xFF3B3012 : 0xFFFFF0C4),
+    'sad' => Color(dark ? 0xFF11363B : 0xFFD9F3F3),
+    'spectacular' => Color(dark ? 0xFF402030 : 0xFFFCE1EA),
+    'angry' => warmPlate(dark),
+    'upset' => Color(dark ? 0xFF25234C : 0xFFE7E4FF),
+    _ => Color(dark ? 0xFF232525 : 0xFFF2F1EC),
+  };
+  TextStyle sectionStyle(BuildContext context) => TextStyle(
+    color: primaryText(context),
+    fontSize: sectionTitle,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+  );
+  TextStyle get bodyStyle =>
+      TextStyle(fontSize: tabBody, fontWeight: FontWeight.w400, height: 1.4);
+  TextStyle get subtitleStyle =>
+      TextStyle(fontSize: label, fontWeight: FontWeight.w400, height: 1.4);
+  double get tabTitle => 26;
+  double get tabCaption => 13;
+  double get chipRadius => 14;
+  double get messageRadius => 22;
+  double get greetingSize => 22;
+  static const savedSurface = Color(0xFF2B2B2B);
+  static const savedTick = Color(0xFF7ED99A);
+  static const pendingTick = Color(0xFFFFD666);
+  double get profileSize => 52;
+  double get providerSize => 60;
+  double get moodRadius => 20;
+  Color get providerGradientEnd => const Color(0xFF9CC4F5);
+
   double get headerSize => 26;
   double get buttonHeight => 60;
   static const actionRadius = 18.0;
@@ -53,7 +103,7 @@ class WellnessTokens {
   double get compactTileHeight => 76;
   double get touch => 48;
   double get actionIcon => 24;
-  double get floatingSize => 56;
+  double get floatingSize => 48;
   double get floatingGap => 16;
   double get floatingInset => 16;
   double get floatingClearance =>

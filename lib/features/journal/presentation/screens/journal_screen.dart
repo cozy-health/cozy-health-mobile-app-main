@@ -87,7 +87,7 @@ class _JournalScreenState extends State<JournalScreen>
     super.initState();
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 400),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -150,11 +150,16 @@ class _JournalScreenState extends State<JournalScreen>
               'Your journal',
               style: AppTextStyles.heading1.copyWith(
                 color: theme.colorScheme.onSurface,
-                fontSize: 26,
+                fontSize: context.cozyColors.wellness.tabTitle,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            Text('Private to you', style: theme.textTheme.bodySmall),
+            Text(
+              'Private to you',
+              style: context.cozyColors.wellness.subtitleStyle.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -231,10 +236,10 @@ class _JournalScreenState extends State<JournalScreen>
                 onRefresh: () async => _repo.fetchJournalEntries(),
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
-                    side ? 20 : 16,
-                    16,
-                    side ? 20 : 16,
-                    24,
+                    20,
+                    12,
+                    20,
+                    wellnessFloatingClearance(context),
                   ),
                   children: [
                     if (_activeTags.isNotEmpty) ...[
@@ -258,7 +263,7 @@ class _JournalScreenState extends State<JournalScreen>
                     ),
                     const SizedBox(height: 12),
                     Wrap(
-                      spacing: 6,
+                      spacing: 8,
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
@@ -267,16 +272,26 @@ class _JournalScreenState extends State<JournalScreen>
                             label: Text(type),
                             selected: _filter == type,
                             showCheckmark: false,
-                            selectedColor: Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: .14),
-                            side: _filter == type
-                                ? BorderSide(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  )
-                                : null,
+                            backgroundColor: theme.colorScheme.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                context.cozyColors.wellness.chipRadius,
+                              ),
+                            ),
+                            labelStyle: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: context.cozyColors.wellness.label,
+                              fontWeight: FontWeight.w600,
+                              color: _filter == type
+                                  ? wellnessAccentInk(context)
+                                  : theme.colorScheme.onSurface,
+                            ),
+                            selectedColor: context.cozyColors.wellness
+                                .accentPanel(theme.colorScheme),
+                            side: BorderSide(
+                              color: _filter == type
+                                  ? wellnessAccentInk(context)
+                                  : theme.colorScheme.outlineVariant,
+                            ),
                             onSelected: (_) => setState(() => _filter = type),
                           ),
                         IconButton.outlined(
@@ -295,7 +310,7 @@ class _JournalScreenState extends State<JournalScreen>
                           title: 'This week',
                           entries: thisWeek,
                           controller: _entranceController,
-                          start: .45,
+                          start: 0,
                           onTap: _selectEntry,
                           selectedId: openEntry?.id,
                           onMore: _showEntryMenu,
@@ -308,7 +323,7 @@ class _JournalScreenState extends State<JournalScreen>
                           title: 'Earlier',
                           entries: earlier,
                           controller: _entranceController,
-                          start: .65,
+                          start: thisWeek.length,
                           onTap: _selectEntry,
                           selectedId: openEntry?.id,
                           onMore: _showEntryMenu,
@@ -959,8 +974,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                     minLines: 10,
                     maxLines: null,
                     keyboardType: TextInputType.multiline,
-                    style: TextStyle(
-                      fontFamily: 'Outfit',
+                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                       fontSize: 18,
                       height: 1.6,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -969,11 +983,13 @@ class _JournalEditorScreenState extends State<JournalEditorScreen>
                       hintText: 'Start writing...',
                       filled: false,
                       contentPadding: EdgeInsets.zero,
-                      hintStyle: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.textSubtleDark
-                            : AppColors.textSubtleLight,
-                      ),
+                      hintStyle: Theme.of(context).textTheme.bodyLarge!
+                          .copyWith(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.textSubtleDark
+                                : AppColors.textSubtleLight,
+                          ),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -1494,7 +1510,7 @@ class JournalEntryDetailScreen extends StatelessWidget {
                 if (entry.body.isNotEmpty)
                   Text(
                     entry.body,
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                       fontSize: 18,
                       height: 1.6,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -1557,7 +1573,15 @@ class JournalEntryDetailScreen extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              onBack == null
+                  ? 20
+                  : context.cozyColors.wellness.floatingSize +
+                        2 * context.cozyColors.wellness.floatingInset,
+              12,
+            ),
             child: AppButton(
               text: 'Edit',
               onPressed: () => _action(context, 'edit'),
@@ -1610,7 +1634,7 @@ class _EntrySection extends StatelessWidget {
   final String? selectedId;
   final List<JournalEntry> entries;
   final AnimationController controller;
-  final double start;
+  final int start;
   final ValueChanged<JournalEntry> onTap;
   final ValueChanged<JournalEntry> onMore;
   final ValueChanged<JournalEntry> onDelete;
@@ -1620,17 +1644,12 @@ class _EntrySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        Text(title, style: context.cozyColors.wellness.sectionStyle(context)),
         const SizedBox(height: 12),
         for (var i = 0; i < entries.length; i++) ...[
           _AnimatedIn(
             controller: controller,
-            interval: Interval(
-              (start + i * .06).clamp(0, .95),
-              1,
-              curve: Curves.easeOutCubic,
-            ),
-            yOffset: 12,
+            index: start + i,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Dismissible(
@@ -1696,45 +1715,60 @@ class _JournalEntryCard extends StatelessWidget {
           ),
           padding: EdgeInsets.only(
             left: context.cozyColors.wellness.gap,
-            top: context.cozyColors.wellness.gap,
             bottom: context.cozyColors.wellness.gap,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
                       _shortDate(entry.createdAt),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      style: TextStyle(
+                        fontSize: context.cozyColors.wellness.tabCaption,
+                        fontWeight: FontWeight.w600,
                         color: wellnessAccentInk(context),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      entry.cardTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if ((entry.title?.isNotEmpty ?? false) &&
-                        entry.body != entry.cardTitle) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        entry.body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    tooltip: 'More options',
+                    onPressed: onMore,
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'More options',
-                onPressed: onMore,
-                icon: Icon(Icons.more_horiz),
+              Padding(
+                padding: EdgeInsets.only(
+                  right: context.cozyColors.wellness.gap,
+                ),
+                child: DefaultTextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium!
+                      .merge(context.cozyColors.wellness.bodyStyle)
+                      .copyWith(
+                        color: context.cozyColors.wellness.primaryText(context),
+                      ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.cardTitle,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if ((entry.title?.isNotEmpty ?? false) &&
+                          entry.body != entry.cardTitle) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          entry.body,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -2545,28 +2579,33 @@ class _AnimatedIn extends StatelessWidget {
   const _AnimatedIn({
     required this.controller,
     required this.child,
-    required this.interval,
-    this.yOffset = 8,
+    required this.index,
   });
-
   final AnimationController controller;
   final Widget child;
-  final Interval interval;
-  final double yOffset;
-
+  final int index;
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) return child;
-    final animation = CurvedAnimation(parent: controller, curve: interval);
-    return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(0, yOffset / 100),
-          end: Offset.zero,
-        ).animate(animation),
-        child: child,
-      ),
+    final w = context.cozyColors.wellness;
+    if (MediaQuery.disableAnimationsOf(context) || index >= w.staggerLimit) {
+      return child;
+    }
+    final delay =
+        index * w.stagger.inMilliseconds / controller.duration!.inMilliseconds;
+    final interval = Interval(delay, delay + .5, curve: Curves.easeOutCubic);
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        final value = interval.transform(controller.value);
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, w.small * (1 - value)),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

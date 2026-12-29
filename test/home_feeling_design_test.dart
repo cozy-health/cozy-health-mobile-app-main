@@ -167,7 +167,7 @@ void main() {
   }
 
   testWidgets(
-    'rhythm uses last seven local dates, latest daily entry and a legacy saved marker',
+    'rhythm uses last seven local dates, latest daily entry and artwork for legacy entries',
     (tester) async {
       final now = DateTime(2026, 10, 22, 18);
       MoodEntry entry(String id, String mood, DateTime date) => MoodEntry(
@@ -212,13 +212,15 @@ void main() {
       expect(days.every((day) => day.properties.onTap == null), isTrue);
       expect(days.first.properties.label, contains('16/10'));
       expect(days.last.properties.label, contains('Happy'));
-      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
       final paths = tester
           .widgetList<Image>(find.byType(Image))
           .map((i) => (i.image as AssetImage).assetName);
       expect(paths, contains('assets/png/home_reference_happy.png'));
       expect(paths, isNot(contains('assets/png/home_reference_angry.png')));
-      expect(find.text('Your check-in is saved for today.'), findsOneWidget);
+      expect(paths, contains('assets/png/home_reference_good.png'));
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Mood log'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

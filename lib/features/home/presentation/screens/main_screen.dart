@@ -1,4 +1,3 @@
-import '../../../../core/utils/motion.dart';
 import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import '../../../../core/services/feature_flags_service.dart';
 import '../../../../core/utils/haptics.dart';
@@ -29,7 +28,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  final _scrolling = ValueNotifier(false);
+  final _actionsHidden = ValueNotifier(false);
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
   bool _chatOpen = false;
@@ -61,20 +60,20 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
-    _scrolling.dispose();
+    _actionsHidden.dispose();
     super.dispose();
   }
 
   // Opening the keyboard can end a scroll in the middle of layout, when
   // nothing may rebuild. Wait for that frame to finish.
-  void _setScrolling(bool value) {
+  void _hideActions(bool value) {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _scrolling.value = value;
+        if (mounted) _actionsHidden.value = value;
       });
     } else {
-      _scrolling.value = value;
+      _actionsHidden.value = value;
     }
   }
 
@@ -84,7 +83,9 @@ class _MainScreenState extends State<MainScreen> {
       listenable: FeatureFlagsService.instance,
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
+          final w = context.cozyColors.wellness;
           final inChat = _currentIndex == 2 && _chatOpen;
+
           final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
           final canvas = context.cozyColors.wellness.canvas(
             Theme.of(context).brightness,
@@ -112,10 +113,15 @@ class _MainScreenState extends State<MainScreen> {
                     key: const ValueKey('main-content-pane'),
                     child: NotificationListener<ScrollNotification>(
                       onNotification: (note) {
-                        if (note is ScrollStartNotification) {
-                          _setScrolling(true);
-                        } else if (note is ScrollEndNotification) {
-                          _setScrolling(false);
+                        if (note is ScrollUpdateNotification &&
+                            note.metrics.axis == Axis.vertical &&
+                            !note.metrics.outOfRange) {
+                          final delta = note.scrollDelta ?? 0;
+                          if (delta != 0) {
+                            _hideActions(
+                              delta > 0 && note.metrics.extentBefore > 0,
+                            );
+                          }
                         }
                         return false;
                       },
@@ -130,9 +136,10 @@ class _MainScreenState extends State<MainScreen> {
                           bottom: inChat,
                           child: Stack(
                             fit: StackFit.expand,
+                            key: const ValueKey('main-tab-content'),
                             children: [
                               SizedBox.expand(
-                                key: const ValueKey('main-tab-content'),
+                                key: const ValueKey('main-tab-viewport'),
                                 child: WellnessFloatingNavigation(
                                   enabled: false,
                                   child: IndexedStack(
@@ -153,135 +160,83 @@ class _MainScreenState extends State<MainScreen> {
                                   ),
                                 ),
                               ),
-                              if (showShortcuts) ...[
+                              if (showShortcuts)
                                 Positioned(
-                                  right:
-                                      context.cozyColors.wellness.floatingInset,
-                                  bottom:
-                                      context.cozyColors.wellness.floatingInset,
-                                  child: ValueListenableBuilder<bool>(
-                                    valueListenable: _scrolling,
-                                    builder: (context, scrolling, child) =>
-                                        AnimatedScale(
-                                          scale: scrolling ? .7 : 1,
-                                          alignment: Alignment.bottomRight,
-                                          duration: motionDuration(
-                                            context,
-                                            const Duration(milliseconds: 200),
-                                          ),
-                                          child: child,
+                                  right: w.floatingInset,
+                                  bottom: w.floatingInset,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox.square(
+                                        dimension: w.floatingSize,
+                                        child: CrisisFab(
+                                          key: _tourTargets.crisis,
                                         ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        CrisisFab(key: _tourTargets.crisis),
-                                        SizedBox(
-                                          height: context
-                                              .cozyColors
-                                              .wellness
-                                              .floatingGap,
-                                        ),
-                                        Semantics(
-                                          button: true,
-                                          label: 'Open quick actions',
-                                          hint:
-                                              'Includes your next-of-kin shortcut',
-                                          onTap: () =>
-                                              _showQuickActionsSheet(context),
-                                          onLongPress: () => context.push(
-                                            AppRouter.crisisContact,
-                                          ),
-                                          excludeSemantics: true,
-                                          child: Tooltip(
-                                            message: 'Open quick actions',
-                                            triggerMode:
-                                                TooltipTriggerMode.manual,
-                                            child: GestureDetector(
-                                              onLongPress: () => context.push(
-                                                AppRouter.crisisContact,
-                                              ),
-                                              child: AppPressable(
-                                                label: 'Actions',
-                                                onPressed: () =>
-                                                    _showQuickActionsSheet(
-                                                      context,
+                                      ),
+                                      SizedBox(height: w.floatingGap),
+                                      SizedBox.square(
+                                        dimension: w.floatingSize,
+                                        child: ValueListenableBuilder<bool>(
+                                          valueListenable: _actionsHidden,
+                                          builder: (context, hidden, child) =>
+                                              hidden
+                                              ? const SizedBox.shrink()
+                                              : child!,
+                                          child: Semantics(
+                                            button: true,
+                                            label: 'Open quick actions',
+                                            hint:
+                                                'Includes your next-of-kin shortcut',
+                                            onTap: () =>
+                                                _showQuickActionsSheet(context),
+                                            onLongPress: () => context.push(
+                                              AppRouter.crisisContact,
+                                            ),
+                                            excludeSemantics: true,
+                                            child: Tooltip(
+                                              message: 'Open quick actions',
+                                              triggerMode:
+                                                  TooltipTriggerMode.manual,
+                                              child: GestureDetector(
+                                                onLongPress: () => context.push(
+                                                  AppRouter.crisisContact,
+                                                ),
+                                                child: AppPressable(
+                                                  label: 'Actions',
+                                                  onPressed: () =>
+                                                      _showQuickActionsSheet(
+                                                        context,
+                                                      ),
+                                                  child: DecoratedBox(
+                                                    key: const ValueKey(
+                                                      'quick-actions-control',
                                                     ),
-                                                child: Container(
-                                                  key: const ValueKey(
-                                                    'quick-actions-control',
-                                                  ),
-                                                  constraints: BoxConstraints(
-                                                    minHeight: context
-                                                        .cozyColors
-                                                        .wellness
-                                                        .touch,
-                                                  ),
-                                                  padding: EdgeInsets.all(
-                                                    context
-                                                        .cozyColors
-                                                        .wellness
-                                                        .contentGap,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).colorScheme.primary,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          context
-                                                              .cozyColors
-                                                              .wellness
-                                                              .tileRadius,
-                                                        ),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Icon(
-                                                        Icons.grid_view_rounded,
-                                                        size: context
-                                                            .cozyColors
-                                                            .wellness
-                                                            .actionIcon,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).colorScheme.onPrimary,
-                                                      ),
-                                                      SizedBox(
-                                                        width: context
-                                                            .cozyColors
-                                                            .wellness
-                                                            .small,
-                                                      ),
-                                                      Text(
-                                                        'Actions',
-                                                        style: Theme.of(context)
-                                                            .textTheme
-                                                            .labelLarge
-                                                            ?.copyWith(
-                                                              color:
-                                                                  Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .colorScheme
-                                                                      .onPrimary,
-                                                            ),
-                                                      ),
-                                                    ],
+                                                    decoration: BoxDecoration(
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            w.tileRadius,
+                                                          ),
+                                                    ),
+                                                    child: Icon(
+                                                      Icons.grid_view_rounded,
+                                                      size: w.actionIcon,
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.onPrimary,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
                             ],
                           ),
                         ),
@@ -300,6 +255,7 @@ class _MainScreenState extends State<MainScreen> {
 
   void _selectTab(int index) {
     if (index == _currentIndex) return;
+    _hideActions(false);
     AppHaptics.light();
     if (index == 2) _previousTab = _currentIndex;
     setState(() {

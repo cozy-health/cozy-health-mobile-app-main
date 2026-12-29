@@ -192,7 +192,12 @@ void main() {
         await tester.tap(find.text('Fail'));
         await tester.pumpAndSettle();
         if (i < 2) {
-          await tester.tap(find.byTooltip('Dismiss notification'));
+          expect(find.byTooltip('Dismiss notification'), findsNothing);
+          await tester.fling(
+            find.byKey(const Key('app-top-notice')),
+            const Offset(0, -300),
+            1000,
+          );
           await tester.pumpAndSettle();
         }
       }
