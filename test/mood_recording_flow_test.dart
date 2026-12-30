@@ -448,6 +448,28 @@ void main() {
     );
   }
 
+  testWidgets('a check-in refused for no plan offers one and keeps the draft', (
+    tester,
+  ) async {
+    await open(tester, historical: true);
+    await next(tester);
+    await next(tester);
+    final retired = find.byKey(
+      const ValueKey('recording-hit-triggers-historical-Retired cause'),
+    );
+    await tester.ensureVisible(retired);
+    await tester.tap(retired);
+    await tester.pumpAndSettle();
+    expect(flow.state.causes, isEmpty);
+    await next(tester);
+    await next(tester);
+    repository.noPlan = true;
+    await next(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Choose a plan'), findsOneWidget);
+    expect(repository.entries, isEmpty);
+  });
+
   testWidgets('retired causes can be removed and failed saves retain Review', (
     tester,
   ) async {

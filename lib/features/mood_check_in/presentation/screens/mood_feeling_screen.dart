@@ -16,6 +16,7 @@ import '../../../../core/models/mood_entry.dart';
 import '../../../../core/repositories/mood_repository.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../settings/presentation/widgets/feature_paywall.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -219,15 +220,28 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
     if (_flow.back()) unawaited(_close());
   }
 
-  Future<void> _save() async {
-    final saved = await _flow.save();
-    if (!mounted || saved == null || !_flow.active) return;
+  Future<void> _offerSupport(String note) async {
     const detector = CrisisDetector();
-    final signal = detector.analyze(saved.note ?? '');
+    final signal = detector.analyze(note);
     if (detector.canTrigger('mood', signal)) {
       detector.markTriggered('mood');
       await showCrisisSupportOverlay(context, signal: signal);
     }
+  }
+
+  Future<void> _save({bool offerPlan = true}) async {
+    final saved = await _flow.save();
+    if (!mounted || !_flow.active) return;
+    if (saved == null) {
+      if (!_flow.planRequired || !offerPlan) return;
+      // A refused save must not swallow a note that asks for help.
+      await _offerSupport(_flow.draftNote);
+      if (!mounted || !_flow.active) return;
+      final unlocked = await showFeaturePaywall(context, 'mood_checkin');
+      if (unlocked && mounted && _flow.active) await _save(offerPlan: false);
+      return;
+    }
+    await _offerSupport(saved.note ?? '');
     if (mounted && _flow.active) {
       context.go(AppRouter.moodSuccess, extra: saved);
     }
@@ -1075,6 +1089,7 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final t = context.cozyColors.recording;

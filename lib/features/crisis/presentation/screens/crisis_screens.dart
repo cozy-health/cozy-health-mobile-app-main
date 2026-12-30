@@ -1839,6 +1839,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
               Expanded(
                 child: WellnessAction(
                   label: 'Better',
+                  outlined: true,
                   onPressed: () => context.go(AppRouter.home),
                 ),
               ),
@@ -1846,7 +1847,16 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
               Expanded(
                 child: WellnessAction(
                   label: 'Same',
+                  outlined: true,
                   onPressed: () => context.push(AppRouter.crisisFollowUp),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: WellnessAction(
+                  label: 'Worse',
+                  outlined: true,
+                  onPressed: () => context.push(AppRouter.crisisHub),
                 ),
               ),
             ],

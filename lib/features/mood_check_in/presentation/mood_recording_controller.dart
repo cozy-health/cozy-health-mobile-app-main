@@ -87,6 +87,12 @@ class MoodRecordingController extends ChangeNotifier {
   bool _disposed = false;
   bool loading = true, saving = false, accountInvalidated = false;
   String? error;
+
+  /// The last save was refused because no plan covers check-ins.
+  bool planRequired = false;
+
+  /// What the person has written so far, saved or not.
+  String get draftNote => '${_legacy['note'] ?? ''}';
   Map<String, dynamic>? resumeDraft;
   Map<String, dynamic> _catalog = moodRecordingCatalog;
   Map<String, dynamic> _legacy = {};
@@ -355,6 +361,7 @@ class MoodRecordingController extends ChangeNotifier {
       return null;
     }
     saving = true;
+    planRequired = false;
     error = null;
     _emit();
     final detector = const CrisisDetector();
@@ -393,6 +400,7 @@ class MoodRecordingController extends ChangeNotifier {
       return active ? saved : null;
     } catch (failure) {
       if (active) {
+        planRequired = failure is PlanAccessException && failure.upgrade;
         error = failure is PlanAccessException
             ? failure.message
             : "We couldn't save your check-in. Your draft is still here.";

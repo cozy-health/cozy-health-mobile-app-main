@@ -1,6 +1,7 @@
 import 'package:cozy_health/core/models/mood_entry.dart';
 import 'package:cozy_health/core/repositories/mood_repository.dart';
 import 'package:cozy_health/core/repositories/wellness_repository.dart';
+import 'package:cozy_health/core/services/plan_access_service.dart';
 import 'package:cozy_health/core/services/mood_draft_service.dart';
 
 class MemoryMoodDrafts extends MoodDraftService {
@@ -26,13 +27,14 @@ class MemoryMoodDrafts extends MoodDraftService {
 class MemoryMoodRepository extends MoodRepository {
   final entries = <String, MoodEntry>{};
   final attempts = <MoodEntry>[];
-  bool fail = false;
+  bool fail = false, noPlan = false;
   Future<void>? waitForSave;
   @override
   Future<MoodEntry> save(MoodEntry entry) async {
     attempts.add(entry);
     if (waitForSave != null) await waitForSave;
     if (fail) throw StateError('Persistence failed');
+    if (noPlan) throw PlanAccessException('A plan is needed.', upgrade: true);
     entries[entry.id] = entry;
     return entry;
   }
