@@ -501,6 +501,45 @@ class _HomeDesignCards extends StatelessWidget {
   final Widget affirmation, moodSelector;
   final GlobalKey? reminderKey;
   final String? notificationFocus;
+
+  /// Beside the side bar, the gap between the columns sits on the fold.
+  Widget _columns(
+    BuildContext context, {
+    required double horizontalInset,
+    required double compactSpacing,
+    required double columnSpacing,
+    required Widget leading,
+    required Widget trailing,
+  }) {
+    final size = MediaQuery.sizeOf(context);
+    if (!CozySideRail.of(context) ||
+        size.width <= size.height ||
+        CozyDuoLayout.separatingFold(context) != null ||
+        MediaQuery.textScalerOf(context).scale(16) > 22) {
+      return CozyAdaptiveColumns(
+        horizontalInset: horizontalInset,
+        compactSpacing: compactSpacing,
+        columnSpacing: columnSpacing,
+        leading: leading,
+        trailing: trailing,
+      );
+    }
+    final left =
+        size.width / 2 -
+        MediaQuery.paddingOf(context).left -
+        horizontalInset -
+        columnSpacing / 2;
+    return Row(
+      textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: columnSpacing,
+      children: [
+        SizedBox(width: left, child: leading),
+        Expanded(child: trailing),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.cozyColors.wellness;
@@ -570,7 +609,8 @@ class _HomeDesignCards extends StatelessWidget {
                 ...rhythm,
               ],
             )
-          : CozyAdaptiveColumns(
+          : _columns(
+              context,
               horizontalInset: t.page,
               compactSpacing: t.sectionSpacing,
               columnSpacing: t.sectionSpacing,
@@ -591,6 +631,34 @@ class _HomeDesignCards extends StatelessWidget {
             ),
     );
   }
+}
+
+/// Settings and notifications: beside the greeting, or atop the side bar.
+class HomeHeaderActions extends StatelessWidget {
+  const HomeHeaderActions({super.key, this.axis = Axis.horizontal});
+
+  final Axis axis;
+
+  @override
+  Widget build(BuildContext context) => Flex(
+    direction: axis,
+    mainAxisSize: MainAxisSize.min,
+    spacing: context.cozyColors.wellness.tight,
+    children: [
+      IconButton(
+        key: const ValueKey('home-settings'),
+        tooltip: 'Settings',
+        onPressed: () => context.push(AppRouter.settings),
+        icon: const Icon(Icons.settings_outlined),
+        style: IconButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      const NotificationBell(),
+    ],
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -648,21 +716,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              key: const ValueKey('home-settings'),
-              tooltip: 'Settings',
-              onPressed: () => context.push(AppRouter.settings),
-              icon: const Icon(Icons.settings_outlined),
-              style: IconButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.surface,
-                foregroundColor: Theme.of(context).colorScheme.onSurface,
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            ),
-            SizedBox(width: context.cozyColors.wellness.tight),
-            const NotificationBell(),
+            if (!CozySideRail.of(context)) const HomeHeaderActions(),
           ],
         );
       },

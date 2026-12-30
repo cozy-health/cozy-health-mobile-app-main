@@ -111,7 +111,34 @@ abstract final class CozyDuoLayout {
           .firstOrNull
           ?.bounds;
 
+  /// Whether the main tabs belong on the side: a closed or sideways iPhone Duo
+  /// and Android foldables. Tablets and ordinary phones keep the bottom bar.
+  static bool sideNavigation(BuildContext context) {
+    final capability = context
+        .dependOnInheritedWidgetOfExactType<_FoldableCapability>();
+    if (capability?.inMultiWindow == true) return false;
+    final size = MediaQuery.sizeOf(context);
+    final foldable = capability?.foldable == true;
+    // Apple reports no fold to Flutter, so the Duo is known by its shape: a
+    // closed one is unusually wide for a phone.
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    if (!foldable && !ios) return false;
+    final closed =
+        size.width >= 450 &&
+        size.width < 500 &&
+        size.height > size.width &&
+        size.height < size.width * 1.6;
+    final sideways =
+        size.width > size.height &&
+        size.width >= 720 &&
+        (foldable ||
+            (size.width < 1100 && size.height >= 600 && size.height < 720));
+    return closed || sideways;
+  }
+
   static bool sideControls(BuildContext context, Size available) {
+    // Never a second strip beside the side tab bar.
+    if (CozySideRail.of(context)) return false;
     final capability = context
         .dependOnInheritedWidgetOfExactType<_FoldableCapability>();
     final inner =
@@ -416,4 +443,18 @@ class CozyAdaptiveColumns extends StatelessWidget {
       );
     },
   );
+}
+
+/// Marks the screens shown beside the side tab bar, which holds their actions.
+class CozySideRail extends InheritedWidget {
+  const CozySideRail({super.key, required this.shown, required super.child});
+
+  final bool shown;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CozySideRail>()?.shown ??
+      false;
+
+  @override
+  bool updateShouldNotify(CozySideRail oldWidget) => oldWidget.shown != shown;
 }

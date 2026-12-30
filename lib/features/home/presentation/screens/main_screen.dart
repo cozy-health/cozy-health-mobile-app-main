@@ -91,9 +91,30 @@ class _MainScreenState extends State<MainScreen> {
             Theme.of(context).brightness,
             MediaQuery.highContrastOf(context),
           );
-          final showShortcuts = !keyboardOpen && !inChat;
+          final side = CozyDuoLayout.sideNavigation(context);
+          final showShortcuts = !keyboardOpen && !inChat && !side;
           final navigation = CustomBottomNavigationBar(
-            floating: true,
+            floating: !side,
+            rail: side,
+            railHeader: !side || keyboardOpen || _currentIndex != 0
+                ? null
+                : const HomeHeaderActions(axis: Axis.vertical),
+            dockAction: !side || keyboardOpen
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: w.floatingGap,
+                    children: [
+                      SizedBox.square(
+                        dimension: w.touch,
+                        child: CrisisFab(key: _tourTargets.crisis),
+                      ),
+                      SizedBox.square(
+                        dimension: w.touch,
+                        child: _actionsButton(context),
+                      ),
+                    ],
+                  ),
             providerTourKey: _tourTargets.provider,
             journalTourKey: _tourTargets.journal,
             currentIndex: _currentIndex,
@@ -142,21 +163,24 @@ class _MainScreenState extends State<MainScreen> {
                                 key: const ValueKey('main-tab-viewport'),
                                 child: WellnessFloatingNavigation(
                                   enabled: false,
-                                  child: IndexedStack(
-                                    index: _currentIndex,
-                                    children: [
-                                      for (
-                                        var index = 0;
-                                        index < _screens.length;
-                                        index++
-                                      )
-                                        TickerMode(
-                                          enabled: index == _currentIndex,
-                                          child: _visitedTabs.contains(index)
-                                              ? _screens[index]
-                                              : const SizedBox.shrink(),
-                                        ),
-                                    ],
+                                  child: CozySideRail(
+                                    shown: side,
+                                    child: IndexedStack(
+                                      index: _currentIndex,
+                                      children: [
+                                        for (
+                                          var index = 0;
+                                          index < _screens.length;
+                                          index++
+                                        )
+                                          TickerMode(
+                                            enabled: index == _currentIndex,
+                                            child: _visitedTabs.contains(index)
+                                                ? _screens[index]
+                                                : const SizedBox.shrink(),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -182,56 +206,7 @@ class _MainScreenState extends State<MainScreen> {
                                               hidden
                                               ? const SizedBox.shrink()
                                               : child!,
-                                          child: Semantics(
-                                            button: true,
-                                            label: 'Open quick actions',
-                                            hint:
-                                                'Includes your next-of-kin shortcut',
-                                            onTap: () =>
-                                                _showQuickActionsSheet(context),
-                                            onLongPress: () => context.push(
-                                              AppRouter.crisisContact,
-                                            ),
-                                            excludeSemantics: true,
-                                            child: Tooltip(
-                                              message: 'Open quick actions',
-                                              triggerMode:
-                                                  TooltipTriggerMode.manual,
-                                              child: GestureDetector(
-                                                onLongPress: () => context.push(
-                                                  AppRouter.crisisContact,
-                                                ),
-                                                child: AppPressable(
-                                                  label: 'Actions',
-                                                  onPressed: () =>
-                                                      _showQuickActionsSheet(
-                                                        context,
-                                                      ),
-                                                  child: DecoratedBox(
-                                                    key: const ValueKey(
-                                                      'quick-actions-control',
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).colorScheme.primary,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            w.tileRadius,
-                                                          ),
-                                                    ),
-                                                    child: Icon(
-                                                      Icons.grid_view_rounded,
-                                                      size: w.actionIcon,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).colorScheme.onPrimary,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                                          child: _actionsButton(context),
                                         ),
                                       ),
                                     ],
@@ -243,12 +218,50 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
                   ),
+                  if (side && !inChat) navigation,
                 ],
               ),
-              bottomNavigationBar: inChat || keyboardOpen ? null : navigation,
+              bottomNavigationBar: side || inChat || keyboardOpen
+                  ? null
+                  : navigation,
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _actionsButton(BuildContext context) {
+    final w = context.cozyColors.wellness;
+    return Semantics(
+      button: true,
+      label: 'Open quick actions',
+      hint: 'Includes your next-of-kin shortcut',
+      onTap: () => _showQuickActionsSheet(context),
+      onLongPress: () => context.push(AppRouter.crisisContact),
+      excludeSemantics: true,
+      child: Tooltip(
+        message: 'Open quick actions',
+        triggerMode: TooltipTriggerMode.manual,
+        child: GestureDetector(
+          onLongPress: () => context.push(AppRouter.crisisContact),
+          child: AppPressable(
+            label: 'Actions',
+            onPressed: () => _showQuickActionsSheet(context),
+            child: DecoratedBox(
+              key: const ValueKey('quick-actions-control'),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(w.tileRadius),
+              ),
+              child: Icon(
+                Icons.grid_view_rounded,
+                size: w.actionIcon,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

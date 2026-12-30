@@ -145,14 +145,13 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
 
   @override
   Widget build(BuildContext context) {
-    final navTheme = Theme.of(context).bottomNavigationBarTheme;
-    final dividerColor = Theme.of(context).dividerTheme.color;
     final compactLabels = MediaQuery.textScalerOf(context).scale(11) <= 13.2;
 
     final labels = CustomBottomNavigationBar._labels(widget.showProvider);
     final indices = [0, 1, if (widget.showProvider) 2, 3, 4];
+    if (widget.rail) return _rail(context, labels, indices);
     if (widget.floating) return _floating(context, labels, indices);
-    if (widget.native && !widget.rail) {
+    if (widget.native) {
       return _NativeTabBar(
         key: ValueKey(widget.showProvider),
         destinations: indices,
@@ -171,42 +170,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       Assets.svg.community,
       'assets/svg/journal_nav.svg',
     ];
-    if (widget.rail) {
-      return Container(
-        key: const ValueKey('cozy-navigation-rail'),
-        width: compactLabels ? 72 : 88,
-        decoration: BoxDecoration(
-          color: navTheme.backgroundColor,
-          border: Border(
-            left: BorderSide(
-              color: (dividerColor ?? AppColors.border).withValues(alpha: .4),
-            ),
-          ),
-        ),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-            children: [
-              if (widget.railHeader case final header?) ...[
-                header,
-                const Divider(indent: 10, endIndent: 10, height: 24),
-              ],
-              for (var i = 0; i < labels.length; i++)
-                _buildNavItem(
-                  context,
-                  indices[i],
-                  labels[i],
-                  assets[i],
-                  icon: indices[i] == 2
-                      ? Icons.medical_services_outlined
-                      : null,
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return LayoutBuilder(
       builder: (context, box) {
         if (CustomBottomNavigationBar.canUseGlass(
@@ -244,6 +207,101 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
       '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M7 2.500h10a2 2 0 012 2v15a2 2 0 01-2 2H7a2 2 0 01-2-2v-15a2 2 0 012-2zM8.500 7v1.800h7V7zM8.500 11.100v1.800h7v-1.800zM8.500 15.200V17H13v-1.800z" fill-rule="evenodd"></path></svg>',
     ),
   ];
+
+  /// Tabs down the side, icons only; screen readers still hear their names.
+  Widget _rail(BuildContext context, List<String> labels, List<int> indices) {
+    final w = context.cozyColors.wellness;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final contrast = MediaQuery.highContrastOf(context);
+    final tabs = DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(w.tabRadius),
+        border: Border.all(
+          color: contrast ? theme.colorScheme.onSurface : w.tabBorder(dark),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, index) in indices.indexed)
+              SizedBox.square(
+                key: index == 2
+                    ? widget.providerTourKey
+                    : index == 4
+                    ? widget.journalTourKey
+                    : null,
+                dimension: w.touch,
+                child: AppPressable(
+                  label: labels[i],
+                  selected: index == widget.currentIndex,
+                  haptic: false,
+                  onPressed: () => widget.onTap(index),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: index != widget.currentIndex
+                          ? Colors.transparent
+                          : contrast
+                          ? theme.colorScheme.primary
+                          : w.tabFill(dark),
+                      borderRadius: BorderRadius.circular(w.highlightRadius),
+                    ),
+                    child: Center(
+                      child: SvgPicture.string(
+                        index == widget.currentIndex
+                            ? _glyphs[index].$2
+                            : _glyphs[index].$1,
+                        width: w.actionIcon,
+                        height: w.actionIcon,
+                        colorFilter: ColorFilter.mode(
+                          index != widget.currentIndex
+                              ? (contrast
+                                    ? theme.colorScheme.onSurface
+                                    : w.tabMuted(dark))
+                              : contrast
+                              ? theme.colorScheme.onPrimary
+                              : w.tabInk(dark),
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    return SafeArea(
+      left: false,
+      child: Padding(
+        key: const ValueKey('cozy-navigation-rail'),
+        padding: EdgeInsets.fromLTRB(0, w.small, w.small, w.small),
+        child: SizedBox(
+          width: w.touch + 8,
+          // Spread out when there is room, and scroll when there is not.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    widget.railHeader ?? const SizedBox.shrink(),
+                    tabs,
+                    widget.dockAction ?? const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _floating(
     BuildContext context,

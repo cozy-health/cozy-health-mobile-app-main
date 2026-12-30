@@ -122,7 +122,9 @@ void main() {
               key: const ValueKey('capture'),
               child: MaterialApp.router(
                 debugShowCheckedModeBanner: false,
-                theme: dark ? AppTheme.dark : AppTheme.light,
+                theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(
+                  platform: shape.startsWith('duo') ? TargetPlatform.iOS : null,
+                ),
                 routerConfig: router,
                 builder: (context, child) {
                   ScreenUtil.init(context);
@@ -137,19 +139,41 @@ void main() {
             );
             await tester.pump(const Duration(milliseconds: 150));
           }
-          final boundary = tester.renderObject<RenderRepaintBoundary>(
-            find.byKey(const ValueKey('capture')),
-          );
-          await tester.runAsync(() async {
-            final image = await boundary.toImage();
-            final bytes = await image.toByteData(
-              format: ui.ImageByteFormat.png,
+          Future<void> capture(String suffix) async {
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(const ValueKey('capture')),
             );
-            await File(
-              'build/mood-selection-review/tab-$name-$shape${dark ? '-dark' : ''}.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List());
-            image.dispose();
-          });
+            await tester.runAsync(() async {
+              final image = await boundary.toImage();
+              final bytes = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              await File(
+                'build/mood-selection-review/tab-$name-$shape$suffix${dark ? '-dark' : ''}.png',
+              ).writeAsBytes(bytes!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
+
+          await capture('');
+          // The other tabs beside the side bar.
+          if (name == 'tabs' && shape.startsWith('duo-') && !dark) {
+            for (final tab in [
+              'Activity',
+              'Provider',
+              'Community',
+              'Journal',
+            ]) {
+              await tester.tap(find.bySemanticsLabel(tab).last);
+              for (var i = 0; i < 12; i++) {
+                await tester.runAsync(
+                  () => Future<void>.delayed(const Duration(milliseconds: 40)),
+                );
+                await tester.pump(const Duration(milliseconds: 150));
+              }
+              await capture('-$tab');
+            }
+          }
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 5));
         });
