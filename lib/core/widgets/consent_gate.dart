@@ -285,6 +285,14 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
     }
   }
 
+  /// Saves each document's own consent, one after the other.
+  Future<void> _acceptAll(List<ConsentDocument> documents) async {
+    for (final doc in documents) {
+      await _accept(doc);
+      if (!mounted || _error != null) return;
+    }
+  }
+
   Future<void> _dismissNotice(ConsentDocument document) async {
     final state = _state;
     if (state == null || _busy) return;
@@ -407,6 +415,11 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
     if (required.isNotEmpty) {
       StartupCover.ready(context);
       final doc = required.first;
+      final together = required.length > 1;
+      // The health consent box is needed whenever that document is on screen.
+      final health = (together ? required : [doc])
+          .where((item) => item.type == 'health_data')
+          .firstOrNull;
       final theme = Theme.of(context);
       final updated = _state!.records.any(
         (record) =>
@@ -443,47 +456,65 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                       ),
                       SizedBox(height: w.contentGap),
                       Text(
-                        !updated ? doc.title : 'Our terms have changed',
+                        updated
+                            ? 'Our terms have changed'
+                            : together
+                            ? 'Before you continue'
+                            : doc.title,
                         textAlign: TextAlign.center,
                         style: w.entryHeading(context),
                       ),
                       SizedBox(height: w.small),
                       Text(
-                        !updated
-                            ? 'Read this, then accept to continue.'
-                            : 'Review what changed, then accept to continue.',
+                        updated
+                            ? 'Review what changed, then accept to continue.'
+                            : together
+                            ? 'Read these, then accept to continue.'
+                            : 'Read this, then accept to continue.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
                       ),
                       SizedBox(height: w.section),
                       const Spacer(),
-                      WellnessPanel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (updated)
-                              Text(
-                                doc.title,
-                                style: theme.textTheme.titleMedium,
-                              ),
-                            SizedBox(height: w.small),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight:
-                                    MediaQuery.sizeOf(context).height * .25,
-                              ),
-                              child: SingleChildScrollView(
-                                child: Text(
-                                  doc.content!,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: w.primaryText(context),
+                      if (together)
+                        for (final item in required)
+                          Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.description_outlined),
+                              title: Text(item.title),
+                              subtitle: const Text('Tap to read'),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: _busy ? null : () => _review(item),
+                            ),
+                          ),
+                      if (!together)
+                        WellnessPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (updated)
+                                Text(
+                                  doc.title,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              SizedBox(height: w.small),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight:
+                                      MediaQuery.sizeOf(context).height * .25,
+                                ),
+                                child: SingleChildScrollView(
+                                  child: Text(
+                                    doc.content!,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: w.primaryText(context),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -492,16 +523,16 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                           style: TextStyle(color: theme.colorScheme.error),
                         ),
                       ],
-                      if (doc.url != null)
+                      if (!together && doc.url != null)
                         TextButton(
                           onPressed: () => LegalDocuments.open(doc.url),
                           child: const Text('Read online'),
                         ),
-                      if (doc.type == 'health_data')
+                      if (health != null)
                         CheckboxListTile(
                           contentPadding: EdgeInsets.zero,
                           controlAffinity: ListTileControlAffinity.leading,
-                          value: _healthChoices.contains(doc.version),
+                          value: _healthChoices.contains(health.version),
                           title: const Text(
                             'I explicitly consent to the health-data processing described above.',
                           ),
@@ -509,9 +540,9 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                               ? null
                               : (value) => setState(() {
                                   if (value == true) {
-                                    _healthChoices.add(doc.version);
+                                    _healthChoices.add(health.version);
                                   } else {
-                                    _healthChoices.remove(doc.version);
+                                    _healthChoices.remove(health.version);
                                   }
                                 }),
                         ),
@@ -522,10 +553,12 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                         ),
                         onPressed:
                             _busy ||
-                                (doc.type == 'health_data' &&
-                                    !_healthChoices.contains(doc.version))
+                                (health != null &&
+                                    !_healthChoices.contains(health.version))
                             ? null
-                            : () => _accept(doc),
+                            : () => together
+                                  ? _acceptAll(required)
+                                  : _accept(doc),
                         child: Text(_busy ? 'Saving…' : 'Accept'),
                       ),
                       TextButton(

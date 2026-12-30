@@ -112,6 +112,10 @@ class _RestoreScreenState extends State<RestoreScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text('$restored items'),
+                  if (controller != null) ...[
+                    const SizedBox(height: 16),
+                    _RestoreChecklist(controller),
+                  ],
                 ],
                 if (done && controller.unavailable.isNotEmpty) ...[
                   const SizedBox(height: 16),
@@ -125,6 +129,53 @@ class _RestoreScreenState extends State<RestoreScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The records people care about, ticked as each one comes back.
+class _RestoreChecklist extends StatelessWidget {
+  const _RestoreChecklist(this.controller);
+  final RestoreController controller;
+
+  static const _names = {
+    'Mood entries': 'Mood check-ins',
+    'Journal entries': 'Journal entries',
+    'Safety plan': 'Safety plan',
+    'Conversations': 'Conversations',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = [
+      for (final MapEntry(:key, :value) in _names.entries)
+        if (!controller.isDone(key)) value,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final MapEntry(:key, :value) in _names.entries)
+          if (controller.isDone(key))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(Icons.check, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(value)),
+                ],
+              ),
+            ),
+        if (left.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Still to come: ${left.join(', ')}',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+      ],
     );
   }
 }

@@ -82,6 +82,7 @@ class RestoreController extends ChangeNotifier {
   bool _disposed = false;
   String current = 'User profile';
   int get restored => _seen.length;
+  bool isDone(String step) => _completed.contains(step);
   double get progress => _completed.length / steps.length;
   static const steps = [
     'User profile',

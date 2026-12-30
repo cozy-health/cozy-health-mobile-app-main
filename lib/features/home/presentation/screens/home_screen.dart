@@ -38,6 +38,7 @@ import '../../../../core/api/auth_token_service.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/guest_session_service.dart';
 import '../../../../core/services/local_db_service.dart';
+import '../../../../core/repositories/journal_repository.dart';
 import '../../../../core/services/user_data_fetcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -99,22 +100,74 @@ class _HomeScreenState extends State<HomeScreen>
   late final Stream<List<MoodEntry>> _moodStream;
   bool _announcing = false;
 
+  /// One piece of good news per visit: a rest day used or earned, or a trophy.
   Future<void> _announceRestDay() async {
     final progress = _streakController.progress;
     if (_announcing || progress == null || _streakController.loading) return;
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    _announcing = true;
-    final date = await unseenRestDay(progress);
-    if (date != null && mounted) {
-      await showStreakSafe(
-        context,
-        date: date,
-        checkedToday: progress.completedDates.contains(progress.localDate),
-        onCheckIn: () => context.push(AppRouter.moodFeeling),
-      );
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
     }
-    _announcing = false;
+    _announcing = true;
+    try {
+      final date = await unseenRestDay(progress);
+      if (!mounted) return;
+      if (date != null) {
+        await showStreakSafe(
+          context,
+          date: date,
+          checkedToday: progress.completedDates.contains(progress.localDate),
+          onCheckIn: () => context.push(AppRouter.moodFeeling),
+        );
+        return;
+      }
+      // The first-run tour comes before any celebration.
+      final local = LocalDbService();
+      final settings = await local.settingsBox();
+      if (settings.get('has_seen_tour') != true) return;
+      final earned = await unseenEarnedRestDay(progress);
+      if (!mounted) return;
+      if (earned) {
+        await showRestDayEarned(
+          context,
+          onSeeStreak: () => _openPage(
+            StreakDetailScreen(
+              streak: progress.currentDays,
+              controller: _streakController,
+            ),
+          ),
+        );
+        return;
+      }
+      final wellness = WellnessProgress(
+        moods: _moodRepo.currentEntries(),
+        journals: JournalRepository().currentEntries(),
+        now: DateTime.now(),
+        calendarTime: local.accountTime,
+      );
+      final trophy = await unseenTrophy(
+        wellness.derivedAwards,
+        today: wellness.today,
+        owner: local.activeUserId ?? 'device',
+      );
+      if (!mounted || trophy == null) return;
+      await showNewTrophy(
+        context,
+        trophy: trophy,
+        onSeeTrophies: () => _openPage(const AchievementsScreen()),
+      );
+    } catch (error) {
+      // Good news is never worth breaking Home over.
+      debugPrint('Home announcement skipped: ${error.runtimeType}');
+    } finally {
+      _announcing = false;
+    }
   }
+
+  void _openPage(Widget page) => unawaited(
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)),
+  );
 
   DashboardData? _dashboard;
   bool _loadingDashboard = true;
@@ -172,6 +225,10 @@ class _HomeScreenState extends State<HomeScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     StartupCover.retryWith(context, () => _loadDashboard());
+    // Runs again when a pushed page closes and Home is back in front.
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _announceRestDay());
+    }
   }
 
   void _streakChanged() {

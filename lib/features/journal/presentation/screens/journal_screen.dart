@@ -76,6 +76,12 @@ class _JournalScreenState extends State<JournalScreen>
     _openEntryGeneration = TokenStorage.generation;
   });
 
+  /// Large flat screens show entries side by side.
+  bool _isGridTablet(BuildContext context) =>
+      MediaQuery.sizeOf(context).shortestSide > 600 &&
+      !CozyDuoLayout.sideNavigation(context) &&
+      CozyDuoLayout.separatingFold(context) == null;
+
   void _closeEntry() => setState(() {
     _openEntryId = null;
     _openEntryOwner = null;
@@ -232,6 +238,17 @@ class _JournalScreenState extends State<JournalScreen>
                         .where((entry) => entry.id == _openEntryId)
                         .firstOrNull
                   : null;
+              final grid = _isGridTablet(context);
+              Widget entryDetail() => SecurityGate(
+                journal: true,
+                child: JournalEntryDetailScreen(
+                  key: ValueKey(openEntry!.id),
+                  entry: openEntry,
+                  onBack: _closeEntry,
+                  onEntryAction: (action) =>
+                      _applyEntryAction(openEntry, action),
+                ),
+              );
               final list = RefreshIndicator.adaptive(
                 onRefresh: () async => _repo.fetchJournalEntries(),
                 child: ListView(
@@ -313,6 +330,7 @@ class _JournalScreenState extends State<JournalScreen>
                           start: 0,
                           onTap: _selectEntry,
                           selectedId: openEntry?.id,
+                          grid: grid,
                           onMore: _showEntryMenu,
                           onDelete: _deleteEntry,
                         ),
@@ -326,6 +344,7 @@ class _JournalScreenState extends State<JournalScreen>
                           start: thisWeek.length,
                           onTap: _selectEntry,
                           selectedId: openEntry?.id,
+                          grid: grid,
                           onMore: _showEntryMenu,
                           onDelete: _deleteEntry,
                         ),
@@ -333,6 +352,19 @@ class _JournalScreenState extends State<JournalScreen>
                   ],
                 ),
               );
+              if (grid) {
+                return PopScope(
+                  canPop: openEntry == null,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop && openEntry != null) _closeEntry();
+                  },
+                  child: openEntry == null
+                      ? list
+                      : Center(
+                          child: SizedBox(width: 600, child: entryDetail()),
+                        ),
+                );
+              }
               return LayoutBuilder(
                 builder: (context, box) {
                   final split =
@@ -1621,7 +1653,9 @@ class _EntrySection extends StatelessWidget {
     required this.onMore,
     required this.onDelete,
     this.selectedId,
+    this.grid = false,
   });
+  final bool grid;
   final String title;
   final String? selectedId;
   final List<JournalEntry> entries;
@@ -1638,35 +1672,49 @@ class _EntrySection extends StatelessWidget {
       children: [
         Text(title, style: context.cozyColors.wellness.sectionStyle(context)),
         const SizedBox(height: 12),
-        for (var i = 0; i < entries.length; i++) ...[
-          _AnimatedIn(
-            controller: controller,
-            index: start + i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Dismissible(
-                key: ValueKey(entries[i].id),
-                direction: DismissDirection.endToStart,
-                onDismissed: (_) => onDelete(entries[i]),
-                background: Container(
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.all(16),
-                  child: Icon(
-                    Icons.delete_outline,
-                    color: Theme.of(context).colorScheme.onErrorContainer,
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = !grid ? 1 : (box.maxWidth >= 900 ? 3 : 2);
+            return Wrap(
+              spacing: 12,
+              children: [
+                for (var i = 0; i < entries.length; i++)
+                  SizedBox(
+                    width: (box.maxWidth - 12 * (columns - 1)) / columns,
+                    child: _AnimatedIn(
+                      controller: controller,
+                      index: start + i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Dismissible(
+                          key: ValueKey(entries[i].id),
+                          direction: DismissDirection.endToStart,
+                          onDismissed: (_) => onDelete(entries[i]),
+                          background: Container(
+                            color: Theme.of(context).colorScheme.errorContainer,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.all(16),
+                            child: Icon(
+                              Icons.delete_outline,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onErrorContainer,
+                            ),
+                          ),
+                          child: _JournalEntryCard(
+                            entry: entries[i],
+                            selected: entries[i].id == selectedId,
+                            onTap: () => onTap(entries[i]),
+                            onMore: () => onMore(entries[i]),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                child: _JournalEntryCard(
-                  entry: entries[i],
-                  selected: entries[i].id == selectedId,
-                  onTap: () => onTap(entries[i]),
-                  onMore: () => onMore(entries[i]),
-                ),
-              ),
-            ),
-          ),
-        ],
+              ],
+            );
+          },
+        ),
       ],
     );
   }

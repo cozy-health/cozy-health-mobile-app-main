@@ -5,6 +5,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:cozy_health/core/services/local_db_service.dart';
 import 'package:cozy_health/core/security_gate.dart';
 import 'package:cozy_health/core/services/consent_service.dart';
 import 'package:cozy_health/core/services/device_integrity_service.dart';
@@ -35,6 +36,8 @@ class _Restore extends RestoreController {
   final String state;
   @override
   int get restored => 22;
+  @override
+  bool isDone(String step) => step == 'Mood entries' || step == 'Journal entries';
   @override
   double get progress => .65;
   @override
@@ -79,7 +82,7 @@ void main() {
     }
 
     Future<void> shot(WidgetTester tester, String name) async {
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 25; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 60)),
         );
@@ -169,7 +172,7 @@ void main() {
     });
 
     testWidgets('restore $mode', (tester) async {
-      await tester.runAsync(() => Hive.openBox('settings'));
+      await tester.runAsync(() => LocalDbService().settingsBox());
       for (final state in ['busy', 'failed', 'done']) {
         await open(tester, RestoreScreen(controller: _Restore(state)));
         await shot(tester, 'restore-$state');

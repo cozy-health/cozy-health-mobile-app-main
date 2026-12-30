@@ -10,6 +10,7 @@ import 'package:cozy_health/core/services/streak_controller.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/features/home/presentation/screens/home_screen.dart';
 import 'package:cozy_health/features/home/presentation/widgets/streak_screen_widgets.dart';
+import 'package:cozy_health/features/settings/data/wellness_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../support/local_fonts.dart';
@@ -112,5 +113,34 @@ void main() {
       }
       await tester.pumpAndSettle();
     });
+
+    for (final name in ['earned', 'trophy']) {
+      testWidgets('$name pop-up $mode', (tester) async {
+        tester.view.physicalSize = const Size(390, 520);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          app(
+            Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => name == 'earned'
+                      ? showRestDayEarned(context, onSeeStreak: () {})
+                      : showNewTrophy(
+                          context,
+                          trophy: WellnessMilestone.catalog[3],
+                          onSeeTrophies: () {},
+                        ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await captureMoodReview(tester, 'st-$name-$mode');
+      });
+    }
   }
 }

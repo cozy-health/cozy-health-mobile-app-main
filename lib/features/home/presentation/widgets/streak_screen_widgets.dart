@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/models/streak_progress.dart';
 import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/streak_fire.dart';
 import '../../../../core/widgets/wellness_panel.dart';
+import '../../../settings/data/wellness_progress.dart';
 
 /// This month, with the check-in days joined and rest days frozen.
 class StreakCalendar extends StatelessWidget {
@@ -323,4 +325,138 @@ Future<void> showStreakSafe(
       ),
     );
   },
+);
+
+/// True once, when a rest day has been added since the last visit.
+Future<bool> unseenEarnedRestDay(StreakProgress progress) async {
+  if (progress.estimated || progress.clockChanged) return false;
+  final prefs = await SharedPreferences.getInstance();
+  final key = 'streak_rest_count_${progress.accountId ?? 'device'}';
+  final before = prefs.getInt(key);
+  if (before != progress.restDays) await prefs.setInt(key, progress.restDays);
+  return before != null && progress.restDays > before;
+}
+
+/// The newest trophy the user has not been told about. Only one won today or
+/// yesterday counts, so history arriving on a new phone stays quiet.
+Future<WellnessMilestone?> unseenTrophy(
+  Map<String, DateTime> awards, {
+  required DateTime today,
+  required String owner,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final key = 'trophies_seen_$owner';
+  final seen = prefs.getStringList(key)?.toSet() ?? <String>{};
+  final fresh = [
+    for (final milestone in WellnessMilestone.catalog)
+      if (!seen.contains(milestone.id) && awards[milestone.id] != null)
+        milestone,
+  ];
+  if (fresh.isEmpty) return null;
+  await prefs.setStringList(key, [...seen, ...fresh.map((m) => m.id)]);
+  final recent = [
+    for (final milestone in fresh)
+      if (today.difference(awards[milestone.id]!).inDays <= 1) milestone,
+  ];
+  return recent.isEmpty ? null : recent.last;
+}
+
+Future<void> _celebrate(
+  BuildContext context, {
+  required Widget art,
+  required String title,
+  required String message,
+  required String primary,
+  required VoidCallback onPrimary,
+  required String secondary,
+  VoidCallback? onSecondary,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (sheet) {
+    final theme = Theme.of(sheet);
+    void close(VoidCallback? then) {
+      Navigator.of(sheet).pop();
+      then?.call();
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: art),
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => close(onPrimary),
+            child: Text(primary),
+          ),
+          TextButton(
+            onPressed: () => close(onSecondary),
+            child: Text(secondary),
+          ),
+        ],
+      ),
+    );
+  },
+);
+
+/// Seven days of checking in added a rest day.
+Future<void> showRestDayEarned(
+  BuildContext context, {
+  required VoidCallback onSeeStreak,
+}) => _celebrate(
+  context,
+  art: const FrozenFire(size: 132),
+  title: 'You earned a rest day',
+  message:
+      '7 days of checking in did it. It will cover one day you miss.',
+  primary: 'Continue',
+  onPrimary: () {},
+  secondary: 'See your streak',
+  onSecondary: onSeeStreak,
+);
+
+Future<void> showNewTrophy(
+  BuildContext context, {
+  required WellnessMilestone trophy,
+  required VoidCallback onSeeTrophies,
+}) => _celebrate(
+  context,
+  art: TrophyRise(
+    child: Container(
+      width: 104,
+      height: 104,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0x1FE3A008),
+        border: Border.all(color: const Color(0xFFE3A008), width: 2),
+      ),
+      child: const Icon(
+        Icons.emoji_events_outlined,
+        size: 58,
+        color: Color(0xFFE3A008),
+      ),
+    ),
+  ),
+  title: trophy.title,
+  message: 'New trophy. ${trophy.description}',
+  primary: 'See my trophies',
+  onPrimary: onSeeTrophies,
+  secondary: 'Continue',
 );

@@ -246,24 +246,45 @@ class _SecurityGateState extends State<SecurityGate>
                         ),
                         SizedBox(height: widget.journal ? 16 : 32),
                         if (widget.journal)
-                          SizedBox(
-                            width: 200,
-                            child: TextField(
-                              controller: _pin,
-                              obscureText: true,
-                              maxLength: 6,
-                              decoration: const InputDecoration(
-                                counterText: '',
+                          Center(
+                            child: SizedBox(
+                              width: 200,
+                              height: 56,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _pin,
+                                    builder: (context, value, _) =>
+                                        _PinDots(entered: value.text.length),
+                                  ),
+                                  // Tapping the dots brings up the number pad.
+                                  Positioned.fill(
+                                    child: Opacity(
+                                      opacity: 0,
+                                      alwaysIncludeSemantics: true,
+                                      child: TextField(
+                                        controller: _pin,
+                                        autofocus: true,
+                                        obscureText: true,
+                                        showCursor: false,
+                                        enableInteractiveSelection: false,
+                                        maxLength: 6,
+                                        decoration: const InputDecoration(
+                                          counterText: '',
+                                          labelText: 'Journal PIN',
+                                        ),
+                                        keyboardType: TextInputType.number,
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter
+                                              .digitsOnly,
+                                        ],
+                                        onSubmitted: (_) => _unlock(),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                letterSpacing: 10,
-                              ),
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              onSubmitted: (_) => _unlock(),
                             ),
                           )
                         else
@@ -393,4 +414,33 @@ class _PinDialogState extends State<_PinDialog> {
       FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
     ],
   );
+}
+
+/// Four places for a PIN, growing to six if it is longer.
+class _PinDots extends StatelessWidget {
+  const _PinDots({required this.entered});
+  final int entered;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = wellnessAccentInk(context);
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < (entered > 4 ? entered : 4); i++)
+            Container(
+              width: 18,
+              height: 18,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: i < entered ? color : null,
+                border: Border.all(color: color, width: 2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
