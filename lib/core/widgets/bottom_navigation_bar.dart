@@ -10,7 +10,6 @@ import '../theme/glass_tokens.dart';
 import '../utils/motion.dart';
 import 'app_pressable.dart';
 import '../theme/app_text_styles.dart';
-import '../../gen/assets.gen.dart';
 
 class CustomBottomNavigationBar extends StatefulWidget {
   final int currentIndex;
@@ -163,13 +162,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
         dockAction: widget.dockAction,
       );
     }
-    final assets = [
-      Assets.svg.home,
-      Assets.svg.activity,
-      if (widget.showProvider) Assets.svg.community,
-      Assets.svg.community,
-      'assets/svg/journal_nav.svg',
-    ];
     return LayoutBuilder(
       builder: (context, box) {
         if (CustomBottomNavigationBar.canUseGlass(
@@ -177,34 +169,40 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
           box.maxWidth,
           showProvider: widget.showProvider,
         )) {
-          return _buildGlassBar(context, labels, indices, assets);
+          return _buildGlassBar(context, labels, indices);
         }
-        return _buildOpaqueBar(context, labels, indices, assets, compactLabels);
+        return _buildOpaqueBar(context, labels, indices, compactLabels);
       },
     );
   }
 
-  // SetHome1 exports the same glyphs for both themes. Tint at paint time.
+  // Hugeicons free set (stroke rounded). It has no solid icons, so the
+  // selected tab is the same drawing with a heavier line. Tinted at paint time.
   static const _glyphs = [
+    // Home03
     (
-      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>',
-      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M10.8 3.6a1.9 1.9 0 012.4 0l7 5.800c.500.4.800 1 .8 1.600V19a2 2 0 01-2 2h-3.500a1 1 0 01-1-1v-4.500a1 1 0 00-1-1h-3a1 1 0 00-1 1V20a1 1 0 01-1 1H5a2 2 0 01-2-2v-8c0-.6.3-1.2.8-1.600z" fill-rule="evenodd"></path></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="24"><path d="M3 11.9896V14.5C3 17.7998 3 19.4497 4.02513 20.4749C5.05025 21.5 6.70017 21.5 10 21.5H14C17.2998 21.5 18.9497 21.5 19.9749 20.4749C21 19.4497 21 17.7998 21 14.5V11.9896C21 10.3083 21 9.46773 20.6441 8.74005C20.2882 8.01237 19.6247 7.49628 18.2976 6.46411L16.2976 4.90855C14.2331 3.30285 13.2009 2.5 12 2.5C10.7991 2.5 9.76689 3.30285 7.70242 4.90855L5.70241 6.46411C4.37533 7.49628 3.71179 8.01237 3.3559 8.74005C3 9.46773 3 10.3083 3 11.9896Z"/><path d="M15 21.5V16.5C15 15.0858 15 14.3787 14.5607 13.9393C14.1213 13.5 13.4142 13.5 12 13.5C10.5858 13.5 9.87868 13.5 9.43934 13.9393C9 14.3787 9 15.0858 9 16.5V21.5"/></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="24"><path d="M3 11.9896V14.5C3 17.7998 3 19.4497 4.02513 20.4749C5.05025 21.5 6.70017 21.5 10 21.5H14C17.2998 21.5 18.9497 21.5 19.9749 20.4749C21 19.4497 21 17.7998 21 14.5V11.9896C21 10.3083 21 9.46773 20.6441 8.74005C20.2882 8.01237 19.6247 7.49628 18.2976 6.46411L16.2976 4.90855C14.2331 3.30285 13.2009 2.5 12 2.5C10.7991 2.5 9.76689 3.30285 7.70242 4.90855L5.70241 6.46411C4.37533 7.49628 3.71179 8.01237 3.3559 8.74005C3 9.46773 3 10.3083 3 11.9896Z"/><path d="M15 21.5V16.5C15 15.0858 15 14.3787 14.5607 13.9393C14.1213 13.5 13.4142 13.5 12 13.5C10.5858 13.5 9.87868 13.5 9.43934 13.9393C9 14.3787 9 15.0858 9 16.5V21.5"/></svg>',
     ),
+    // DashboardSquare01
     (
-      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 5h16v5H4zM4 14h7v5H4zM14 14h6v5h-6z"></path></svg>',
-      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M5 4h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM5 13h4.5a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM14.5 13H19a2 2 0 012 2v3a2 2 0 01-2 2h-4.500a2 2 0 01-2-2v-3a2 2 0 012-2z" fill-rule="evenodd"></path></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="24"><rect x="3" y="3" width="7" height="7" rx="2.2"/><rect x="14" y="3" width="7" height="7" rx="2.2"/><rect x="3" y="14" width="7" height="7" rx="2.2"/><rect x="14" y="14" width="7" height="7" rx="2.2"/></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="24"><rect x="3" y="3" width="7" height="7" rx="2.2"/><rect x="14" y="3" width="7" height="7" rx="2.2"/><rect x="3" y="14" width="7" height="7" rx="2.2"/><rect x="14" y="14" width="7" height="7" rx="2.2"/></svg>',
     ),
+    // Doctor01
     (
-      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M4 8h16v12H4zM9 8V4h6v4M12 11v6M9 14h6"></path></svg>',
-      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M9.500 3h5A1.500 1.500 0 0116 4.500V7h3a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h3V4.500A1.500 1.500 0 019.500 3zM10 5v2h4V5zM11 10.500V13H8.500v2H11v2.500h2V15h2.500v-2H13v-2.500z" fill-rule="evenodd"></path></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="24"><path d="M20 22V19C20 16.1716 20 14.7574 19.1213 13.8787C18.2426 13 16.8284 13 14 13L12 15L10 13C7.17157 13 5.75736 13 4.87868 13.8787C4 14.7574 4 16.1716 4 19V22"/><path d="M16 13V18.5"/><path d="M8.5 13V17M8.5 17C9.60457 17 10.5 17.8954 10.5 19V20M8.5 17C7.39543 17 6.5 17.8954 6.5 19V20"/><path d="M15.5 6.5V5.5C15.5 3.567 13.933 2 12 2C10.067 2 8.5 3.567 8.5 5.5V6.5C8.5 8.433 10.067 10 12 10C13.933 10 15.5 8.433 15.5 6.5Z"/><circle cx="16" cy="19.25" r="0.75"/></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="24"><path d="M20 22V19C20 16.1716 20 14.7574 19.1213 13.8787C18.2426 13 16.8284 13 14 13L12 15L10 13C7.17157 13 5.75736 13 4.87868 13.8787C4 14.7574 4 16.1716 4 19V22"/><path d="M16 13V18.5"/><path d="M8.5 13V17M8.5 17C9.60457 17 10.5 17.8954 10.5 19V20M8.5 17C7.39543 17 6.5 17.8954 6.5 19V20"/><path d="M15.5 6.5V5.5C15.5 3.567 13.933 2 12 2C10.067 2 8.5 3.567 8.5 5.5V6.5C8.5 8.433 10.067 10 12 10C13.933 10 15.5 8.433 15.5 6.5Z"/><circle cx="16" cy="19.25" r="0.75"/></svg>',
     ),
+    // UserGroup02
     (
-      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a2.5 2.5 0 100-5M17 14a5 5 0 014 5"></path></svg>',
-      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M9 4a3.800 3.800 0 110 7.600A3.800 3.800 0 019 4zM9 13c3.900 0 7 2.700 7 6.200 0 .500-.4.800-.9.800H2.900c-.5 0-.9-.3-.9-.8C2 15.700 5.100 13 9 13zM16.500 5.200a3.200 3.200 0 110 6.200 5.600 5.600 0 000-6.200zM17 13.200c2.900.3 5 2.500 5 5.400 0 .500-.4.800-.9.800h-3.300c0-2.400-1-4.600-2.700-6.100z" fill-rule="evenodd"></path></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="24"><path d="M8.50012 3.70802C8.19389 3.57422 7.85567 3.5 7.50012 3.5C6.11941 3.5 5.00012 4.61929 5.00012 6C5.00012 6.8178 5.39279 7.54389 5.99988 8"/><path d="M3.37512 16.5C2.61573 16.5 2.00012 15.8588 2.00012 15.0677C2.00012 13.4585 3.66656 11.8492 6.50012 11.5402"/><path d="M15.4999 3.70753C15.8061 3.57374 16.1443 3.49951 16.4999 3.49951C17.8806 3.49951 18.9999 4.6188 18.9999 5.99951C18.9999 6.81731 18.6072 7.5434 18.0001 7.99951"/><path d="M20.6249 16.4995C21.3843 16.4995 21.9999 15.8582 21.9999 15.0672C21.9999 13.458 20.3335 11.8488 17.5001 11.5397"/><circle cx="12" cy="8.5" r="3"/><path d="M12 14.5C8.25 14.5 6 16.6429 6 18.7857C6 19.7325 6.67157 20.5 7.5 20.5H16.5C17.3285 20.5 18 19.7325 18 18.7857C18 16.6429 15.75 14.5 12 14.5Z"/></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="24"><path d="M8.50012 3.70802C8.19389 3.57422 7.85567 3.5 7.50012 3.5C6.11941 3.5 5.00012 4.61929 5.00012 6C5.00012 6.8178 5.39279 7.54389 5.99988 8"/><path d="M3.37512 16.5C2.61573 16.5 2.00012 15.8588 2.00012 15.0677C2.00012 13.4585 3.66656 11.8492 6.50012 11.5402"/><path d="M15.4999 3.70753C15.8061 3.57374 16.1443 3.49951 16.4999 3.49951C17.8806 3.49951 18.9999 4.6188 18.9999 5.99951C18.9999 6.81731 18.6072 7.5434 18.0001 7.99951"/><path d="M20.6249 16.4995C21.3843 16.4995 21.9999 15.8582 21.9999 15.0672C21.9999 13.458 20.3335 11.8488 17.5001 11.5397"/><circle cx="12" cy="8.5" r="3"/><path d="M12 14.5C8.25 14.5 6 16.6429 6 18.7857C6 19.7325 6.67157 20.5 7.5 20.5H16.5C17.3285 20.5 18 19.7325 18 18.7857C18 16.6429 15.75 14.5 12 14.5Z"/></svg>',
     ),
+    // Book02
     (
-      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.700" viewBox="0 0 24 24" width="24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"></path></svg>',
-      '<svg fill="black" height="24" viewBox="0 0 24 24" width="24"><path d="M7 2.500h10a2 2 0 012 2v15a2 2 0 01-2 2H7a2 2 0 01-2-2v-15a2 2 0 012-2zM8.500 7v1.800h7V7zM8.500 11.100v1.800h7v-1.800zM8.500 15.200V17H13v-1.800z" fill-rule="evenodd"></path></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24" width="24"><path d="M15.5 7H8.5M12.499 11H8.49902"/><path d="M20 22H6C4.89543 22 4 21.1046 4 20M4 20C4 18.8954 4.89543 18 6 18H20V6C20 4.11438 20 3.17157 19.4142 2.58579C18.8284 2 17.8856 2 16 2H10C7.17157 2 5.75736 2 4.87868 2.87868C4 3.75736 4 5.17157 4 8V20Z"/><path d="M19.5 18C19.5 18 18.5 18.7628 18.5 20C18.5 21.2372 19.5 22 19.5 22"/></svg>',
+      '<svg fill="none" height="24" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="24"><path d="M15.5 7H8.5M12.499 11H8.49902"/><path d="M20 22H6C4.89543 22 4 21.1046 4 20M4 20C4 18.8954 4.89543 18 6 18H20V6C20 4.11438 20 3.17157 19.4142 2.58579C18.8284 2 17.8856 2 16 2H10C7.17157 2 5.75736 2 4.87868 2.87868C4 3.75736 4 5.17157 4 8V20Z"/><path d="M19.5 18C19.5 18 18.5 18.7628 18.5 20C18.5 21.2372 19.5 22 19.5 22"/></svg>',
     ),
   ];
 
@@ -497,7 +495,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     BuildContext context,
     List<String> labels,
     List<int> indices,
-    List<String> assets,
   ) {
     const glass = GlassTokens();
     final theme = Theme.of(context);
@@ -545,14 +542,10 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                                   context,
                                   indices[i],
                                   labels[i],
-                                  assets[i],
                                   glassInk: glass.labelInk(
                                     brightness,
                                     selected: selected == i,
                                   ),
-                                  icon: indices[i] == 2
-                                      ? Icons.medical_services_outlined
-                                      : null,
                                 ),
                               ),
                           ],
@@ -597,7 +590,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
     BuildContext context,
     List<String> labels,
     List<int> indices,
-    List<String> assets,
     bool compactLabels,
   ) {
     final theme = Theme.of(context);
@@ -667,10 +659,6 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                                 context,
                                 indices[i],
                                 labels[i],
-                                assets[i],
-                                icon: indices[i] == 2
-                                    ? Icons.medical_services_outlined
-                                    : null,
                               ),
                             ),
                         ],
@@ -689,9 +677,7 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
   Widget _buildNavItem(
     BuildContext context,
     int index,
-    String label,
-    String assetPath, {
-    IconData? icon,
+    String label, {
     Color? glassInk,
   }) {
     final isSelected = widget.currentIndex == index;
@@ -745,14 +731,12 @@ class _CustomBottomNavigationBarState extends State<CustomBottomNavigationBar> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Center(
-                child: icon != null
-                    ? Icon(icon, size: 24, color: ink)
-                    : SvgPicture.asset(
-                        assetPath,
-                        width: 24,
-                        height: 24,
-                        colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
-                      ),
+                child: SvgPicture.string(
+                  isSelected ? _glyphs[index].$2 : _glyphs[index].$1,
+                  width: 24,
+                  height: 24,
+                  colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
+                ),
               ),
             ),
             const SizedBox(height: 4),
