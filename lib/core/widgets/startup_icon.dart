@@ -126,13 +126,6 @@ class _StartupIconState extends State<StartupIcon>
                         decoration: BoxDecoration(
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(44),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: .14),
-                              blurRadius: 36,
-                              offset: const Offset(0, 14),
-                            ),
-                          ],
                         ),
                         child: const SizedBox.expand(),
                       ),

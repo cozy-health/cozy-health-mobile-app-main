@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/cozy_colors.dart';
 import 'app_pressable.dart';
+import 'wellness_panel.dart';
 import '../theme/app_colors.dart';
 
 enum AppButtonRole { primary, secondary, tertiary, destructive }
@@ -64,7 +65,7 @@ class AppButton extends StatelessWidget {
             c.error.computeLuminance() > .179 ? Colors.black : Colors.white,
           )
         : outlined || tertiary
-        ? tokens.recording.controlColor(c.primary, c.surface, c.onSurface)
+        ? wellnessAccentInk(context)
         : c.onPrimary;
     final foreground = active ? ink : disabledActionForeground(context);
     final button = SizedBox(

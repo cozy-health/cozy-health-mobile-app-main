@@ -244,10 +244,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
             'Could not check your account. You can browse avatars and retry before saving.',
           ),
           const SizedBox(height: 12),
-          WellnessAction(
-            onPressed: _checkSession,
-            label: 'Try again',
-          ),
+          WellnessAction(onPressed: _checkSession, label: 'Try again'),
         ],
         if (_guest == true) ...[
           const Text(

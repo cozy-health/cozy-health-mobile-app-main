@@ -75,15 +75,6 @@ class AboutScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: .14),
-                        blurRadius: 40,
-                        offset: const Offset(0, 14),
-                      ),
-                    ],
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(20),

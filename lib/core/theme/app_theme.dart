@@ -164,6 +164,21 @@ class AppTheme {
         shape: const WidgetStatePropertyAll(buttonShape),
       );
 
+  /// The brand blue is too deep to read as text on the dark background.
+  static ButtonStyle? _darkLinks(
+    ThemeData base,
+    ButtonStyle? style,
+    bool contrast,
+  ) {
+    if (contrast || base.brightness != Brightness.dark) return style;
+    final ink = Color.lerp(base.colorScheme.primary, Colors.white, .42)!;
+    return (style ?? const ButtonStyle()).copyWith(
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled) ? null : ink,
+      ),
+    );
+  }
+
   static ThemeData _surfaces(ThemeData base, {bool contrast = false}) {
     final scheme = base.colorScheme;
     final side = BorderSide(color: scheme.outline, width: contrast ? 2 : 1);
@@ -220,7 +235,11 @@ class AppTheme {
         style: _oneShape(base.outlinedButtonTheme.style),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: _oneShape(base.textButtonTheme.style),
+        style: _darkLinks(
+          base,
+          _oneShape(base.textButtonTheme.style),
+          contrast,
+        ),
       ),
       // One back arrow on every platform.
       actionIconTheme: _backArrow,

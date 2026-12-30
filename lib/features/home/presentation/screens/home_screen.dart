@@ -508,59 +508,86 @@ class _HomeDesignCards extends StatelessWidget {
       padding: EdgeInsets.only(bottom: t.small),
       child: Text(label, style: t.sectionStyle(context)),
     );
-    return CozyContentWidth(
-      maxWidth: 1120,
-      child: CozyAdaptiveColumns(
-        horizontalInset: t.page,
-        compactSpacing: t.sectionSpacing,
-        columnSpacing: t.sectionSpacing,
-        leading: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            moodSelector,
-            SizedBox(height: t.gap),
-            KeyedSubtree(
-              key: notificationFocus == 'affirmation' ? reminderKey : null,
-              child: affirmation,
-            ),
-          ],
-        ),
-        trailing: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const PreferenceSuggestions(),
-            SizedBox(height: t.sectionSpacing),
-            title('Your check-in rhythm'),
-            HomeRhythmCard(
-              key: notificationFocus == 'streak' ? reminderKey : null,
-              entries: entries,
-              streak: streak,
-              hasMoodToday: hasMoodToday,
-              progress: streakController.progress,
-              onStreak: isEmpty
-                  ? () => context.push(AppRouter.moodFeeling)
-                  : () => _pushPage(
-                      context,
-                      StreakDetailScreen(
-                        streak: streak,
-                        controller: streakController,
-                      ),
-                    ),
-            ),
-            SizedBox(height: t.sectionSpacing),
-            title('A little more you-time'),
-            const HomeFeatureCards(),
-            SizedBox(height: t.gap),
-            Text(
-              'Small steps. Your pace. Your cozy space.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+    final screen = MediaQuery.sizeOf(context);
+    final upright =
+        screen.shortestSide >= 600 &&
+        screen.height > screen.width &&
+        CozyDuoLayout.separatingFold(context) == null &&
+        MediaQuery.textScalerOf(context).scale(16) <= 22;
+    final today = KeyedSubtree(
+      key: notificationFocus == 'affirmation' ? reminderKey : null,
+      child: affirmation,
+    );
+    final rhythm = <Widget>[
+      title('Your check-in rhythm'),
+      HomeRhythmCard(
+        key: notificationFocus == 'streak' ? reminderKey : null,
+        entries: entries,
+        streak: streak,
+        hasMoodToday: hasMoodToday,
+        progress: streakController.progress,
+        onStreak: isEmpty
+            ? () => context.push(AppRouter.moodFeeling)
+            : () => _pushPage(
+                context,
+                StreakDetailScreen(
+                  streak: streak,
+                  controller: streakController,
+                ),
               ),
-            ),
-          ],
+      ),
+      SizedBox(height: t.sectionSpacing),
+      title('A little more you-time'),
+      const HomeFeatureCards(),
+      SizedBox(height: t.gap),
+      Text(
+        'Small steps. Your pace. Your cozy space.',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
+    ];
+    return CozyContentWidth(
+      maxWidth: 1120,
+      // An upright tablet reads top to bottom, with two short cards paired.
+      child: upright
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                moodSelector,
+                SizedBox(height: t.gap),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: t.gap,
+                  children: [
+                    Expanded(child: today),
+                    const Expanded(child: PreferenceSuggestions()),
+                  ],
+                ),
+                SizedBox(height: t.sectionSpacing),
+                ...rhythm,
+              ],
+            )
+          : CozyAdaptiveColumns(
+              horizontalInset: t.page,
+              compactSpacing: t.sectionSpacing,
+              columnSpacing: t.sectionSpacing,
+              leading: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  moodSelector,
+                  SizedBox(height: t.gap),
+                  today,
+                  SizedBox(height: t.sectionSpacing),
+                  const PreferenceSuggestions(),
+                ],
+              ),
+              trailing: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: rhythm,
+              ),
+            ),
     );
   }
 }

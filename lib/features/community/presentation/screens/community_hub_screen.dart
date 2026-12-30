@@ -72,6 +72,13 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
               (_filter == 'All' || p['topic'] == _filter),
         )
         .toList();
+    // A sideways tablet has room for a grid of posts.
+    final columns =
+        MediaQuery.sizeOf(context).width >= 1000 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 18
+        ? 3
+        : 1;
+    final rows = (posts.length / columns).ceil();
     return Scaffold(
       backgroundColor: w.canvas(
         t.brightness,
@@ -88,7 +95,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
               w.page,
               wellnessFloatingClearance(context),
             ),
-            itemCount: _groups ? 1 : posts.length + 2,
+            itemCount: _groups ? 1 : rows + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Column(
@@ -323,9 +330,8 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                   ],
                 );
               }
-              if (index <= posts.length) {
-                final post = posts[index - 1];
-                return Padding(
+              if (index <= rows) {
+                Widget card(Map<String, dynamic> post) => Padding(
                   padding: EdgeInsets.only(bottom: w.gap),
                   child: PostCard(
                     post: post,
@@ -346,6 +352,20 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     },
                     onLongPress: () => PostActions.show(context, post),
                   ),
+                );
+                final start = (index - 1) * columns;
+                if (columns == 1) return card(posts[start]);
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: w.gap,
+                  children: [
+                    for (var i = start; i < start + columns; i++)
+                      Expanded(
+                        child: i < posts.length
+                            ? card(posts[i])
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
                 );
               }
               return Padding(

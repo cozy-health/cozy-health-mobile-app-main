@@ -15,13 +15,6 @@ class LogoTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(48),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: .14),
-            blurRadius: 40,
-            offset: const Offset(0, 14),
-          ),
-        ],
       ),
       child: SvgPicture.asset(
         'assets/svg/logo.svg',
