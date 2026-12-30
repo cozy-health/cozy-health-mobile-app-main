@@ -63,7 +63,7 @@ const helpFaqs = <FaqItem>[
   FaqItem(
     'Next of kin',
     'What if someone is in immediate danger?',
-    'Cozy Health does not dispatch emergency assistance. Use the heart button to reach someone you trust.',
+    'Cozy is not an emergency service. If someone is in immediate danger, contact your local emergency services. Use the heart button to reach someone you trust.',
   ),
   FaqItem(
     'Next of kin',

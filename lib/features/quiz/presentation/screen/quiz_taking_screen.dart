@@ -165,20 +165,23 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                     ? Center(
                         child: _error == null
                             ? const Text('Read the disclaimer to continue.')
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(_error!),
-                                  if (!_invalidAssessment)
+                            : Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(_error!, textAlign: TextAlign.center),
+                                    if (!_invalidAssessment)
+                                      TextButton(
+                                        onPressed: _acknowledge,
+                                        child: const Text('Try again'),
+                                      ),
                                     TextButton(
-                                      onPressed: _acknowledge,
-                                      child: const Text('Retry'),
+                                      onPressed: () => context.pop(),
+                                      child: const Text('Back'),
                                     ),
-                                  TextButton(
-                                    onPressed: () => context.pop(),
-                                    child: const Text('Back'),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                       )
                     : Column(
@@ -361,7 +364,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen>
                                         : null,
                                     child: Text(
                                       _currentIndex < _questions.length - 1
-                                          ? 'Next'
+                                          ? 'Continue'
                                           : 'Submit',
                                     ),
                                   ),

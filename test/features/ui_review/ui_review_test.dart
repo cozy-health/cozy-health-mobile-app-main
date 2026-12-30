@@ -1297,7 +1297,7 @@ void main() {
       );
       await mount(tester, const QuizHistoryScreen(), dark: dark);
       final theme = dark ? AppTheme.dark : AppTheme.light;
-      for (final title in ['Assessment History', 'Past attempts']) {
+      for (final title in ['Assessment history', 'Past attempts']) {
         final text = tester.widget<Text>(find.text(title));
         final style = DefaultTextStyle.of(
           tester.element(find.text(title)),

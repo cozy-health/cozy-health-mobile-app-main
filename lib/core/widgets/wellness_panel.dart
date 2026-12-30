@@ -76,12 +76,13 @@ class WellnessAction extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.filled = false,
+    this.outlined = false,
     this.selected,
   });
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  final bool filled;
+  final bool filled, outlined;
   final bool? selected;
   @override
   Widget build(BuildContext context) {
@@ -111,6 +112,8 @@ class WellnessAction extends StatelessWidget {
               : Colors.transparent,
           border: MediaQuery.highContrastOf(context)
               ? Border.all(color: c.outline)
+              : outlined
+              ? Border.all(color: c.outlineVariant)
               : null,
           borderRadius: BorderRadius.circular(w.buttonRadius),
         ),

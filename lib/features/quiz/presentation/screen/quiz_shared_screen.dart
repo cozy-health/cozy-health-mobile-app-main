@@ -118,7 +118,10 @@ class _QuizSharedScreenState extends State<QuizSharedScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_error!),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: _load,
+                        child: const Text('Try again'),
+                      ),
                     ],
                   ),
                 ),
@@ -291,6 +294,7 @@ class _QuizUsernameScreenState extends State<QuizUsernameScreen> {
           const Text(
             'Friends can use this unique username to share selected results with you.',
           ),
+          const SizedBox(height: 16),
           TextField(
             controller: _controller,
             decoration: InputDecoration(

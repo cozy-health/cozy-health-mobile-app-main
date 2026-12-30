@@ -57,7 +57,6 @@ import '../../features/home/presentation/screens/main_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/notifications/presentation/screens/notification_detail_screen.dart';
 
-import '../../features/insights/presentation/screens/insights_home_screen.dart';
 import '../../features/insights/presentation/screens/mood_trend_screen.dart';
 import '../../features/insights/presentation/screens/triggers_analysis_screen.dart';
 import '../../features/insights/presentation/screens/sleep_mood_screen.dart';
@@ -320,7 +319,7 @@ class AppRouter {
         name: 'insights',
         builder: (_, __) => const PlanFeatureGate(
           feature: 'trends_dashboard',
-          child: InsightsHomeScreen(),
+          child: MoodTrendScreen(),
         ),
       ),
       GoRoute(

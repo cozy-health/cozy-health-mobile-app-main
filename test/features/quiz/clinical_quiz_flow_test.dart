@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No assessments are available yet'), findsOneWidget);
       repository.published = true;
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Admin published fixture'), findsOneWidget);
       repository.published = false;
@@ -145,7 +145,9 @@ void main() {
           await tester.runAsync(() async {
             await tester.tap(
               find.text(
-                question == assessment.questions.length - 1 ? 'Submit' : 'Next',
+                question == assessment.questions.length - 1
+                    ? 'Submit'
+                    : 'Continue',
               ),
             );
             await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -202,7 +204,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Nearly every day'));
     await tester.pump();
-    await tester.tap(find.text('Next'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -213,7 +215,7 @@ void main() {
       await tester.tap(find.text('Not at all'));
       await tester.pump();
       await tester.runAsync(() async {
-        await tester.tap(find.text(question == 6 ? 'Submit' : 'Next'));
+        await tester.tap(find.text(question == 6 ? 'Submit' : 'Continue'));
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
       await tester.pumpAndSettle();

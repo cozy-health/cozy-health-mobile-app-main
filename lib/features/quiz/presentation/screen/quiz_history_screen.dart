@@ -22,7 +22,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Assessment History')),
+    appBar: AppBar(title: const Text('Assessment history')),
     body: StreamBuilder<List<QuizAttempt>>(
       stream: _repository.watchAttempts(),
       initialData: LocalDbService().getAllQuizAttempts(),

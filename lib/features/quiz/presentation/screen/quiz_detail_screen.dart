@@ -80,7 +80,7 @@ class QuizDetailScreen extends StatelessWidget {
                         }
                       }
                     },
-              child: const Text('Start Assessment'),
+              child: const Text('Start assessment'),
             ),
             TextButton(
               onPressed: () => context.push(AppRouter.quizHistory),

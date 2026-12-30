@@ -6,6 +6,9 @@ import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../widgets/chart_date_axis.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/utils/motion.dart';
 import '../widgets/chart_container.dart';
 import '../widgets/local_insights.dart';
@@ -127,7 +130,14 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
           ),
           const SizedBox(height: 12),
         ],
-        if (entries.length < 3) const Text('Log 3 moods to see trends'),
+        if (LocalInsights.moods().isEmpty)
+          EmptyState(
+            title: 'Log a few moods to see patterns.',
+            primaryCtaLabel: 'Log a mood',
+            onPrimaryCta: () => context.push(AppRouter.moodFeeling),
+          )
+        else if (entries.length < 3)
+          const Text('Log 3 moods to see trends'),
         if (_daily.isNotEmpty) ...[
           ChartContainer(
             title: 'Mood trend ($_selectedRange)',

@@ -29,10 +29,6 @@ import '../../services/crisis_launcher.dart';
 import '../../services/safety_plan_storage.dart';
 
 const CrisisLauncher _crisisLauncher = CrisisLauncher();
-const showGenericEmergencyLine = bool.fromEnvironment(
-  'showGenericEmergencyLine',
-);
-
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
@@ -53,6 +49,9 @@ class CrisisShell extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final bool showBack, duoNavigation;
 
+  /// Shows a close button in the back button's place.
+  final VoidCallback? onClose;
+
   const CrisisShell({
     super.key,
     required this.title,
@@ -61,6 +60,7 @@ class CrisisShell extends StatelessWidget {
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(24, 16, 24, 24),
     this.showBack = true,
+    this.onClose,
     this.duoNavigation = false,
     this.step,
     this.steps,
@@ -82,14 +82,16 @@ class CrisisShell extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!side || trailing != null)
+              if (!side || trailing != null || onClose != null)
                 Row(
                   children: [
-                    if (showBack && !side)
+                    if ((showBack || onClose != null) && !side)
                       IconButton.outlined(
-                        tooltip: 'Back',
-                        onPressed: () => context.pop(),
-                        icon: Icon(Icons.arrow_back),
+                        tooltip: onClose == null ? 'Back' : 'Close',
+                        onPressed: onClose ?? () => context.pop(),
+                        icon: Icon(
+                          onClose == null ? Icons.arrow_back : Icons.close,
+                        ),
                         color: Theme.of(context).colorScheme.onSurface,
                         constraints: const BoxConstraints(
                           minWidth: 48,
@@ -99,7 +101,14 @@ class CrisisShell extends StatelessWidget {
                     else
                       const SizedBox(width: 48, height: 48),
                     const Spacer(),
-                    if (trailing != null) Flexible(flex: 2, child: trailing!),
+                    if (trailing != null)
+                      Flexible(
+                        flex: 2,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: trailing!,
+                        ),
+                      ),
                   ],
                 ),
               SizedBox(height: side ? 16 : 20),
@@ -163,6 +172,31 @@ class CrisisShell extends StatelessWidget {
     }
     return Scaffold(backgroundColor: _crisisBg(context), body: body);
   }
+}
+
+/// "1 of 6" and a way to help now, top right on every guided step.
+class _StepHelp extends StatelessWidget {
+  const _StepHelp({required this.step, required this.steps});
+  final int step, steps;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.end,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 8,
+    children: [
+      Text(
+        '$step of $steps',
+        style: CrisisText.caption.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      TextButton(
+        onPressed: () => context.push(AppRouter.crisisHub),
+        child: const Text('Help'),
+      ),
+    ],
+  );
 }
 
 class CrisisText {
@@ -388,19 +422,21 @@ class CrisisResourcesHubScreen extends StatelessWidget {
 
   Widget _buildProtected(BuildContext context) {
     return CrisisShell(
-      title: "You're not\nalone.",
+      title: "You're not alone",
       subtitle: 'Here are people who can help right now.',
       showBack: false,
-      trailing: IconButton(
-        tooltip: 'Close',
-        onPressed: () => context.go(AppRouter.home),
-        icon: const Icon(Icons.close),
-      ),
+      onClose: () => context.go(AppRouter.home),
       children: [
-        if (showGenericEmergencyLine)
-          const Text(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(
             'If you are in immediate danger, contact your local emergency services.',
+            style: CrisisText.body.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
+        ),
         const AddTrustedContact(),
         CrisisActionCard(
           icon: Icons.person_outline,
@@ -410,30 +446,30 @@ class CrisisResourcesHubScreen extends StatelessWidget {
           primary: true,
           onTap: () => NextOfKinPanel.reachSomeone(context),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         _DividerLabel(label: 'More support'),
-        const SizedBox(height: 24),
+        const SizedBox(height: 10),
         _SupportRow(
-          icon: Icons.assignment,
-          title: 'My Safety Plan',
+          icon: Icons.assignment_outlined,
+          title: 'My safety plan',
           subtitle: 'View or create your plan',
           onTap: () => context.push(AppRouter.safetyPlan),
         ),
         _SupportRow(
-          icon: Icons.spa,
-          title: 'Grounding Exercise',
+          icon: Icons.spa_outlined,
+          title: 'Grounding exercise',
           subtitle: '5-4-3-2-1',
           onTap: () => context.push(AppRouter.grounding),
         ),
         _SupportRow(
           icon: Icons.air,
-          title: 'Breathing Exercise',
+          title: 'Breathing exercise',
           subtitle: '4-7-8',
           onTap: () => context.push(AppRouter.breathing),
         ),
         _SupportRow(
-          icon: Icons.local_hospital,
-          title: 'Find Professional Help',
+          icon: Icons.local_hospital_outlined,
+          title: 'Find professional help',
           subtitle: 'Licensed support options',
           onTap: () => context.push(AppRouter.professionalHelp),
         ),
@@ -478,14 +514,67 @@ class _SupportRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: CrisisActionCard(
-        icon: icon,
-        title: title,
-        subtitle: subtitle,
-        action: '',
-        onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: '$title. $subtitle.',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            AppHaptics.medium();
+            onTap();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 66),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.fromBorderSide(
+                AppSurface.side(context, color: colors.outlineVariant),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: _crisisSubtle(context),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 22, color: AppColors.crisisPrimary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: CrisisText.body.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          subtitle,
+                          style: CrisisText.caption.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -497,27 +586,13 @@ class _DividerLabel extends StatelessWidget {
   const _DividerLabel({required this.label});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Divider(color: Theme.of(context).colorScheme.outline)),
-        Flexible(
-          flex: 4,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: CrisisText.caption.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: Theme.of(context).colorScheme.outline)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    label,
+    style: CrisisText.caption.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+    ),
+  );
 }
 
 void showCrisisCallSheet(
@@ -743,7 +818,7 @@ class CrisisDetectionOverlayScreen extends StatelessWidget {
                           padding: EdgeInsets.zero,
                           child: Text(
                             textAlign: TextAlign.center,
-                            "It sounds like you're going through a lot.",
+                            "It sounds like you're going through a lot",
                             style: CrisisText.h2.copyWith(
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
@@ -828,7 +903,7 @@ Future<void> showCrisisSupportOverlay(
                           textAlign: TextAlign.center,
                           isSoft
                               ? 'That sounds heavy.'
-                              : "It sounds like you're going through a lot.",
+                              : "It sounds like you're going through a lot",
                           style: CrisisText.h2.copyWith(
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
@@ -1222,14 +1297,8 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
       subtitle: _subtitles[_step],
       step: _step,
       steps: 6,
-      trailing: Text(
-        'Step ${_step + 1} of 6',
-        style: CrisisText.caption.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
+      trailing: _StepHelp(step: _step + 1, steps: 6),
       children: [
-        if (_step != 3) const AddTrustedContact(),
         if (_step == 3 && _nextOfKin == null)
           TextButton(
             onPressed: () async {
@@ -1265,14 +1334,8 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
                 ),
               );
             }),
-        CrisisButton(
-          label: 'Reach someone you trust',
-          textOnly: true,
-          onPressed: () => NextOfKinPanel.reachSomeone(context),
-        ),
-        const SizedBox(height: 12),
         AppButton(
-          text: _step == 5 ? 'Finish Plan' : 'Continue',
+          text: _step == 5 ? 'Finish plan' : 'Continue',
           onPressed: () async {
             await _saveCurrentStep(complete: _step == 5);
             if (!mounted) return;
@@ -1297,6 +1360,12 @@ class _SafetyPlanScreenState extends State<SafetyPlanScreen>
             },
           ),
         ),
+        CrisisButton(
+          label: 'Reach someone you trust',
+          textOnly: true,
+          onPressed: () => NextOfKinPanel.reachSomeone(context),
+        ),
+        if (_step != 3) const AddTrustedContact(),
       ],
     );
   }
@@ -1410,7 +1479,7 @@ class PersistedSafetyPlanViewScreen extends StatelessWidget {
         };
 
         return CrisisShell(
-          title: 'My Safety Plan',
+          title: 'My safety plan',
           subtitle: 'Last updated ${_formatPlanDate(plan.lastUpdatedAt)}',
           trailing: TextButton(
             onPressed: () => context.push(AppRouter.safetyPlan),
@@ -1553,12 +1622,7 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
       subtitle: _copy[_step],
       step: _step,
       steps: 5,
-      trailing: Text(
-        'Step ${_step + 1} of 5',
-        style: CrisisText.caption.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
+      trailing: _StepHelp(step: _step + 1, steps: 5),
       children: [
         Center(
           child: Container(
@@ -1606,7 +1670,7 @@ class _GroundingExerciseScreenState extends State<GroundingExerciseScreen> {
         ),
         const SizedBox(height: 20),
         CrisisButton(
-          label: _step == 4 ? 'Finish' : 'Next',
+          label: _step == 4 ? 'Finish' : 'Continue',
           onPressed: () => setState(() {
             if (_step == 4) {
               _done = true;
@@ -1822,6 +1886,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
           value:
               _elapsed.inMilliseconds.clamp(0, _totalMilliseconds) /
               _totalMilliseconds,
+          backgroundColor: Theme.of(context).colorScheme.outlineVariant,
           semanticsLabel: 'Breathing session progress',
         ),
         if (_started && _paused) const Center(child: Text('Paused')),
@@ -1901,7 +1966,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             Expanded(
               child: WellnessAction(
                 label: 'Restart',
-                icon: Icons.replay_rounded,
+                outlined: true,
                 onPressed: _restart,
               ),
             ),
@@ -1909,7 +1974,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             Expanded(
               child: WellnessAction(
                 label: 'Stop',
-                icon: Icons.stop_rounded,
+                outlined: true,
                 onPressed: () => context.canPop()
                     ? context.pop()
                     : context.go(AppRouter.crisisHub),

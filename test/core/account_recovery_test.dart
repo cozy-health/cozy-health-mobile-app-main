@@ -471,10 +471,10 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: CrisisResourcesHubScreen()),
     );
-    expect(find.text("You're not\nalone."), findsOneWidget);
+    expect(find.text("You're not alone"), findsOneWidget);
     await tester.runAsync(() => TokenStorage().clearToken());
     await tester.pump();
-    expect(find.text("You're not\nalone."), findsOneWidget);
+    expect(find.text("You're not alone"), findsOneWidget);
     expect(find.text('Reach someone you trust'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Add someone you trust'), findsOneWidget);

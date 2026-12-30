@@ -52,7 +52,7 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
             title: 'Assessments could not be loaded',
             subtitle:
                 'Check your connection and try again. Your saved results are still available from Results history.',
-            primaryCtaLabel: 'Retry',
+            primaryCtaLabel: 'Try again',
             onPrimaryCta: () => setState(() {
               _category = 'All';
               _catalog = _repository.catalog();
@@ -74,7 +74,7 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
             title: 'No assessments are available yet',
             subtitle:
                 'Your care team has not published any approved assessments for this account. You can check again or view your saved results.',
-            primaryCtaLabel: 'Retry',
+            primaryCtaLabel: 'Try again',
             onPrimaryCta: () => setState(() {
               _category = 'All';
               _catalog = _repository.catalog();
@@ -118,7 +118,7 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
                           _category = 'All';
                           _catalog = _repository.catalog();
                         }),
-                        child: const Text('Retry'),
+                        child: const Text('Try again'),
                       ),
                     ],
                     if (types.length > 2)
@@ -141,7 +141,8 @@ class _QuizSelectionScreenState extends State<QuizSelectionScreen> {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             a.title,
-                            style: Theme.of(context).textTheme.titleSmall,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
