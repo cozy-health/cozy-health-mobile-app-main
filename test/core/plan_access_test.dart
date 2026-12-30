@@ -234,7 +234,7 @@ void main() {
           find.text('Plans cannot be bought in the app right now.'),
         );
         expect(find.text('View plans'), findsOneWidget);
-        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         router.dispose();
@@ -355,7 +355,7 @@ void main() {
         .toUtc()
         .toIso8601String();
     await tester.runAsync(() async {
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
     });
     await pumpUntilVisible(tester, find.text('Private trend content'));
     expect(find.text('Private trend content'), findsOneWidget);

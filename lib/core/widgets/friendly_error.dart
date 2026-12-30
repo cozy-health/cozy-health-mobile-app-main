@@ -6,7 +6,7 @@ import '../routing/app_router.dart';
 class FriendlyError extends StatelessWidget {
   const FriendlyError({
     super.key,
-    this.title = "We couldn't load your data.",
+    this.title = "We couldn't load your data",
     this.message = 'Check your connection and try again.',
     this.onRetry,
     this.failureCount = 1,
@@ -27,7 +27,9 @@ class FriendlyError extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Text(message, textAlign: TextAlign.center),

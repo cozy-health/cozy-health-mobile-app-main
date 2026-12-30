@@ -394,7 +394,7 @@ class _BlockingAvailabilityScreen extends StatelessWidget {
               onPressed: onUpdate,
             )
           else
-            AppButton(text: 'Retry', onPressed: onRetry),
+            AppButton(text: 'Try again', onPressed: onRetry),
           const SizedBox(height: 8),
           AppButton(
             text: 'Contact next of kin',

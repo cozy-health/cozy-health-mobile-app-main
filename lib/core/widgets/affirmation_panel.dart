@@ -147,7 +147,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
           ),
           TextButton(
             onPressed: () => _controller.refresh(force: true),
-            child: const Text('Retry affirmation'),
+            child: const Text('Try again'),
           ),
         ],
         if (widget.compact)
@@ -189,7 +189,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
               ),
             ),
             const SizedBox(height: 24),
-            Text('A small way to practise', style: heading),
+            Text('A small way to practice', style: heading),
             const SizedBox(height: 12),
             WellnessPanel(
               child: Column(

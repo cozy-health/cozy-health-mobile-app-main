@@ -207,7 +207,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: _retrying ? null : _retry,
-                        child: const Text('Retry profile'),
+                        child: const Text('Try again'),
                       ),
                     ],
                   ),
@@ -269,7 +269,7 @@ class _SettingsProfileCardState extends State<SettingsProfileCard> {
             const Text('Could not refresh. Your saved profile is shown.'),
             TextButton(
               onPressed: _retrying ? null : _retry,
-              child: Text(_retrying ? 'Refreshing…' : 'Retry profile'),
+              child: Text(_retrying ? 'Refreshing…' : 'Try again'),
             ),
           ],
         ],

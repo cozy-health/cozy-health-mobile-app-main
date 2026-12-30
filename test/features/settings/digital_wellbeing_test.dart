@@ -137,7 +137,7 @@ void main() {
       MaterialApp(home: DigitalWellbeingScreen(service: service)),
     );
     await tester.pumpAndSettle();
-    expect(find.text("We couldn't load your data."), findsOneWidget);
+    expect(find.text("We couldn't load your data"), findsOneWidget);
     service.failLoad = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();

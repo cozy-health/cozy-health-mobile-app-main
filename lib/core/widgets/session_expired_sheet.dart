@@ -21,7 +21,7 @@ Future<void> showSessionExpired(
       const SizedBox(height: 8),
       Text(message, textAlign: TextAlign.center),
       const SizedBox(height: 16),
-      AppButton(text: 'Log In', onPressed: () => Navigator.pop(context)),
+      AppButton(text: 'Log in', onPressed: () => Navigator.pop(context)),
     ],
   ),
 );

@@ -82,7 +82,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
               actions: [
                 if (failed)
                   AppButton(
-                    text: 'Retry',
+                    text: 'Try again',
                     onPressed: () => controller.run(retryOnly: true),
                   ),
                 if (done)

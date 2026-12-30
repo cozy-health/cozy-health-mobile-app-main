@@ -200,7 +200,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           const SizedBox(height: 24),
           if (items.isEmpty)
             EmptyState(
-              title: 'No questions match your search.',
+              title: 'No questions match your search',
               primaryCtaLabel: 'Clear search',
               onPrimaryCta: () => setState(_search.clear),
             ),

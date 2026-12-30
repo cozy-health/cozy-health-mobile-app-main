@@ -113,7 +113,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     Expanded(
                       child: BlockingLayout(
                         art: const StateArt(icon: Icons.refresh),
-                        title: 'Could not load your current plan.',
+                        title: 'Could not load your current plan',
                         message: 'Check your connection and try again.',
                         actions: [
                           AppButton(

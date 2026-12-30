@@ -381,7 +381,7 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
                 minimumSize: const Size.fromHeight(56),
               ),
               onPressed: _refresh,
-              child: const Text('Retry'),
+              child: const Text('Try again'),
             ),
             if (widget.observeRoutes) ...[
               TextButton(

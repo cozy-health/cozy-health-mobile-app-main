@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Finishing a quick tune-up.'), findsOneWidget);
 
     maintenance = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     await tester.pump();
 

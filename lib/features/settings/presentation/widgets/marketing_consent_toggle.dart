@@ -68,7 +68,7 @@ class _MarketingConsentToggleState extends State<MarketingConsentToggle> {
         Row(
           children: [
             Expanded(child: Text(_error!)),
-            TextButton(onPressed: _load, child: const Text('Retry')),
+            TextButton(onPressed: _load, child: const Text('Try again')),
           ],
         ),
     ],

@@ -56,7 +56,7 @@ void main() {
     expect(find.text(helpFaqs.first.question), findsNothing);
     await tester.enterText(find.byType(TextField), 'unmatched query');
     await tester.pumpAndSettle();
-    expect(find.text('No questions match your search.'), findsOneWidget);
+    expect(find.text('No questions match your search'), findsOneWidget);
     await tester.tap(find.text('Clear search'));
     await tester.pumpAndSettle();
     expect(find.text(helpFaqs.first.question), findsOneWidget);

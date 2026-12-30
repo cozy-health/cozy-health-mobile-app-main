@@ -42,7 +42,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Previous private body'), findsNothing);
       expect(
-        find.text('This notification is no longer available.'),
+        find.text('This notification is no longer available'),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());

@@ -213,11 +213,11 @@ void main() {
     (tester) async {
       transport.fail = true;
       await show(tester);
-      expect(find.text('Retry application'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       transport.fail = false;
-      await tester.ensureVisible(find.text('Retry application'));
-      await tester.tap(find.text('Retry application'));
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(
         find.text('Your application is awaiting review and cannot be edited.'),

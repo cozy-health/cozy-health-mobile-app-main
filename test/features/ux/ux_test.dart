@@ -214,7 +214,7 @@ void main() {
       tester,
       FriendlyError(onRetry: () => retries++, failureCount: 3),
     );
-    expect(find.text("We couldn't load your data."), findsOneWidget);
+    expect(find.text("We couldn't load your data"), findsOneWidget);
     expect(find.text('Help & Support'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     expect(retries, 1);

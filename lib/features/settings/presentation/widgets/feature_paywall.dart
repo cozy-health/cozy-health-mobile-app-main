@@ -261,7 +261,7 @@ class _FeaturePaywallState extends State<FeaturePaywall> {
                       const SizedBox(height: 16),
                       AppButton(
                         key: const ValueKey('plan-gate-retry'),
-                        text: 'Retry',
+                        text: 'Try again',
                         onPressed: () {
                           unawaited(_load());
                           widget.onUnlocked();

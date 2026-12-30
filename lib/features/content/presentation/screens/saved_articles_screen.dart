@@ -127,7 +127,7 @@ class _SavedArticlesScreenState extends State<SavedArticlesScreen> {
 
   Widget _buildEmptyState() => EmptyState(
     onOfflineRetry: () => UserDataFetcher().fetchSavedArticles(),
-    title: 'Save articles to read later.',
+    title: 'Save articles to read later',
     primaryCtaLabel: 'Explore articles',
     onPrimaryCta: () => context.push(AppRouter.contentHome),
   );

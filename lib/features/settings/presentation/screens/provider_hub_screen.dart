@@ -1120,7 +1120,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         _notice(
           _sendError!,
           retry: _offline || _sending ? null : _send,
-          label: 'Retry send',
+          label: 'Try again',
         ),
       );
     }
@@ -1353,7 +1353,7 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     final label = _sending
         ? 'Sending…'
         : _pending != null
-        ? 'Retry send'
+        ? 'Try again'
         : 'Send';
     final input = TextField(
       key: const ValueKey('provider-message-input'),

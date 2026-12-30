@@ -154,7 +154,7 @@ void main() {
       expect(find.text('A gentle affirmation 1.'), findsNWidgets(2));
       repository.fail = false;
       repository.result = entry(2);
-      await tester.tap(find.text('Retry affirmation').first);
+      await tester.tap(find.text('Try again').first);
       await tester.pumpAndSettle();
       expect(find.text('A gentle affirmation 2.'), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox.shrink());
@@ -186,10 +186,10 @@ void main() {
       repository.storageFail = true;
       await controller.refresh();
       await tester.pumpAndSettle();
-      expect(find.text('Retry affirmation'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       repository.storageFail = false;
       repository.scope = 'session-b';
-      await tester.tap(find.text('Retry affirmation'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('A gentle affirmation 1.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

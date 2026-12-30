@@ -145,7 +145,7 @@ class _CommunitySearchScreenState extends State<CommunitySearchScreen> {
               const LinearProgressIndicator()
             else if (_error != null) ...[
               Text(_error!),
-              WellnessAction(label: 'Retry search', onPressed: _load),
+              WellnessAction(label: 'Try again', onPressed: _load),
             ] else if (q.isEmpty)
               const Text(
                 'Type a word or topic to search community posts and groups.',

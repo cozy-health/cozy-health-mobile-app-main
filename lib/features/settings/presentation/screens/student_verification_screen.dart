@@ -444,7 +444,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
             ],
             if (_loading) const Text('Loading your application...'),
             if (_loadFailed)
-              AppButton(text: 'Retry application', onPressed: _load),
+              AppButton(text: 'Try again', onPressed: _load),
             if (_application != null || active)
               _section(context, [
                 _heading(

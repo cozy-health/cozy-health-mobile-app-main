@@ -137,7 +137,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                               ),
                               const SizedBox(height: 12),
                               WellnessAction(
-                                label: 'Retry activity',
+                                label: 'Try again',
                                 onPressed: () => setState(_watch),
                               ),
                             ],

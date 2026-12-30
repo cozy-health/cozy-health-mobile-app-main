@@ -102,7 +102,7 @@ class _RecommendedArticlesState extends State<RecommendedArticles> {
             Text(_error!, style: TextStyle(color: t.colorScheme.error)),
             const SizedBox(height: 12),
             WellnessAction(
-              label: 'Retry articles',
+              label: 'Try again',
               onPressed: _loading ? null : () => _load(),
             ),
             SizedBox(height: w.contentGap),

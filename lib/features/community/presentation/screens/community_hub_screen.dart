@@ -302,7 +302,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                               ),
                               const SizedBox(height: 12),
                               AppButton(
-                                text: 'Retry community',
+                                text: 'Try again',
                                 role: AppButtonRole.secondary,
                                 onPressed: _repository.load,
                               ),

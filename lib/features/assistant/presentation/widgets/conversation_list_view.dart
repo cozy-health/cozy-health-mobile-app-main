@@ -86,7 +86,7 @@ class _ConversationHistoryScreenState extends State<ConversationHistoryScreen> {
           const SizedBox(height: 24),
           if (_conversations.isEmpty)
             EmptyState(
-              title: 'Start your first conversation.',
+              title: 'Start your first conversation',
               primaryCtaLabel: 'Say hi',
               onPrimaryCta: () => Navigator.pop(context, Conversation.empty()),
             )

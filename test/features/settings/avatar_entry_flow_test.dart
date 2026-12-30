@@ -243,7 +243,7 @@ void main() {
         },
       );
       await tap(tester, find.text('Change photo'));
-      expect(find.text('Retry account check'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       await select(tester);
       expect(
         tester
@@ -255,10 +255,10 @@ void main() {
             .onPressed,
         isNull,
       );
-      await tap(tester, find.text('Retry account check'));
+      await tap(tester, find.text('Try again'));
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.text('Retry account check'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       await tap(tester, find.text('Cancel').last);
       expect(find.byType(AvatarPickerSheet), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());

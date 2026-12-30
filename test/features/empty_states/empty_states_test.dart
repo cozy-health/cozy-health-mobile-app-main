@@ -186,7 +186,7 @@ void main() {
 
   testWidgets('Mood history loads then invites logging', (tester) async {
     await mount(tester, const MoodHistoryScreen());
-    expect(find.text('Your moods will appear here.'), findsOneWidget);
+    expect(find.text('Your moods will appear here'), findsOneWidget);
     await tapCta(tester, 'Log a mood', AppRouter.moodFeeling);
   });
 
@@ -207,13 +207,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Your moods will appear here.'), findsNothing);
+    expect(find.text('Your moods will appear here'), findsNothing);
     expect(find.byType(EmptyState), findsNothing);
   });
 
   testWidgets('Journal invitation opens editor', (tester) async {
     await mount(tester, const JournalScreen());
-    expect(find.text('A private space for your thoughts.'), findsOneWidget);
+    expect(find.text('A private space for your thoughts'), findsOneWidget);
     await tester.tap(find.text('Write your first entry'));
     await tester.pumpAndSettle();
     expect(find.byType(JournalEditorScreen), findsOneWidget);
@@ -260,7 +260,7 @@ void main() {
         }
       });
       await mount(tester, const InsightsHomeScreen());
-      expect(find.text('Log a few moods to see patterns.'), findsOneWidget);
+      expect(find.text('Log a few moods to see patterns'), findsOneWidget);
       await tapCta(tester, 'Log a mood', AppRouter.moodFeeling);
     });
   }
@@ -303,7 +303,7 @@ void main() {
       }
     });
     await tester.pumpAndSettle();
-    expect(find.text('Log a few moods to see patterns.'), findsNothing);
+    expect(find.text('Log a few moods to see patterns'), findsNothing);
     expect(find.text('This week'), findsOneWidget);
     await tester.tap(find.text('Monthly'));
     await tester.pumpAndSettle();
@@ -330,7 +330,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('A private space for your thoughts.'), findsNothing);
+    expect(find.text('A private space for your thoughts'), findsNothing);
     expect(find.text('Resting today.'), findsOneWidget);
   });
 
@@ -443,7 +443,7 @@ void main() {
     );
     await tester.tap(find.text('Open history'));
     await tester.pumpAndSettle();
-    expect(find.text('Start your first conversation.'), findsOneWidget);
+    expect(find.text('Start your first conversation'), findsOneWidget);
     expect(find.text('+ New conversation'), findsNothing);
     await tester.tap(find.text('Say hi'));
     await tester.pumpAndSettle();
@@ -563,7 +563,7 @@ void main() {
           ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Save articles to read later.'), findsNothing);
+    expect(find.text('Save articles to read later'), findsNothing);
     expect(find.text('A gentle read'), findsOneWidget);
   });
 
@@ -599,7 +599,7 @@ void main() {
 
   testWidgets('Content feed has an empty featured state', (tester) async {
     await mount(tester, const ContentHomeScreen(featuredArticles: []));
-    expect(find.text('New articles coming soon.'), findsOneWidget);
+    expect(find.text('New articles coming soon'), findsOneWidget);
   });
 
   testWidgets('Empty category uses same article invitation', (tester) async {
@@ -607,12 +607,12 @@ void main() {
       tester,
       const CategoryDetailScreen(extra: {'id': 'mindfulness'}),
     );
-    expect(find.text('New articles coming soon.'), findsOneWidget);
+    expect(find.text('New articles coming soon'), findsOneWidget);
   });
 
   testWidgets('Bookmarks invites exploring articles', (tester) async {
     await mount(tester, const SavedArticlesScreen());
-    expect(find.text('Save articles to read later.'), findsOneWidget);
+    expect(find.text('Save articles to read later'), findsOneWidget);
     await tapCta(tester, 'Explore articles', AppRouter.contentHome);
   });
 

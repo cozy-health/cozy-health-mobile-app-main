@@ -1294,7 +1294,7 @@ class MoodHistoryScreen extends StatelessWidget {
                 else if (entries.isEmpty)
                   EmptyState(
                     onOfflineRetry: () => MoodRepository().fetchMoodEntries(),
-                    title: 'Your moods will appear here.',
+                    title: 'Your moods will appear here',
                     primaryCtaLabel: 'Log a mood',
                     onPrimaryCta: () => context.push(AppRouter.moodFeeling),
                   )

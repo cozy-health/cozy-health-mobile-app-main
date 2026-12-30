@@ -503,7 +503,7 @@ class _NextOfKinPanelState extends State<NextOfKinPanel> {
                         ),
                         TextButton(
                           onPressed: _load,
-                          child: const Text('Retry loading'),
+                          child: const Text('Try again'),
                         ),
                       ],
                     ),

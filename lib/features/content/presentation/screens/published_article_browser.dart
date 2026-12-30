@@ -137,7 +137,7 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
         if (snapshot.hasError || !snapshot.hasData) {
           return Center(
             child: WellnessAction(
-              label: 'Retry opening article',
+              label: 'Try again',
               onPressed: () => _select(selected),
             ),
           );
@@ -244,7 +244,7 @@ class _PublishedArticleBrowserState extends State<PublishedArticleBrowser> {
                           Text(_error!),
                           const SizedBox(height: 12),
                           WellnessAction(
-                            label: 'Retry',
+                            label: 'Try again',
                             onPressed: () => _load(more: _page > 0),
                           ),
                         ],
@@ -352,7 +352,7 @@ class _PublishedArticleLoaderState extends State<PublishedArticleLoader> {
                     ),
                     const SizedBox(height: 12),
                     WellnessAction(
-                      label: 'Retry',
+                      label: 'Try again',
                       onPressed: () => setState(() {
                         _article = _load();
                       }),

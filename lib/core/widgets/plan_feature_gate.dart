@@ -158,7 +158,7 @@ class _PlanFeatureGateState extends State<PlanFeatureGate>
                 actions: [
                   AppButton(
                     key: const ValueKey('plan-gate-retry'),
-                    text: 'Retry',
+                    text: 'Try again',
                     onPressed: _refresh,
                   ),
                 ],

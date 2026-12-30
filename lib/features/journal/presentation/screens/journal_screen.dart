@@ -213,7 +213,7 @@ class _JournalScreenState extends State<JournalScreen>
                                 : AppColors.surfaceSubtle,
                             child: EmptyState(
                               onOfflineRetry: () => _repo.fetchJournalEntries(),
-                              title: 'A private space for your thoughts.',
+                              title: 'A private space for your thoughts',
                               primaryCtaLabel: 'Write your first entry',
                               onPrimaryCta: () => _openEditor(type: 'free'),
                             ),

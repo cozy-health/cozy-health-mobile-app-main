@@ -96,7 +96,7 @@ class _QueueSheetState extends State<_QueueSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppButton(
-            text: 'Retry sync',
+            text: 'Try again',
             isLoading: _retrying,
             onPressed: _retrying ? null : _retry,
           ),

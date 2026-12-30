@@ -1221,7 +1221,7 @@ void main() {
   testWidgets('retry button requests failed sets only', (tester) async {
     final state = WidgetController(failure: true);
     final router = await mount(tester, state);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(state.didRetry, isTrue);
     await tester.pumpWidget(const SizedBox());

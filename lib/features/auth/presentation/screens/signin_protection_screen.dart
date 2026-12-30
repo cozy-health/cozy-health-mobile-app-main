@@ -497,7 +497,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
               step == ProtectionStep.held) ...[
             const SizedBox(height: 12),
             WellnessAction(
-              label: 'Retry loading',
+              label: 'Try again',
               filled: true,
               onPressed: enabled ? _model.loadPreferences : null,
             ),

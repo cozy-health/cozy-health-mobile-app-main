@@ -246,7 +246,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           const SizedBox(height: 12),
           WellnessAction(
             onPressed: _checkSession,
-            label: 'Retry account check',
+            label: 'Try again',
           ),
         ],
         if (_guest == true) ...[

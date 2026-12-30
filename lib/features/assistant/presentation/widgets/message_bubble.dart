@@ -88,7 +88,7 @@ class MessageBubble extends StatelessWidget {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: ActionChip(label: const Text('Retry'), onPressed: onRetry),
+            child: ActionChip(label: const Text('Try again'), onPressed: onRetry),
           ),
         ],
       ],

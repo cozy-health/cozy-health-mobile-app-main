@@ -279,8 +279,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.sent, hasLength(1));
     api.fail = false;
-    await tester.ensureVisible(find.text('Retry'));
-    await tester.tap(find.text('Retry'));
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(api.sent, hasLength(2));
     expect(api.sent[0], api.sent[1]);

@@ -83,7 +83,7 @@ class CategoryDetailScreen extends StatelessWidget {
               const SizedBox(height: 32),
 
               if (articles.isEmpty)
-                const EmptyState(title: 'New articles coming soon.')
+                const EmptyState(title: 'New articles coming soon')
               else
                 ListView.separated(
                   shrinkWrap: true,

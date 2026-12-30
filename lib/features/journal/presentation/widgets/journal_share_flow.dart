@@ -354,7 +354,7 @@ class _JournalShareFlowState extends State<JournalShareFlow>
         Semantics(liveRegion: true, child: Text(_error!)),
         const SizedBox(height: 12),
         WellnessAction(
-          label: 'Retry',
+          label: 'Try again',
           filled: true,
           onPressed: _busy
               ? null

@@ -82,7 +82,7 @@ class _CancelSubscriptionScreenState extends State<CancelSubscriptionScreen> {
               }
               if (snapshot.hasError) {
                 return FriendlyError(
-                  title: 'Could not load your subscription.',
+                  title: 'Could not load your subscription',
                   onRetry: _refresh,
                 );
               }

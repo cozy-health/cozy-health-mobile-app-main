@@ -33,7 +33,7 @@ class EmptyState extends StatelessWidget {
         builder: (context, offline, child) => offline == true
             ? EmptyState(
                 icon: Icons.cloud_off,
-                title: "You're offline.",
+                title: "You're offline",
                 subtitle: 'Connect to load your data, then try again.',
                 primaryCtaLabel: 'Try again',
                 onPrimaryCta: onOfflineRetry,

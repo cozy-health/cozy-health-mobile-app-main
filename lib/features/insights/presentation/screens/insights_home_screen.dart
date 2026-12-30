@@ -155,7 +155,7 @@ class _InsightsHomeScreenState extends State<InsightsHomeScreen>
                       LocalInsights.moods().length) <
                   3
           ? EmptyState(
-              title: 'Log a few moods to see patterns.',
+              title: 'Log a few moods to see patterns',
               primaryCtaLabel: 'Log a mood',
               onPrimaryCta: () => context.push(AppRouter.moodFeeling),
             )

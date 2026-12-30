@@ -71,7 +71,7 @@ void main() {
     );
     expect(find.text('The Voice in Your Head'), findsNothing);
     repository.fail = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Published article 1'), findsOneWidget);
   });

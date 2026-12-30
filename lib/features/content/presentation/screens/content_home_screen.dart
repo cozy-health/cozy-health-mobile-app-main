@@ -150,7 +150,7 @@ class _ContentHomeScreenState extends State<ContentHomeScreen>
                 animation: featuredAnim,
                 offset: const Offset(0, 16),
                 child: featured.isEmpty
-                    ? const EmptyState(title: 'New articles coming soon.')
+                    ? const EmptyState(title: 'New articles coming soon')
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: featured

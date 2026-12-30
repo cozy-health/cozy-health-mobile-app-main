@@ -144,7 +144,7 @@ class InsightsStatus extends StatelessWidget {
     if (loading) return const SkeletonLoader(height: 160);
     if (failed) {
       return FriendlyError(
-        title: "We couldn't refresh your insights.",
+        title: "We couldn't refresh your insights",
         message:
             'Saved data is shown when available. Check your connection and try again.',
         onRetry: onRetry,
@@ -153,7 +153,7 @@ class InsightsStatus extends StatelessWidget {
     }
     if (empty) {
       return EmptyState(
-        title: 'Log a few moods to see patterns.',
+        title: 'Log a few moods to see patterns',
         primaryCtaLabel: 'Log a mood',
         onPrimaryCta: () => context.push(AppRouter.moodFeeling),
       );

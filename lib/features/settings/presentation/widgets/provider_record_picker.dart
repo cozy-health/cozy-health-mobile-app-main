@@ -131,7 +131,7 @@ class _ProviderRecordPickerState extends State<ProviderRecordPicker> {
           Semantics(liveRegion: true, child: Text(_error!)),
           const SizedBox(height: 12),
           WellnessAction(
-            label: 'Retry records',
+            label: 'Try again',
             onPressed: _busy || !widget.isCurrent() ? null : _load,
           ),
         ],

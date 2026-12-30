@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Private content'), findsNothing);
     config.completeError(StateError('Offline'));
     await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Get urgent support'), findsOneWidget);
     expect(find.text('Private content'), findsNothing);
   });

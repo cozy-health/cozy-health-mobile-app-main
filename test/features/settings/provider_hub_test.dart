@@ -349,16 +349,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Hello doctor'), findsOneWidget);
-      expect(find.text('Retry send'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       // Successful polling must not dismiss an unconfirmed send.
       await tester.pump(const Duration(seconds: 6));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Retry send'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       api.failSend = false;
-      await tester.tap(find.text('Retry send'));
+      await tester.tap(find.text('Try again'));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );

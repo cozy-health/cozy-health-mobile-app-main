@@ -189,7 +189,7 @@ void main() {
       await tester.tap(find.text('1 pending'));
       await tester.pumpAndSettle();
       expect(find.text('Mood check-in'), findsOneWidget);
-      expect(find.text('Retry sync'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.text('private-record-id'), findsNothing);
     },
   );
@@ -203,18 +203,18 @@ void main() {
           navigatorKey: AppRouter.navigatorKey,
           home: Scaffold(
             body: EmptyState(
-              title: 'Your moods will appear here.',
+              title: 'Your moods will appear here',
               onOfflineRetry: () => retries++,
             ),
           ),
         ),
       );
-      expect(find.text("You're offline."), findsOneWidget);
+      expect(find.text("You're offline"), findsOneWidget);
       await tester.tap(find.text('Try again'));
       expect(retries, 1);
       networkOffline.value = false;
       await tester.pump();
-      expect(find.text('Your moods will appear here.'), findsOneWidget);
+      expect(find.text('Your moods will appear here'), findsOneWidget);
     },
   );
 
@@ -233,7 +233,7 @@ void main() {
     await tester.tap(find.text('1 pending'));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('Retry sync'));
+      await tester.tap(find.text('Try again'));
       await local.waitForSyncIdle();
     });
     await tester.pumpAndSettle();

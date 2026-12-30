@@ -85,7 +85,7 @@ class _OfflineStatusBannerState extends State<OfflineStatusBanner> {
                       const SizedBox(height: 10),
                       AppButton(
                         key: const ValueKey('offline-retry'),
-                        text: 'Retry connection',
+                        text: 'Try again',
                         role: AppButtonRole.secondary,
                         onPressed: widget.onRetry,
                       ),

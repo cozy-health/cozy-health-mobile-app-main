@@ -147,7 +147,7 @@ class _NotificationGone extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlockingLayout(
     art: const StateArt(icon: Icons.notifications_none),
-    title: 'This notification is no longer available.',
+    title: 'This notification is no longer available',
     actions: [
       AppButton(
         text: 'Back to notifications',

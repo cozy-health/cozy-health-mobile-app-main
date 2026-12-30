@@ -174,48 +174,59 @@ class WellnessSheet extends StatelessWidget {
                     width - 2 * w.page - w.touch - w.small,
                   ),
                 );
-            final headerHeight =
-                math.max(w.touch, titleMeasure.height + w.small) + 2 * w.small;
+            // A sheet with no title and no close button needs no header row.
+            final bare = title.isEmpty && !showClose;
+            final headerHeight = bare
+                ? 0.0
+                : math.max(w.touch, titleMeasure.height + w.small) +
+                      2 * w.small;
             titleMeasure.dispose();
             final largeText = scaler.scale(w.label) > w.label + w.small;
             final scrollHeader = height - headerHeight < 2 * w.touch;
             final scrollFooter =
                 scrollHeader || height < w.touch * (largeText ? 8 : 5);
-            final header = Padding(
-              padding: EdgeInsets.fromLTRB(w.page, w.small, w.page, w.small),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: w.small),
-                      child: Semantics(
-                        header: true,
-                        child: Text(title, style: titleStyle),
-                      ),
+            final Widget header = bare
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      w.page,
+                      w.small,
+                      w.page,
+                      w.small,
                     ),
-                  ),
-                  if (showClose) ...[
-                    SizedBox(width: w.small),
-                    Tooltip(
-                      message: 'Close',
-                      excludeFromSemantics: true,
-                      child: AppPressable(
-                        key: const ValueKey('wellness-sheet-close'),
-                        label: 'Close $title',
-                        onPressed: busy
-                            ? null
-                            : onClose ?? () => Navigator.pop(context),
-                        child: SizedBox.square(
-                          dimension: w.touch,
-                          child: Icon(closeIcon, color: c.onSurface),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: w.small),
+                            child: Semantics(
+                              header: true,
+                              child: Text(title, style: titleStyle),
+                            ),
+                          ),
                         ),
-                      ),
+                        if (showClose) ...[
+                          SizedBox(width: w.small),
+                          Tooltip(
+                            message: 'Close',
+                            excludeFromSemantics: true,
+                            child: AppPressable(
+                              key: const ValueKey('wellness-sheet-close'),
+                              label: 'Close $title',
+                              onPressed: busy
+                                  ? null
+                                  : onClose ?? () => Navigator.pop(context),
+                              child: SizedBox.square(
+                                dimension: w.touch,
+                                child: Icon(closeIcon, color: c.onSurface),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
-              ),
-            );
+                  );
             final foot = footer == null
                 ? const SizedBox.shrink()
                 : Padding(

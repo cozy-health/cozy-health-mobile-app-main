@@ -94,7 +94,7 @@ void main() {
     history.completeError(StateError('Unavailable'));
     await tester.pumpAndSettle();
     expect(find.text('Private content'), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     flags.dispose();
   });
@@ -130,7 +130,7 @@ void main() {
       configuration.completeError(StateError('Offline'));
       await tester.pumpAndSettle();
       expect(find.text('Application content'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       flags.dispose();
     },
@@ -156,7 +156,7 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 16));
     await tester.pump();
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Private content'), findsNothing);
     policy.complete({
       'consent': {'enforce_blocking': false, 'documents': <String, dynamic>{}},
@@ -193,7 +193,7 @@ void main() {
     history.completeError(StateError('History unavailable'));
     await tester.pumpAndSettle();
     expect(find.text('Application content'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
   });
   testWidgets('resume keeps verified same-session content while refreshing', (
     tester,
@@ -305,7 +305,7 @@ void main() {
     next.completeError(StateError('Offline'));
     await tester.pumpAndSettle();
     expect(find.text('Private content'), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await TokenStorage().clearToken();
   });
@@ -343,8 +343,8 @@ void main() {
       pending.completeError(StateError('Network unavailable'));
       await tester.pumpAndSettle();
       expect(find.text('Private content'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
-      await tester.tap(find.text('Retry'));
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Private content'), findsOneWidget);
     },
@@ -412,10 +412,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Private content'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Accept'), findsNothing);
       published = true;
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Private content'), findsNothing);
       expect(find.text('Recovered privacy text.'), findsOneWidget);
@@ -477,7 +477,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Private content'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Accept'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });

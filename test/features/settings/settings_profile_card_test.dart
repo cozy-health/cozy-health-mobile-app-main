@@ -96,7 +96,7 @@ void main() {
     expect(find.bySemanticsLabel('Loading profile'), findsOneWidget);
     await tester.pump(const Duration(seconds: 8));
     expect(find.text('Profile unavailable'), findsOneWidget);
-    expect(find.text('Retry profile'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -109,7 +109,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Profile unavailable'), findsOneWidget);
       final retry = tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Retry profile'))
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Try again'))
           .onPressed!;
       retry();
       retry();
@@ -157,7 +157,7 @@ void main() {
     await mount(tester, repository);
     repository.changes.add(null);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Retry profile'));
+    await tester.tap(find.text('Try again'));
     await tester.pump();
     await TokenStorage().saveSession('synthetic-session', stayLoggedIn: false);
     await tester.pump();
@@ -176,7 +176,7 @@ void main() {
       await mount(tester, repository, dark: dark, scale: 2);
       repository.changes.addError(StateError('offline'));
       await tester.pumpAndSettle();
-      expect(find.text('Retry profile'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

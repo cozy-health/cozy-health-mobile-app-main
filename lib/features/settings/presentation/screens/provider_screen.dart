@@ -590,7 +590,7 @@ class _ProviderScreenState extends State<ProviderScreen>
 
                         if (_error != null) ...[
                           FriendlyError(
-                            title: 'Something needs another look.',
+                            title: 'Something needs another look',
                             message: _error!,
                             onRetry: _retry,
                             failureCount: _failures,

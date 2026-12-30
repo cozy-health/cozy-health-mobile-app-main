@@ -530,7 +530,7 @@ class _AssistantScreenState extends State<_AssistantContent>
           if (message.role == ChatRole.assistant ||
               message.status == MessageStatus.failed)
             SheetTile(
-              label: 'Retry',
+              label: 'Try again',
               onTap: () {
                 Navigator.pop(context);
                 _retryAssistantResponse(message);

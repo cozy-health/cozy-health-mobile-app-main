@@ -132,7 +132,7 @@ class _MoodTrendScreenState extends State<MoodTrendScreen>
         ],
         if (LocalInsights.moods().isEmpty)
           EmptyState(
-            title: 'Log a few moods to see patterns.',
+            title: 'Log a few moods to see patterns',
             primaryCtaLabel: 'Log a mood',
             onPrimaryCta: () => context.push(AppRouter.moodFeeling),
           )
