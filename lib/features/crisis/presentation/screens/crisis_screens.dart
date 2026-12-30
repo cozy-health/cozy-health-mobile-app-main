@@ -1862,6 +1862,9 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
     }
 
     final progress = _phaseElapsed / (_durations[_phase] * 1000);
+    // Short screens (a closed or sideways Duo) still need Start in view.
+    final short = MediaQuery.sizeOf(context).height < 720;
+    final gap = short ? 16.0 : 40.0, ring = short ? 160.0 : 200.0;
     final scale = MediaQuery.disableAnimationsOf(context)
         ? 1.0
         : switch (_phase) {
@@ -1890,13 +1893,13 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
           semanticsLabel: 'Breathing session progress',
         ),
         if (_started && _paused) const Center(child: Text('Paused')),
-        const SizedBox(height: 40),
+        SizedBox(height: gap),
         Center(
           child: Transform.scale(
             scale: scale,
             child: Container(
-              width: 200,
-              constraints: const BoxConstraints(minHeight: 200),
+              width: ring,
+              constraints: BoxConstraints(minHeight: ring),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: _crisisSubtle(context),
@@ -1925,7 +1928,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             ),
           ),
         ),
-        const SizedBox(height: 40),
+        SizedBox(height: gap),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
@@ -1943,7 +1946,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
             ),
           ),
         ),
-        const SizedBox(height: 40),
+        SizedBox(height: gap),
         SizedBox(
           key: const ValueKey('breathing-primary-control'),
           width: double.infinity,

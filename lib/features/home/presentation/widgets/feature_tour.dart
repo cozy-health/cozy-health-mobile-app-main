@@ -226,7 +226,13 @@ class _TourOverlayState extends State<_TourOverlay> {
     final arrowX = (rect.center.dx - left - 9).clamp(20.0, cardWidth - 38);
 
     final available = below ? bottom - rect.bottom : rect.top - top;
-    final compact = pointed && available < 296;
+    // A short, wide screen (a sideways Duo) has its room beside the target.
+    final beside =
+        pointed &&
+        available < 296 &&
+        screen.width - target.right - gap - side >= cardWidth;
+    final hole = beside ? target : rect;
+    final compact = pointed && !beside && available < 296;
     final card = Material(
       color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(w.moodRadius),
@@ -319,9 +325,9 @@ class _TourOverlayState extends State<_TourOverlay> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (pointed && below) arrow(true),
+            if (pointed && !beside && below) arrow(true),
             Flexible(child: card),
-            if (pointed && !below) arrow(false),
+            if (pointed && !beside && !below) arrow(false),
           ],
         ),
       ),
@@ -340,12 +346,12 @@ class _TourOverlayState extends State<_TourOverlay> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () {},
                 child: TweenAnimationBuilder<Rect?>(
-                  tween: RectTween(begin: rect, end: rect),
+                  tween: RectTween(begin: hole, end: hole),
                   duration: duration,
                   curve: Curves.easeInOutCubic,
                   builder: (context, value, _) => CustomPaint(
                     painter: _Spotlight(
-                      value ?? rect,
+                      value ?? hole,
                       scrim: w.tourShade(theme.brightness == Brightness.dark),
                       ring: theme.colorScheme.surface,
                     ),
@@ -353,7 +359,15 @@ class _TourOverlayState extends State<_TourOverlay> {
                 ),
               ),
             ),
-            if (pointed)
+            if (beside)
+              Positioned(
+                left: target.right + gap,
+                width: cardWidth,
+                top: top,
+                bottom: screen.height - bottom,
+                child: Align(alignment: Alignment.center, child: body),
+              )
+            else if (pointed)
               Positioned(
                 left: left,
                 width: cardWidth,

@@ -51,6 +51,33 @@ void main() {
     expect(await pageWidth(tester, tablet, DisplayFeatureType.cutout), 600);
   });
 
+  testWidgets('a page that only fills its parent keeps its height', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(834, 1194);
+    addTearDown(tester.view.reset);
+    const cover = Key('cover');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => tabletColumn(
+            ModalRoute.of(context)! as PageRoute<dynamic>,
+            context,
+            // The shape of a locked journal: a hidden page under a cover.
+            const Stack(
+              children: [
+                Offstage(child: SizedBox.expand()),
+                Positioned.fill(child: SizedBox(key: cover)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(cover)), const Size(600, 1194));
+  });
+
   testWidgets('phones and split hinges keep the full width', (tester) async {
     expect(await pageWidth(tester, const Size(390, 844)), 390);
     expect(

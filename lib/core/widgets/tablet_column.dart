@@ -26,6 +26,8 @@ Widget tabletColumn(
     child: Center(
       child: SizedBox(
         width: width,
+        // Full height, or a page that only fills its parent shrinks to nothing.
+        height: double.infinity,
         child: MediaQuery(
           data: media.copyWith(size: Size(width, media.size.height)),
           child: page,

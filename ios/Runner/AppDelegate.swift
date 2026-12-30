@@ -6,6 +6,19 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private var captureChannel: FlutterMethodChannel?
   private var captureObserver: NSObjectProtocol?
+  // Ordinary iPhones stay upright. Only iPad and the iPhone Duo, whose screens
+  // are at least 450 points on the short side, may rotate.
+  override func application(
+    _ application: UIApplication,
+    supportedInterfaceOrientationsFor window: UIWindow?
+  ) -> UIInterfaceOrientationMask {
+    let screen = (window?.windowScene?.screen ?? UIScreen.main).bounds
+    if UIDevice.current.userInterfaceIdiom == .pad || min(screen.width, screen.height) >= 450 {
+      return .all
+    }
+    return .portrait
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
