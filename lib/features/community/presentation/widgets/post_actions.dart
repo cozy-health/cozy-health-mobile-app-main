@@ -37,12 +37,14 @@ class PostActions {
           SizedBox(height: context.cozyColors.wellness.gap),
           WellnessSheetOption(
             key: const ValueKey('post-copy'),
+            icon: Icons.copy_rounded,
             label: 'Copy post',
             onPressed: () => Navigator.pop(context, 'copy'),
           ),
           if (isOwn)
             WellnessSheetOption(
               key: const ValueKey('post-delete'),
+              icon: Icons.delete_outline_rounded,
               label: 'Delete $noun',
               destructive: true,
               onPressed: () => Navigator.pop(context, 'delete'),
@@ -50,6 +52,7 @@ class PostActions {
           else
             WellnessSheetOption(
               key: const ValueKey('post-report'),
+              icon: Icons.shield_outlined,
               label: 'Report post',
               subtitle: 'Send a concern to the moderation team',
               onPressed: () => Navigator.pop(context, 'report'),
@@ -57,6 +60,7 @@ class PostActions {
           if (canBlock)
             WellnessSheetOption(
               key: const ValueKey('post-block'),
+              icon: Icons.person_off_outlined,
               label: 'Block member',
               subtitle: 'Review before hiding their posts',
               destructive: true,

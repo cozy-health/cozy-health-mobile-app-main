@@ -139,7 +139,7 @@ void main() {
     expect(find.text('Unable to load provider access log.'), findsOneWidget);
     expect(find.text('No provider has accessed your data yet.'), findsNothing);
     service.fail = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Dr. Avery'), findsOneWidget);
     expect(service.pages, [1, 1]);

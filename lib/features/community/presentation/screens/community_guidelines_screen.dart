@@ -29,22 +29,11 @@ class CommunityGuidelinesScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Hero
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  border: AppSurface.border(context),
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                padding: const EdgeInsets.all(24),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Our community\nguidelines',
-                  style: context.communityHeading1.copyWith(fontSize: 28),
-                ),
+              Text(
+                'Our community guidelines',
+                style: context.communityHeading2,
               ),
-              SizedBox(height: 32),
+              SizedBox(height: 16),
 
               _buildGuideline(
                 context,

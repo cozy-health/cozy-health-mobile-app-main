@@ -1,4 +1,3 @@
-import 'package:cozy_health/core/theme/app_surface.dart';
 import 'package:flutter/material.dart';
 import '../../data/community_moderation_state.dart';
 import '../community_local_state.dart';
@@ -32,12 +31,7 @@ class CommentCard extends StatelessWidget {
     return GestureDetector(
       onLongPress: onLongPress,
       child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.communitySurface,
-          borderRadius: BorderRadius.circular(16),
-          border: AppSurface.border(context),
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

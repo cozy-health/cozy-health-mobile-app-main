@@ -24,6 +24,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../utils/responsive_extensions.dart';
 import '../../data/settings_service.dart';
 import '../widgets/provider_replacement_panel.dart';
+import 'provider_access_log_screen.dart';
 
 class ProviderScreen extends StatefulWidget {
   const ProviderScreen({super.key, this.settingsService});
@@ -1173,6 +1174,26 @@ class _ProviderScreenState extends State<ProviderScreen>
           ),
         ),
         _consentToggles(),
+
+        WellnessPanel(
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.format_list_bulleted_rounded,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: const Text('Provider access log'),
+            subtitle: const Text('See what they opened.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProviderAccessLogScreen(
+                  settingsService: widget.settingsService,
+                ),
+              ),
+            ),
+          ),
+        ),
 
         3.sh,
 

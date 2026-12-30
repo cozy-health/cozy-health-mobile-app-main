@@ -732,17 +732,20 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
         PopupMenuItem(
           value: 'switch',
           enabled: !_sending && !_busy,
-          child: const Text('Switch provider'),
+          child: const _MenuRow(Icons.swap_horiz_rounded, 'Switch provider'),
         ),
       PopupMenuItem(
         value: 'settings',
         enabled: !_offline,
-        child: const Text('Connection settings'),
+        child: const _MenuRow(Icons.settings_outlined, 'Connection settings'),
       ),
       PopupMenuItem(
         value: 'log',
         enabled: !_offline,
-        child: const Text('Provider access log'),
+        child: const _MenuRow(
+          Icons.description_outlined,
+          'Provider access log',
+        ),
       ),
     ],
   );
@@ -1290,6 +1293,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     return PopupMenuButton<String>(
       enabled: enabled,
       tooltip: 'Share a record',
+      style: IconButton.styleFrom(
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        backgroundColor: theme.colorScheme.surface,
+      ),
       icon: Icon(
         Icons.add_rounded,
         color: enabled ? wellnessAccentInk(context) : null,
@@ -1376,6 +1383,10 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
     final voice = Builder(
       builder: (anchor) => IconButton(
         tooltip: 'Record voice message',
+        style: IconButton.styleFrom(
+          side: BorderSide(color: c.outlineVariant),
+          backgroundColor: c.surface,
+        ),
         icon: const Icon(Icons.mic_none_rounded),
         onPressed: enabled ? () => _recordVoice(anchor) : null,
       ),
@@ -1421,6 +1432,20 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
       ),
     );
   }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(this.icon, this.label);
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(width: 12),
+      Flexible(child: Text(label)),
+    ],
+  );
 }
 
 /// The server keeps the title and words out of the chat, so this names neither.

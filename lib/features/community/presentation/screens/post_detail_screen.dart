@@ -227,130 +227,146 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!widget.commentsOnly) ...[
-                      // Post Author
-                      Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: isAnonymous
-                                  ? context.communityBorder
-                                  : Theme.of(context).colorScheme.primary
-                                        .withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              isAnonymous
-                                  ? '?'
-                                  : (username.isEmpty
-                                        ? '?'
-                                        : username.characters.first
-                                              .toUpperCase()),
-                              style: context.communityBody1.copyWith(
-                                color: isAnonymous
-                                    ? context.communityMuted
-                                    : Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: AppSurface.border(context),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Post Author
+                            Row(
                               children: [
-                                Text(
-                                  isAnonymous ? 'Anonymous' : '@$username',
-                                  style: context.communityBody1.copyWith(
-                                    color: context.communityText,
-                                    fontWeight: FontWeight.w600,
-                                    fontStyle: isAnonymous
-                                        ? FontStyle.italic
-                                        : FontStyle.normal,
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: isAnonymous
+                                        ? context.communityBorder
+                                        : Theme.of(context).colorScheme.primary
+                                              .withValues(alpha: 0.14),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    isAnonymous
+                                        ? '?'
+                                        : (username.isEmpty
+                                              ? '?'
+                                              : username.characters.first
+                                                    .toUpperCase()),
+                                    style: context.communityBody1.copyWith(
+                                      color: isAnonymous
+                                          ? context.communityMuted
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  timeAgo,
-                                  style: context.communityBody2.copyWith(
-                                    color: context.communityMuted,
+                                SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isAnonymous
+                                            ? 'Anonymous'
+                                            : '@$username',
+                                        style: context.communityBody1.copyWith(
+                                          color: context.communityText,
+                                          fontWeight: FontWeight.w600,
+                                          fontStyle: isAnonymous
+                                              ? FontStyle.italic
+                                              : FontStyle.normal,
+                                        ),
+                                      ),
+                                      Text(
+                                        timeAgo,
+                                        style: context.communityBody2.copyWith(
+                                          color: context.communityMuted,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 24),
+                            SizedBox(height: 16),
 
-                      if (widget.post['imageUrl'] case final String url) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.network(
-                            url,
-                            height: 280,
-                            width: double.infinity,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, error, stack) => const Text(
-                              'Image unavailable. Reopen this post from a refreshed feed.',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      // Body
-                      Text(
-                        content,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w400,
-                          height: 1.6,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      SizedBox(height: 32),
-
-                      // Reactions
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          _buildReactionCard(
-                            icon: isLiked
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            count: likes,
-                            color: isLiked
-                                ? Theme.of(context).colorScheme.error
-                                : context.communityMuted,
-                            onTap: () => CommunityLocalState.instance
-                                .toggleLike(widget.post),
-                          ),
-                          _buildReactionCard(
-                            icon: Icons.comment_outlined,
-                            count: _comments.length,
-                            color: context.communityMuted,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    CommentsScreen(post: widget.post),
+                            if (widget.post['imageUrl']
+                                case final String url) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Image.network(
+                                  url,
+                                  height: 280,
+                                  width: double.infinity,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, error, stack) => const Text(
+                                    'Image unavailable. Reopen this post from a refreshed feed.',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            // Body
+                            Text(
+                              content,
+                              style: context.communityBody1.copyWith(
+                                height: 1.5,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 32),
-                      Divider(color: Theme.of(context).dividerColor),
-                      SizedBox(height: 24),
+                            SizedBox(height: 12),
 
-                      // Comments Header
+                            // Reactions
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                _buildReactionCard(
+                                  icon: isLiked
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                  count: likes,
+                                  color: isLiked
+                                      ? Theme.of(context).colorScheme.error
+                                      : context.communityMuted,
+                                  onTap: () => CommunityLocalState.instance
+                                      .toggleLike(widget.post),
+                                ),
+                                _buildReactionCard(
+                                  icon: Icons.comment_outlined,
+                                  count: _comments.length,
+                                  color: context.communityMuted,
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          CommentsScreen(post: widget.post),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 20),
                     ],
                     Text(
                       'Comments (${_comments.length})',
-                      style: context.communityHeading2,
+                      style: context.communityBody1.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    SizedBox(height: 16),
+                    SizedBox(height: 12),
 
                     // Comments List
                     if (_comments.isEmpty)
@@ -526,12 +542,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: AppSurface.border(context),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

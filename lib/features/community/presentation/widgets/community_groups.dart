@@ -130,7 +130,7 @@ class _CommunityGroupsState extends State<CommunityGroups> {
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) ...[
             Text(_error!),
-            TextButton(onPressed: _load, child: const Text('Retry')),
+            TextButton(onPressed: _load, child: const Text('Try again')),
           ],
           if (DemoMode.instance.enabled)
             SingleChildScrollView(

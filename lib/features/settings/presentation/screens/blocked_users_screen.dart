@@ -130,7 +130,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   SizedBox(height: MediaQuery.sizeOf(context).height * .2),
                 if (_error != null) ...[
                   Text(_error!),
-                  TextButton(onPressed: _load, child: const Text('Retry')),
+                  TextButton(onPressed: _load, child: const Text('Try again')),
                 ],
                 if (_rows.isEmpty && _error == null)
                   const EmptyState(

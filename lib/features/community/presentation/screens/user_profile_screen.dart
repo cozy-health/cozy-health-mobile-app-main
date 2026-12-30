@@ -170,7 +170,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               const ScreenSkeleton()
             else if (_error != null) ...[
               Text(_error!),
-              TextButton(onPressed: _load, child: const Text('Retry')),
+              TextButton(onPressed: _load, child: const Text('Try again')),
             ] else if (_posts.isEmpty)
               const Text('No public posts to show.')
             else

@@ -151,7 +151,7 @@ class _ProviderAccessLogScreenState extends State<ProviderAccessLogScreen> {
                         Text(_error!),
                         TextButton(
                           onPressed: _loading ? null : _load,
-                          child: const Text('Retry'),
+                          child: const Text('Try again'),
                         ),
                       ],
                     ),
