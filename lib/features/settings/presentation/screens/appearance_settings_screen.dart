@@ -51,7 +51,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
     ProfileRepository().updateField('accentColor', color.toARGB32().toString());
   }
 
-  final List<String> _themes = ['Light', 'Dark', 'System'];
+  final List<String> _themes = ['System', 'Light', 'Dark'];
   final List<Color> _accents = AppColors.brandPalette;
 
   @override
@@ -180,7 +180,9 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
                               : Icons.phone_android,
                           color: colorScheme.primary,
                         ),
-                        title: Text(theme),
+                        title: Text(
+                          theme == 'System' ? 'Same as phone' : theme,
+                        ),
                         trailing: theme == _selectedTheme
                             ? Icon(Icons.check, color: colorScheme.primary)
                             : null,
@@ -192,7 +194,7 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
               SizedBox(height: 32),
 
               Text(
-                'Accent colour',
+                'Accent color',
                 style: AppTextStyles.body1.copyWith(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,

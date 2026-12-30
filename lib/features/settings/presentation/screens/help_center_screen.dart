@@ -16,42 +16,42 @@ class FaqItem {
 
 const helpFaqs = <FaqItem>[
   FaqItem(
-    'Getting Started',
+    'Getting started',
     'Where can I begin?',
     'Start with a mood check-in on Home. A few words are enough, and you can explore the other features at your own pace.',
   ),
   FaqItem(
-    'Getting Started',
+    'Getting started',
     'Do I have to answer every onboarding question?',
     'You can skip the optional questions. Choose a check-in rhythm that feels comfortable; there is no perfect routine.',
   ),
   FaqItem(
-    'Getting Started',
+    'Getting started',
     'What does the feature tour show?',
     'The optional tour introduces mood check-ins, the Journal action, your provider, and help resources. You can leave the tour whenever you like.',
   ),
   FaqItem(
-    'Mood & Journal',
+    'Mood and journal',
     'How do I log my mood?',
     'Choose Log your mood on Home, select how you feel, and continue through the check-in. Save when you are ready.',
   ),
   FaqItem(
-    'Mood & Journal',
+    'Mood and journal',
     'Can I come back to an unfinished check-in?',
     'A draft is saved as you move between check-in steps. Open check-in again on the same day and choose Resume, or Discard to start fresh.',
   ),
   FaqItem(
-    'Mood & Journal',
+    'Mood and journal',
     'How do I write a journal entry?',
     'Choose Actions, then Open your journal, and start a new entry. You can write freely or use a prompt. Your entry does not need to be long.',
   ),
   FaqItem(
-    'Mood & Journal',
+    'Mood and journal',
     'Why are my insights empty?',
     'Patterns need a little history. Log a few moods to begin; some cards need at least three check-ins. There is no need to rush.',
   ),
   FaqItem(
-    'Mood & Journal',
+    'Mood and journal',
     'How can I share a journal entry with my provider?',
     'Save a written entry, open Entry actions, and choose Share with provider. Select a connected provider with journal sharing enabled, review the written copy, and confirm. Audio and later edits stay private. You can stop sharing a copy from your Provider conversation.',
   ),
@@ -71,17 +71,17 @@ const helpFaqs = <FaqItem>[
     'A safety plan brings together warning signs, coping ideas, trusted contacts, and professional support. You can create one in help resources and review it with a qualified professional.',
   ),
   FaqItem(
-    'Privacy & Data',
+    'Privacy and data',
     'How can I protect my journal on this device?',
     'Review the privacy and security settings and your device lock. Use a device you trust, especially if other people can unlock it.',
   ),
   FaqItem(
-    'Privacy & Data',
+    'Privacy and data',
     'What happens to my entries without a connection?',
     'Entries are stored on your device, and supported changes are queued for sync. A connection is needed for server features. Keep the app installed while changes are waiting to upload.',
   ),
   FaqItem(
-    'Privacy & Data',
+    'Privacy and data',
     'Where can I learn how my data is handled?',
     'Open the privacy policy from Settings to review data handling. Use Help & Support to report a concern, and avoid including private journal or chat content in your report.',
   ),

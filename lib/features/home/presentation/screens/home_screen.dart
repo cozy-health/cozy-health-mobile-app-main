@@ -14,6 +14,8 @@ import 'package:cozy_health/core/theme/app_surface.dart';
 import '../../../../core/data/demo_mode.dart';
 import '../widgets/mood_chips_row.dart';
 import '../widgets/home_design_widgets.dart';
+import '../widgets/streak_screen_widgets.dart';
+import '../../../../core/widgets/streak_fire.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/theme/wellness_tokens.dart';
@@ -25,8 +27,6 @@ import '../../../../core/widgets/app_button.dart';
 
 import '../widgets/feature_tour.dart';
 import 'package:flutter/material.dart';
-import 'package:cozy_health/core/models/streak_progress.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../widgets/preference_suggestions.dart';
 import '../../../../core/widgets/affirmation_panel.dart';
@@ -97,6 +97,25 @@ class _HomeScreenState extends State<HomeScreen>
   final MoodRepository _moodRepo = MoodRepository();
   final HomeRepository _homeRepo = HomeRepository();
   late final Stream<List<MoodEntry>> _moodStream;
+  bool _announcing = false;
+
+  Future<void> _announceRestDay() async {
+    final progress = _streakController.progress;
+    if (_announcing || progress == null || _streakController.loading) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    _announcing = true;
+    final date = await unseenRestDay(progress);
+    if (date != null && mounted) {
+      await showStreakSafe(
+        context,
+        date: date,
+        checkedToday: progress.completedDates.contains(progress.localDate),
+        onCheckIn: () => context.push(AppRouter.moodFeeling),
+      );
+    }
+    _announcing = false;
+  }
+
   DashboardData? _dashboard;
   bool _loadingDashboard = true;
   bool _refreshingDashboard = false;
@@ -110,7 +129,9 @@ class _HomeScreenState extends State<HomeScreen>
     _moodStream = _moodRepo.watchMoodEntries();
     _streakController = StreakController()
       ..addListener(_streakChanged)
-      ..start();
+      ..addListener(_announceRestDay);
+    // Started after the field is set: it notifies straight away.
+    _streakController.start();
     WidgetsBinding.instance.addObserver(this);
     _accountSubscription = LocalDbService().accountChanges.listen((_) {
       if (!mounted) return;
@@ -813,53 +834,57 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
               ],
             );
           }
-          final count = progress.currentDays,
-              bank = progress.restDays,
-              run = progress.earningProgress;
-          final today = DateTime.parse(progress.localDate);
+          final count = progress.currentDays;
+          final orange = Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFFFF9A5C)
+              : const Color(0xFFC2410C);
+          final checkedToday = progress.completedDates.contains(
+            progress.localDate,
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 196,
-                  height: 196,
-                  padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: AppColors.crisisHeart.withValues(alpha: .12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: SvgPicture.asset(
-                    'assets/svg/streak_flame.svg',
-                    excludeFromSemantics: true,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              MergeSemantics(
-                child: Column(
-                  children: [
-                    Text(
-                      '$count',
-                      style: Theme.of(context).textTheme.displayMedium
-                          ?.copyWith(
-                            fontSize: 72,
-                            height: 1.1,
-                            fontWeight: FontWeight.w700,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFFF9A5C)
-                                : const Color(0xFFC2410C),
+              Row(
+                children: [
+                  Expanded(
+                    child: MergeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '$count',
+                            key: const ValueKey('streak-count'),
+                            style: Theme.of(context).textTheme.displayMedium
+                                ?.copyWith(
+                                  fontSize: 64,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                  color: orange,
+                                ),
                           ),
+                          Text(
+                            'day streak',
+                            style: Theme.of(
+                              context,
+                            ).textTheme.titleLarge?.copyWith(color: orange),
+                          ),
+                          Text(
+                            checkedToday
+                                ? 'You checked in today'
+                                : 'Check in when you’re ready',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      count == 1 ? 'day in a row' : 'days in a row',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.headlineSmall?.copyWith(fontSize: 24),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  StreakFire(
+                    key: ValueKey('streak-fire-$count'),
+                    size: 112,
+                    lit: count > 0,
+                  ),
+                ],
               ),
               SizedBox(height: t.gap),
               if (_controller.offline ||
@@ -879,57 +904,24 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
                 ),
                 SizedBox(height: t.gap),
               ],
-              WellnessPanel(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var i = 6; i >= 0; i--)
-                      Expanded(
-                        child: _StreakDay(
-                          today: today,
-                          daysAgo: i,
-                          progress: progress,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              StreakCalendar(progress: progress),
               SizedBox(height: t.gap),
-              WellnessPanel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$bank of 2 rest days saved',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    SizedBox(height: t.small),
-                    const Text(
-                      'A rest day is used automatically when you miss a day.',
-                    ),
-                    SizedBox(height: t.small),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        minHeight: 10,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: .12),
-                        value: run / 7,
-                        semanticsLabel: 'Progress toward your next rest day',
-                      ),
-                    ),
-                    SizedBox(height: t.small),
-                    Text('$run of 7 check-in days toward your next rest day'),
-                  ],
-                ),
-              ),
+              RestDaysCard(progress: progress),
               SizedBox(height: t.gap),
-              WellnessAction(
-                label: 'Check in today',
-                filled: true,
-                onPressed: () => context.push(AppRouter.moodFeeling),
-              ),
+              NextTrophyCard(days: count),
+              SizedBox(height: t.gap),
+              if (checkedToday)
+                WellnessAction(
+                  label: 'Continue',
+                  filled: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+              else
+                WellnessAction(
+                  label: 'Check in today',
+                  filled: true,
+                  onPressed: () => context.push(AppRouter.moodFeeling),
+                ),
               SizedBox(height: t.small),
               WellnessAction(
                 label: 'View achievements',
@@ -942,74 +934,6 @@ class _StreakDetailScreenState extends State<StreakDetailScreen>
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _StreakDay extends StatelessWidget {
-  const _StreakDay({
-    required this.today,
-    required this.daysAgo,
-    required this.progress,
-  });
-  final DateTime today;
-  final int daysAgo;
-  final StreakProgress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // UTC arithmetic preserves calendar labels across device DST changes.
-    final day = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).subtract(Duration(days: daysAgo));
-    final date = day.toIso8601String().substring(0, 10);
-    final active = progress.completedDates.contains(date);
-    final rested = progress.protectedDates.contains(date);
-    final label = active
-        ? progress.pendingDates.contains(date)
-              ? 'Check-in waiting to sync'
-              : 'Check-in saved'
-        : rested
-        ? 'Rest day used'
-        : daysAgo == 0
-        ? 'Still time to check in'
-        : 'No check-in';
-    return Semantics(
-      label: '$date · $label',
-      excludeSemantics: true,
-      child: Column(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: active ? AppColors.crisisHeart : null,
-              border: Border.all(
-                width: 2,
-                color: active || daysAgo == 0
-                    ? AppColors.crisisHeart
-                    : theme.colorScheme.outlineVariant,
-              ),
-            ),
-            child: active
-                ? const Icon(Icons.check_rounded, size: 20, color: Colors.black)
-                : rested
-                ? const Icon(Icons.nightlight_outlined, size: 18)
-                : null,
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            child: Text(
-              'MTWTFSS'[day.weekday - 1],
-              style: theme.textTheme.labelMedium,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -22,10 +22,10 @@ void main() {
                 .length,
         },
         {
-          'Getting Started': 3,
-          'Mood & Journal': 5,
+          'Getting started': 3,
+          'Mood and journal': 5,
           'Next of kin': 3,
-          'Privacy & Data': 3,
+          'Privacy and data': 3,
           'Account': 3,
           'Community': 3,
         },

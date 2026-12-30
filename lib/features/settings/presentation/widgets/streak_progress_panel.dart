@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/streak_fire.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/models/streak_progress.dart';
@@ -27,11 +28,27 @@ class StreakProgressPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$current ${current == 1 ? 'day' : 'days'}',
-            style: t.textTheme.headlineLarge,
+          Row(
+            children: [
+              StreakFire(size: 52, lit: current > 0),
+              SizedBox(width: w.contentGap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$current ${current == 1 ? 'day' : 'days'}',
+                      style: t.textTheme.headlineLarge,
+                    ),
+                    Text(
+                      'Current check-in streak',
+                      style: t.textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Text('Current check-in streak', style: t.textTheme.titleMedium),
           SizedBox(height: w.contentGap),
           Text(
             (streak?.todayCompleted ?? progress.checkedToday)
@@ -90,11 +107,7 @@ class StreakProgressPanel extends StatelessWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: rested(day)
-                                    ? Icon(
-                                        Icons.nightlight_outlined,
-                                        color: c.onSurface,
-                                        size: 20,
-                                      )
+                                    ? const FrozenFire(size: 30)
                                     : checked(day)
                                     ? Icon(
                                         Icons.check_rounded,

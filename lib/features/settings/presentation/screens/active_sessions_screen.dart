@@ -150,36 +150,17 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   ],
                   if (_sessions.isEmpty)
                     const ListTile(title: Text('No active sessions.')),
-                  WellnessPanel(
-                    tinted: true,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Column(
-                        children: [
-                          CircleAvatar(
-                            radius: 40,
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.surface,
-                            child: Icon(
-                              Icons.shield_outlined,
-                              size: 36,
-                              color: wellnessAccentInk(context),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'See a device you don’t know?',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Sign it out, then change your password.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'See a device you don’t know?',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const Text('Sign it out, then change your password.'),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),

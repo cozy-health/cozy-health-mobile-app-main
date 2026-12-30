@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/models/mood_entry.dart';
 import '../../../../core/repositories/mood_repository.dart';
+import '../../../home/presentation/screens/home_screen.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -1048,9 +1049,32 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
   }
 }
 
+/// Whether [entry] is the only check-in on its day, so the streak just moved.
+bool isFirstCheckInOfDay(MoodEntry entry, Iterable<MoodEntry> entries) {
+  final day = DateUtils.dateOnly(entry.createdAt.toLocal());
+  return !entries.any(
+    (other) =>
+        other.id != entry.id &&
+        DateUtils.dateOnly(other.createdAt.toLocal()) == day,
+  );
+}
+
 class MoodCheckInSuccessScreen extends StatelessWidget {
-  const MoodCheckInSuccessScreen({super.key, this.entry});
+  const MoodCheckInSuccessScreen({super.key, this.entry, this.showStreak});
   final MoodEntry? entry;
+
+  /// Replaced in tests. By default the streak screen opens over this one.
+  final Future<void> Function(BuildContext context)? showStreak;
+
+  Future<void> _celebrateStreak(BuildContext context, MoodEntry saved) async {
+    if (!isFirstCheckInOfDay(saved, MoodRepository().currentEntries())) return;
+    if (showStreak != null) return showStreak!(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const StreakDetailScreen(streak: 1),
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final t = context.cozyColors.recording;
@@ -1105,6 +1129,11 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
                       RecordingAction(
                         label: 'Back to Home',
                         onPressed: () async {
+                          // The first check-in of the day moves the streak.
+                          if (saved != null) {
+                            await _celebrateStreak(context, saved);
+                          }
+                          if (!context.mounted) return;
                           final showReminder =
                               saved != null &&
                               await NextOfKinRepository().needsSetup(

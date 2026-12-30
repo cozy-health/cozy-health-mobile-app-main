@@ -2,6 +2,7 @@ import 'package:cozy_health/core/repositories/home_repository.dart';
 import 'package:cozy_health/core/repositories/streak_repository.dart';
 import 'package:cozy_health/core/services/streak_controller.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
+import 'package:cozy_health/core/widgets/streak_fire.dart';
 import 'package:cozy_health/features/home/presentation/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,7 +71,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('7'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('streak-count'))).data,
+        '7',
+      );
       expect(find.text('99'), findsNothing);
       expect(find.text('0 of 2 rest days saved'), findsOneWidget);
       expect(
@@ -99,7 +103,10 @@ void main() {
     fixture.fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('7'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('streak-count'))).data,
+      '7',
+    );
   });
 
   testWidgets(
@@ -141,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('7 day streak'), findsOneWidget);
       expect(find.text('7 days'), findsOneWidget);
-      expect(find.byIcon(Icons.nightlight_outlined), findsNWidgets(2));
+      expect(find.byType(FrozenFire), findsNWidgets(2));
       expect(find.bySemanticsLabel(RegExp('rest day used')), findsNWidgets(2));
       expect(tester.takeException(), isNull);
       semantics.dispose();

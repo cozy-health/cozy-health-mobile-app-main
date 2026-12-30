@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/streak_fire.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/mood_entry.dart';
@@ -92,11 +93,7 @@ class HomeRhythmCard extends StatelessWidget {
                       backgroundColor: t.warmPlate(
                         theme.brightness == Brightness.dark,
                       ),
-                      child: Icon(
-                        Icons.local_fire_department_rounded,
-                        color: context.cozyColors.triggerMed,
-                        size: t.section,
-                      ),
+                      child: StreakFire(size: t.section, lit: streak > 0),
                     ),
                     SizedBox(width: t.small),
                     Expanded(
@@ -280,11 +277,7 @@ class HomeRhythmCard extends StatelessWidget {
                                           MoodArtwork.assetFor(mood) != null
                                       ? MoodArtwork(mood: mood, size: t.dayFace)
                                       : rested
-                                      ? Icon(
-                                          Icons.nightlight_outlined,
-                                          color: action,
-                                          size: t.section,
-                                        )
+                                      ? FrozenFire(size: t.dayFace)
                                       : completed
                                       ? Icon(
                                           Icons.circle,

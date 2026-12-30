@@ -95,13 +95,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             children: [
               SizedBox(height: 24),
               _FormField(
-                label: 'Current Password',
+                label: 'Current password',
                 controller: _currentController,
                 obscureText: true,
               ),
               SizedBox(height: 24),
               _FormField(
-                label: 'New Password',
+                label: 'New password',
                 controller: _newController,
                 obscureText: true,
                 onChanged: _onNewPasswordChanged,
@@ -110,13 +110,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               PasswordValidation(password: _newController.text),
               SizedBox(height: 24),
               _FormField(
-                label: 'Confirm New Password',
+                label: 'Confirm new password',
                 controller: _confirmController,
                 obscureText: true,
               ),
               SizedBox(height: 48),
               AppButton(
-                text: _isLoading ? 'Saving...' : 'Save Password',
+                text: _isLoading ? 'Saving...' : 'Save password',
                 onPressed:
                     _isLoading ||
                         !PasswordValidation.isStrong(_newController.text)
