@@ -511,7 +511,8 @@ class _HomeDesignCards extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     final upright =
         screen.shortestSide >= 600 &&
-        screen.height > screen.width &&
+        // An unfolded foldable is nearly square, so it reads like upright.
+        screen.height > screen.width * .9 &&
         CozyDuoLayout.separatingFold(context) == null &&
         MediaQuery.textScalerOf(context).scale(16) <= 22;
     final today = KeyedSubtree(

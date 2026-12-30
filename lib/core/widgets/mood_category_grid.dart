@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/cozy_colors.dart';
@@ -12,6 +14,7 @@ class MoodCategoryGrid extends StatelessWidget {
     required this.onSelected,
     this.selected,
     this.compact = false,
+    this.oneLineWhenLarge = false,
   });
   static const moods = [
     'angry',
@@ -24,6 +27,9 @@ class MoodCategoryGrid extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final String? selected;
   final bool compact;
+
+  /// On a tablet or unfolded foldable, show all six side by side.
+  final bool oneLineWhenLarge;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +44,7 @@ class MoodCategoryGrid extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, box) {
-        final labelStyle = GoogleFonts.outfit(
+        var labelStyle = GoogleFonts.outfit(
           fontSize: t.label,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
@@ -54,13 +60,27 @@ class MoodCategoryGrid extends StatelessWidget {
         final minimumWidth =
             label.width +
             (compact ? t.small * 2 : 2 * (horizontal + borderWidth));
+        final labelWidth = label.width;
         label.dispose();
+        // Six across, shrinking the names a little if needed but never past
+        // what stays readable; large text falls back to the grid.
+        final sixth = (box.maxWidth - t.small * 5) / 6;
+        final fit = math.min(1.0, (sixth - borderWidth * 2 - 4) / labelWidth);
+        final oneLine =
+            oneLineWhenLarge &&
+            MediaQuery.sizeOf(context).shortestSide >= 600 &&
+            t.label * fit >= 12;
+        if (oneLine) {
+          labelStyle = labelStyle.copyWith(fontSize: t.label * fit);
+        }
         // At large text sizes, let Home labels wrap instead of dropping to
         // one column while two tiles still have room for the artwork.
         final canPair = !compact && (box.maxWidth - t.small) / 2 >= t.face * 2;
-        final columns = ((box.maxWidth + t.small) / (minimumWidth + t.small))
-            .floor()
-            .clamp(canPair ? 2 : 1, 3);
+        final columns = oneLine
+            ? 6
+            : ((box.maxWidth + t.small) / (minimumWidth + t.small))
+                  .floor()
+                  .clamp(canPair ? 2 : 1, 3);
         final width = (box.maxWidth - t.small * (columns - 1)) / columns;
         return Wrap(
           spacing: t.small,
@@ -80,7 +100,7 @@ class MoodCategoryGrid extends StatelessWidget {
                       minHeight: compact ? t.compactTileHeight : t.tileHeight,
                     ),
                     padding: EdgeInsets.symmetric(
-                      horizontal: horizontal,
+                      horizontal: oneLine ? 2 : horizontal,
                       vertical: t.small,
                     ),
                     decoration: BoxDecoration(
@@ -108,11 +128,21 @@ class MoodCategoryGrid extends StatelessWidget {
                           size: compact ? t.compactFace : t.face,
                         ),
                         SizedBox(height: t.small),
-                        Text(
-                          '${mood[0].toUpperCase()}${mood.substring(1)}',
-                          textAlign: TextAlign.center,
-                          style: labelStyle,
-                        ),
+                        // Side by side, a name shrinks rather than breaks.
+                        if (oneLine)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${mood[0].toUpperCase()}${mood.substring(1)}',
+                              style: labelStyle,
+                            ),
+                          )
+                        else
+                          Text(
+                            '${mood[0].toUpperCase()}${mood.substring(1)}',
+                            textAlign: TextAlign.center,
+                            style: labelStyle,
+                          ),
                       ],
                     ),
                   ),

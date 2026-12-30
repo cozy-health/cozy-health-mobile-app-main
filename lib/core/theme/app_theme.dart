@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import '../widgets/tablet_column.dart';
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -34,9 +35,15 @@ class AppTheme {
   static const PageTransitionsTheme _nativePageTransitions =
       PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: TabletColumnTransitions(
+            PredictiveBackPageTransitionsBuilder(),
+          ),
+          TargetPlatform.iOS: TabletColumnTransitions(
+            CupertinoPageTransitionsBuilder(),
+          ),
+          TargetPlatform.macOS: TabletColumnTransitions(
+            CupertinoPageTransitionsBuilder(),
+          ),
         },
       );
 

@@ -8,6 +8,7 @@ class MoodChipsRow extends StatelessWidget {
   const MoodChipsRow({super.key});
   @override
   Widget build(BuildContext context) => MoodCategoryGrid(
+    oneLineWhenLarge: true,
     onSelected: (mood) {
       context.push<void>('${AppRouter.moodFeeling}?mood=$mood');
     },

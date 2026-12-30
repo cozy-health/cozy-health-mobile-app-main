@@ -25,6 +25,7 @@ import 'package:cozy_health/features/journal/presentation/screens/journal_screen
 import 'package:cozy_health/features/mood_check_in/presentation/screens/mood_feeling_screen.dart';
 import 'package:cozy_health/features/settings/presentation/screens/settings_screen.dart';
 import 'package:cozy_health/utils/screen_util.dart';
+import 'package:cozy_health/features/home/presentation/screens/main_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -72,9 +73,12 @@ void main() {
     await LocalDbService().settingsBox();
     await LocalDbService().preferencesBox();
     DemoMode.instance.enabled = true;
+    final settings = await LocalDbService().settingsBox();
+    await settings.put('has_seen_tour', true);
   });
 
   final screens = <String, Widget Function()>{
+    'tabs': () => const MainScreen(),
     'home': () => const HomeScreen(),
     'activity': () => const ActivityScreen(),
     'community': () => const CommunityHubScreen(),
@@ -87,50 +91,69 @@ void main() {
   for (final (shape, size) in const [
     ('up', Size(834, 1194)),
     ('side', Size(1194, 834)),
+    ('fold', Size(884, 841)),
+    ('duo-up', Size(669, 951)),
+    ('duo-side', Size(951, 669)),
+    ('duo-closed', Size(466, 678)),
+    ('phone', Size(390, 844)),
   ]) {
     for (final MapEntry(key: name, value: create) in screens.entries) {
-      testWidgets('$name $shape', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final router = GoRouter(
-          routes: [GoRoute(path: '/', builder: (_, _) => create())],
-        );
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: const ValueKey('capture'),
-            child: MaterialApp.router(
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              routerConfig: router,
-              builder: (context, child) {
-                ScreenUtil.init(context);
-                return child!;
-              },
-            ),
-          ),
-        );
-        for (var i = 0; i < 12; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      for (final dark in [false, true]) {
+        testWidgets('$name $shape dark=$dark', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final router = GoRouter(
+            routes: [
+              GoRoute(
+                path: '/',
+                name: name == 'tabs'
+                    ? 'home'
+                    : name == 'community'
+                    ? 'communityHub'
+                    : name,
+                builder: (_, _) => create(),
+              ),
+            ],
           );
-          await tester.pump(const Duration(milliseconds: 150));
-        }
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(const ValueKey('capture')),
-        );
-        await tester.runAsync(() async {
-          final image = await boundary.toImage();
-          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          await File(
-            'build/mood-selection-review/tab-$name-$shape.png',
-          ).writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
+          addTearDown(router.dispose);
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: const ValueKey('capture'),
+              child: MaterialApp.router(
+                debugShowCheckedModeBanner: false,
+                theme: dark ? AppTheme.dark : AppTheme.light,
+                routerConfig: router,
+                builder: (context, child) {
+                  ScreenUtil.init(context);
+                  return child!;
+                },
+              ),
+            ),
+          );
+          for (var i = 0; i < 12; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 40)),
+            );
+            await tester.pump(const Duration(milliseconds: 150));
+          }
+          final boundary = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(const ValueKey('capture')),
+          );
+          await tester.runAsync(() async {
+            final image = await boundary.toImage();
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            await File(
+              'build/mood-selection-review/tab-$name-$shape${dark ? '-dark' : ''}.png',
+            ).writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 5));
         });
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(seconds: 5));
-      });
+      }
     }
   }
 }

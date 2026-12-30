@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/tablet_column.dart';
 
 /// Root MediaQuery combines the saved app preference with device preferences.
 bool shouldReduceMotion(BuildContext context) =>
@@ -23,7 +24,7 @@ class NoMotionPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => child;
+  ) => tabletColumn(route, context, child);
 }
 
 ThemeData motionTheme(ThemeData theme, bool reduceMotion) => reduceMotion
