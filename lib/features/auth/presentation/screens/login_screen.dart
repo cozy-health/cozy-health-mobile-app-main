@@ -227,9 +227,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       );
     }
+    final w = context.cozyColors.wellness;
+
     return AuthScaffold(
       pinFooter: true,
-      title: 'Welcome back.',
+      title: 'Welcome back',
       subtitle: "It's good to see you again.",
       footer: AuthFooterLink(
         text: 'New here?',
@@ -246,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
           autofillHints: const [AutofillHints.email],
           enabled: !_busy,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         AuthTextField(
           label: 'Password',
           hint: 'Your password',
@@ -282,12 +284,15 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
               onPressed: _busy
                   ? null
                   : () => context.push(AppRouter.forgotPassword),
               child: Text(
                 'Forgot password?',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: 14,
+                  letterSpacing: 0,
                   color: wellnessAccentInk(
                     context,
                     background: context.cozyColors.wellness.canvas(
@@ -304,17 +309,21 @@ class _LoginScreenState extends State<LoginScreen> {
           SizedBox(height: context.cozyColors.wellness.small),
           Semantics(
             liveRegion: true,
-            child: InlineMessage(type: AuthMessageType.error, text: message),
+            child: InlineMessage(
+              type: AuthMessageType.error,
+              text: message,
+              panel: true,
+            ),
           ),
         ],
-        SizedBox(height: context.cozyColors.wellness.section),
+        SizedBox(height: w.gap),
         AuthPrimaryButton(
-          text: 'Log In',
+          text: 'Log in',
           onPressed: _busy ? null : _login,
           isLoading: _isLoading,
           loadingText: 'Signing in…',
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         Row(
           children: [
             Expanded(child: Divider(color: Theme.of(context).dividerColor)),
@@ -330,13 +339,13 @@ class _LoginScreenState extends State<LoginScreen> {
             Expanded(child: Divider(color: Theme.of(context).dividerColor)),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         GoogleAuthButton(
           enabled: !_busy,
           stayLoggedIn: _stayLoggedIn,
           onLoadingChanged: (value) => setState(() => _googleLoading = value),
         ),
-        if (_biometricAvailable) const SizedBox(height: 24),
+        if (_biometricAvailable) const SizedBox(height: 14),
         if (_biometricAvailable)
           AuthPrimaryButton(
             isLoading: _biometricLoading,

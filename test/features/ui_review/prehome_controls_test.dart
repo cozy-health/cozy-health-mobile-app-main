@@ -40,12 +40,12 @@ void main() {
     bool dark = false,
     bool large = false,
     bool keyboard = false,
+    Size? viewport,
     bool landscape = false,
   }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = landscape
-        ? const Size(667, 375)
-        : const Size(320, 812);
+    tester.view.physicalSize =
+        viewport ?? (landscape ? const Size(667, 375) : const Size(320, 812));
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
@@ -75,6 +75,43 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  }
+
+  for (final size in const [
+    Size(360, 640),
+    Size(390, 844),
+    Size(430, 932),
+    Size(768, 1024),
+    Size(1024, 768),
+  ]) {
+    testWidgets('Forms scroll above keyboard at 200% $size', (tester) async {
+      for (final screen in const [
+        CreateAccountScreen(),
+        LoginScreen(),
+        ForgotPasswordScreen(),
+      ]) {
+        await mount(
+          tester,
+          screen,
+          viewport: size,
+          keyboard: true,
+          large: true,
+        );
+        await tester.pumpAndSettle();
+        for (final item in [
+          ...find.byType(TextField).evaluate(),
+          ...find.byType(AuthPrimaryButton).evaluate(),
+          ...find.byType(AuthFooterLink).evaluate(),
+        ]) {
+          await Scrollable.ensureVisible(item, alignment: .5);
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(find.byWidget(item.widget));
+          expect(rect.top, greaterThanOrEqualTo(-.1));
+          expect(rect.bottom, lessThanOrEqualTo(size.height - 280 + .1));
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
   }
 
   Future<void> snap(WidgetTester tester, String name) async {
@@ -230,7 +267,7 @@ void main() {
 
       final fields = find.byType(EditableText);
       await tester.enterText(fields.first, 'audit@example.test');
-      await tap('Send Code');
+      await tap('Send code');
       await tester.enterText(fields.first, '123456');
       await tap('Continue');
       await tester.enterText(fields.first, 'SyntheticPass9!');
@@ -245,14 +282,14 @@ void main() {
       await tester.enterText(fields.last, 'SyntheticPass9!');
 
       transport.status = 400;
-      await tap('Reset Password');
+      await tap('Reset password');
       expect(
         find.text(
           'That code is invalid or expired. Enter it again or request a new one.',
         ),
         findsOneWidget,
       );
-      expect(find.text('Reset Password'), findsNothing);
+      expect(find.text('Reset password'), findsNothing);
       expect(
         tester.widget<EditableText>(fields.first).controller.text,
         isEmpty,
@@ -266,7 +303,7 @@ void main() {
         tester.widget<EditableText>(fields.first).controller.text,
         'SyntheticPass9!',
       );
-      await tap('Reset Password');
+      await tap('Reset password');
       expect(find.text('Password updated'), findsOneWidget);
       expect(
         transport.paths.where((path) => path == '/auth/forgot-password'),
@@ -299,8 +336,8 @@ void main() {
         find.byType(EditableText).first,
         'audit@example.test',
       );
-      await tester.ensureVisible(find.text('Send Code'));
-      await tester.tap(find.text('Send Code'));
+      await tester.ensureVisible(find.text('Send code'));
+      await tester.tap(find.text('Send code'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await snap(tester, 'reset-code-$mode');
@@ -312,13 +349,13 @@ void main() {
       final fields = find.byType(EditableText);
       await tester.enterText(fields.first, 'SyntheticPass9!');
       await tester.enterText(fields.last, 'SyntheticPass9!');
-      await tester.ensureVisible(find.text('Reset Password'));
+      await tester.ensureVisible(find.text('Reset password'));
       await snap(tester, 'reset-new-password-$mode');
-      await tester.tap(find.text('Reset Password'));
+      await tester.tap(find.text('Reset password'));
       await tester.pumpAndSettle();
       expect(find.text('Password updated'), findsOneWidget);
-      await tester.ensureVisible(find.text('Back to Log In'));
-      expect(find.text('Back to Log In').hitTestable(), findsOneWidget);
+      await tester.ensureVisible(find.text('Back to log in'));
+      expect(find.text('Back to log in').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await snap(tester, 'reset-success-$mode');
     });

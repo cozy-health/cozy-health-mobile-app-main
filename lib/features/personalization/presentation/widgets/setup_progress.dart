@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/wellness_panel.dart';
+
 /// "1 of 2" bar shared by the two short setup steps after sign-up.
 class SetupProgress extends StatelessWidget {
   const SetupProgress({super.key, required this.step, this.total = 2});
@@ -35,6 +38,33 @@ class SetupProgress extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class SetupSkipButton extends StatelessWidget {
+  const SetupSkipButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+  });
+  final String text;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: wellnessAccentInk(context),
+        ),
+      ),
+      child: AppButton(
+        text: text,
+        role: AppButtonRole.tertiary,
+        onPressed: onPressed,
       ),
     );
   }

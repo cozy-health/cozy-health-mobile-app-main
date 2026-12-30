@@ -1,3 +1,6 @@
+import '../theme/cozy_colors.dart';
+import 'app_scroll_body.dart';
+import 'state_art.dart';
 import 'blocking_layout.dart';
 import 'cozy_dialog.dart';
 import 'wellness_panel.dart';
@@ -405,89 +408,135 @@ class _ConsentGateState extends State<ConsentGate> with WidgetsBindingObserver {
       StartupCover.ready(context);
       final doc = required.first;
       final theme = Theme.of(context);
+      final updated = _state!.records.any(
+        (record) =>
+            record['document_type'] == doc.type &&
+            record['version'] != doc.version,
+      );
+      final w = context.cozyColors.wellness;
       return Scaffold(
+        backgroundColor: w.canvas(
+          theme.brightness,
+          MediaQuery.highContrastOf(context),
+        ),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.observeRoutes)
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      onPressed: _busy ? null : _logOut,
-                      child: const Text('Log out'),
-                    ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: w.onboardingContentWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: AppScrollBody(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.observeRoutes)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: _busy ? null : _logOut,
+                            child: const Text('Log out'),
+                          ),
+                        ),
+                      const Spacer(),
+                      const Center(
+                        child: StateArt(icon: Icons.description_outlined),
+                      ),
+                      SizedBox(height: w.contentGap),
+                      Text(
+                        !updated ? doc.title : 'Our terms have changed',
+                        textAlign: TextAlign.center,
+                        style: w.entryHeading(context),
+                      ),
+                      SizedBox(height: w.small),
+                      Text(
+                        !updated
+                            ? 'Read this, then accept to continue.'
+                            : 'Review what changed, then accept to continue.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      SizedBox(height: w.section),
+                      const Spacer(),
+                      WellnessPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (updated)
+                              Text(
+                                doc.title,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            SizedBox(height: w.small),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    MediaQuery.sizeOf(context).height * .25,
+                              ),
+                              child: SingleChildScrollView(
+                                child: Text(
+                                  doc.content!,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: w.primaryText(context),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ],
+                      if (doc.url != null)
+                        TextButton(
+                          onPressed: () => LegalDocuments.open(doc.url),
+                          child: const Text('Read online'),
+                        ),
+                      if (doc.type == 'health_data')
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _healthChoices.contains(doc.version),
+                          title: const Text(
+                            'I explicitly consent to the health-data processing described above.',
+                          ),
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() {
+                                  if (value == true) {
+                                    _healthChoices.add(doc.version);
+                                  } else {
+                                    _healthChoices.remove(doc.version);
+                                  }
+                                }),
+                        ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: Size.fromHeight(w.buttonHeight),
+                        ),
+                        onPressed:
+                            _busy ||
+                                (doc.type == 'health_data' &&
+                                    !_healthChoices.contains(doc.version))
+                            ? null
+                            : () => _accept(doc),
+                        child: Text(_busy ? 'Saving…' : 'Accept'),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            AppRouter.router.go(AppRouter.crisisHub),
+                        child: const Text('Get urgent support'),
+                      ),
+                    ],
                   ),
-                Text(
-                  doc.title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Read this, then accept to continue.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: WellnessPanel(
-                    child: SingleChildScrollView(child: Text(doc.content!)),
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
-                if (doc.url != null)
-                  TextButton(
-                    onPressed: () => LegalDocuments.open(doc.url),
-                    child: const Text('Read online'),
-                  ),
-                if (doc.type == 'health_data')
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _healthChoices.contains(doc.version),
-                    title: const Text(
-                      'I explicitly consent to the health-data processing described above.',
-                    ),
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() {
-                            if (value == true) {
-                              _healthChoices.add(doc.version);
-                            } else {
-                              _healthChoices.remove(doc.version);
-                            }
-                          }),
-                  ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  onPressed:
-                      _busy ||
-                          (doc.type == 'health_data' &&
-                              !_healthChoices.contains(doc.version))
-                      ? null
-                      : () => _accept(doc),
-                  child: Text(_busy ? 'Saving…' : 'Accept'),
-                ),
-                TextButton(
-                  onPressed: () => AppRouter.router.go(AppRouter.crisisHub),
-                  child: const Text('Get urgent support'),
-                ),
-              ],
+              ),
             ),
           ),
         ),

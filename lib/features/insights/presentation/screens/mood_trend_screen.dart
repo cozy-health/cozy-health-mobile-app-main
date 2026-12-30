@@ -307,6 +307,15 @@ class _MoodAreaChartPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round,
       );
+      paintChartDots(
+        canvas,
+        size,
+        data,
+        maxData,
+        line: colors.primary,
+        fill: colors.surface,
+        progress: animationValue,
+      );
     }
   }
 

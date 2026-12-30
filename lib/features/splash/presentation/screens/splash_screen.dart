@@ -1,3 +1,4 @@
+import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/services/guest_session_service.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -129,6 +130,11 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Scaffold(body: Center(child: const StartupIcon()));
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.cozyColors.wellness.canvas(
+      Theme.of(context).brightness,
+      MediaQuery.highContrastOf(context),
+    ),
+    body: const Center(child: StartupIcon()),
+  );
 }

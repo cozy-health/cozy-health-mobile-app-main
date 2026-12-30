@@ -212,6 +212,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(),
       builder: (context) => MenuSheet(
         children: ['Warm', 'Neutral', 'Direct']

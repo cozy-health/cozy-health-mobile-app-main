@@ -209,7 +209,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       footer: _step == 0
           ? AuthFooterLink(
               text: 'Remembered it?',
-              action: 'Log In',
+              action: 'Log in',
               onTap: () => context.go(AppRouter.login),
             )
           : null,
@@ -232,9 +232,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             SizedBox(height: tokens.small),
             inlineError(requestError),
           ],
-          const SizedBox(height: 32),
+          const SizedBox(height: 14),
           AuthPrimaryButton(
-            text: 'Send Code',
+            text: 'Send code',
             onPressed: _isLoading ? null : _sendCode,
             isLoading: _isLoading,
             loadingText: 'Sending code…',
@@ -249,7 +249,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           Center(
             child: AuthOtpInput(
               controller: _otpController,
-              hasError: _otpError != null,
               enabled: !_isLoading,
             ),
           ),
@@ -257,7 +256,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             const SizedBox(height: 12),
             inlineError(_otpError!),
           ],
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
+          AuthPrimaryButton(
+            text: 'Continue',
+            onPressed: _isLoading ? null : _verifyCode,
+          ),
+          const SizedBox(height: 4),
           Center(
             child: TextButton(
               onPressed: _isLoading ? null : _sendCode,
@@ -271,7 +275,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       MediaQuery.highContrastOf(context),
                     ),
                   ),
-                  decoration: TextDecoration.underline,
                 ),
               ),
             ),
@@ -280,27 +283,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             SizedBox(height: tokens.small),
             inlineError(requestError),
           ],
-          const SizedBox(height: 32),
-          AuthPrimaryButton(
-            text: 'Continue',
-            onPressed: _isLoading ? null : _verifyCode,
-          ),
-          const SizedBox(height: 24),
-          AuthFooterLink(
-            text: 'Wrong email?',
-            action: 'Change it',
-            onTap: () {
-              if (_isLoading) return;
-              setState(() {
-                _clearErrors();
-                _step = 0;
-              });
-            },
+          const SizedBox(height: 2),
+          Center(
+            child: AuthFooterLink(
+              text: 'Wrong email?',
+              action: 'Change it',
+              onTap: () {
+                if (_isLoading) return;
+                setState(() {
+                  _clearErrors();
+                  _step = 0;
+                });
+              },
+            ),
           ),
         ],
         if (_step == 2) ...[
           AuthTextField(
-            label: 'New Password',
+            label: 'New password',
+            hint: 'Create a password',
             autofillHints: const [AutofillHints.newPassword],
             error: _passwordError,
             controller: _passwordController,
@@ -310,9 +311,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 12),
           PasswordValidation(password: _passwordController.text),
-          const SizedBox(height: 24),
+          const SizedBox(height: 14),
           AuthTextField(
-            label: 'Confirm New Password',
+            label: 'Confirm new password',
+            hint: 'Re-enter your password',
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.done,
             onSubmitted: (_) {
@@ -327,9 +329,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             SizedBox(height: tokens.small),
             inlineError(resetError),
           ],
-          const SizedBox(height: 32),
+          const SizedBox(height: 14),
           AuthPrimaryButton(
-            text: 'Reset Password',
+            text: 'Reset password',
             onPressed:
                 _isLoading ||
                     !PasswordValidation.isStrong(_passwordController.text)
@@ -338,12 +340,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             isLoading: _isLoading,
             loadingText: 'Saving password…',
           ),
-          AuthFooterLink(
-            text: 'Need a different code?',
-            action: 'Change code',
-            onTap: () {
-              if (!_isLoading) _editCode();
-            },
+          Center(
+            child: AuthFooterLink(
+              text: 'Need a different code?',
+              action: 'Change code',
+              onTap: () {
+                if (!_isLoading) _editCode();
+              },
+            ),
           ),
         ],
       ],
@@ -359,30 +363,19 @@ class _Success extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: context.cozyColors.wellness.canvas(
+        Theme.of(context).brightness,
+        MediaQuery.highContrastOf(context),
+      ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: AppScrollBody(
             child: Column(
               children: [
                 const Spacer(),
-                Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: .12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check,
-                    color: wellnessAccentInk(context),
-                    size: 44,
-                  ),
-                ),
-                const SizedBox(height: 24),
+                const AuthSuccessMark(),
+                const SizedBox(height: 14),
                 Text(
                   'Password updated',
                   textAlign: TextAlign.center,
@@ -403,7 +396,7 @@ class _Success extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                AuthPrimaryButton(text: 'Back to Log In', onPressed: onLogin),
+                AuthPrimaryButton(text: 'Back to log in', onPressed: onLogin),
               ],
             ),
           ),

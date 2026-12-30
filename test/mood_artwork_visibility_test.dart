@@ -309,7 +309,7 @@ void main() {
             size: const Size(375, 812),
           );
           await captureMoodReview(tester, '$_prefix-$name-saved');
-          expect(find.text('Entry saved.'), findsOneWidget);
+          expect(find.text('Entry saved'), findsOneWidget);
         });
       }
     }

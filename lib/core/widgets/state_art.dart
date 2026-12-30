@@ -1,19 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'wellness_panel.dart';
 
 /// Drawing for empty and failed states: an icon in a soft circle, or a sprout.
 /// It grows in once and then stays still, so nothing loops on a quiet screen.
 class StateArt extends StatelessWidget {
-  const StateArt({super.key, this.icon}) : sheet = false, done = false;
+  const StateArt({super.key, this.icon})
+    : sheet = false,
+      done = false,
+      asset = null;
+
+  /// One of the app's own pictures, inside the round backdrop.
+  const StateArt.asset(this.asset, {super.key})
+    : icon = null,
+      sheet = false,
+      done = false;
 
   /// A page with lines on it, for reading and questions.
-  const StateArt.sheet({super.key}) : icon = null, sheet = true, done = false;
+  const StateArt.sheet({super.key})
+    : icon = null,
+      sheet = true,
+      done = false,
+      asset = null;
 
   /// A solid tick, for something that is finished.
-  const StateArt.done({super.key}) : icon = null, sheet = false, done = true;
+  const StateArt.done({super.key})
+    : icon = null,
+      sheet = false,
+      done = true,
+      asset = null;
 
   final IconData? icon;
+  final String? asset;
   final bool sheet, done;
 
   @override
@@ -26,7 +45,7 @@ class StateArt extends StatelessWidget {
             size: const Size(150, 150),
             painter: _Sheet(color, Theme.of(context).colorScheme.surface),
           )
-        : icon == null
+        : icon == null && asset == null
         ? CustomPaint(size: const Size(150, 150), painter: _Sprout(color))
         : Container(
             width: 120,
@@ -35,7 +54,10 @@ class StateArt extends StatelessWidget {
               color: color.withValues(alpha: .12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 48, color: color),
+            alignment: Alignment.center,
+            child: asset == null
+                ? Icon(icon, size: 48, color: color)
+                : SvgPicture.asset(asset!, width: 84, height: 84),
           );
     if (MediaQuery.disableAnimationsOf(context)) {
       return ExcludeSemantics(child: art);

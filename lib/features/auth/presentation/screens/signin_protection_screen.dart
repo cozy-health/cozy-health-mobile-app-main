@@ -247,6 +247,17 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
     final delivery = challenge?.emailDelivery;
     final emailStep =
         !widget.settings && checking && challenge?.method == 'email';
+    final expiry = Text(
+      _model.secondsLeft > 0
+          ? 'Check expires in ${_model.secondsLeft ~/ 60}m ${_model.secondsLeft % 60}s.'
+          : 'This check has expired. Start sign-in again.',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        fontSize: 13,
+        letterSpacing: 0,
+        height: 1.4,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
     return PopScope<Map<String, dynamic>>(
       canPop: !_model.busy,
       onPopInvokedWithResult: (didPop, _) {
@@ -254,7 +265,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
       },
       child: AuthScaffold(
         title: emailStep
-            ? 'Check your email.'
+            ? 'Check your email'
             : widget.settings
             ? 'Sign-in protection'
             : 'Confirm your sign-in',
@@ -274,16 +285,6 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
           if (_model.blockedSeconds > 0)
             Text('Try again in ${_model.blockedSeconds} seconds.'),
           if (checking && challenge != null) ...[
-            Text(
-              _model.secondsLeft > 0
-                  ? 'Check expires in ${_model.secondsLeft ~/ 60}m ${_model.secondsLeft % 60}s.'
-                  : 'This check has expired. Start sign-in again.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
             if (challenge.method == 'email') ...[
               Text(
                 'Six-digit email code',
@@ -296,6 +297,7 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                 enabled: enabled,
               ),
               const SizedBox(height: 12),
+              expiry,
               Text(
                 delivery == 'queued'
                     ? 'A code is queued for email delivery. Check your inbox and spam folder.'
@@ -304,10 +306,15 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
                     : 'Use the latest code from your email.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontSize: 13,
+                  letterSpacing: 0,
+                  height: 1.4,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ] else ...[
+              expiry,
+              const SizedBox(height: 16),
+
               const Text('Answer the two questions you previously chose.'),
               for (var i = 0; i < challenge.questions.length; i++) ...[
                 AuthTextField(
@@ -331,7 +338,15 @@ class _SignInProtectionScreenState extends State<SignInProtectionScreen> {
             Center(
               child: TextButton(
                 key: const ValueKey('protection-resend'),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  disabledForegroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant,
+                  textStyle: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                ),
                 onPressed: _model.canResend
                     ? () {
                         _clearSecrets();

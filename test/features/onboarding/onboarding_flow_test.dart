@@ -187,8 +187,31 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('Understand Your Emotions'), findsOneWidget);
+    expect(find.text('Understand your emotions'), findsOneWidget);
   });
+
+  testWidgets(
+    'Page bar stays put and follows the finger, including reduced motion',
+    (tester) async {
+      await mount(tester, reduceMotion: true);
+      final bar = find.byKey(const ValueKey('intro-page-bar'));
+      expect(bar, findsOneWidget);
+      final start = tester.getTopLeft(bar);
+      final pages = find.byType(PageView);
+      final drag = await tester.startGesture(tester.getCenter(pages));
+      await drag.moveBy(const Offset(-32, 0));
+      await tester.pump();
+      await drag.moveBy(Offset(-tester.getSize(pages).width * .25, 0));
+      await tester.pump();
+      final moved = tester.getTopLeft(bar);
+      // Part way to the next segment, on the same line.
+      expect(moved.dx, greaterThan(start.dx));
+      expect(moved.dx, lessThan(start.dx + tester.getSize(bar).width));
+      expect(moved.dy, start.dy);
+      await drag.cancel();
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'One introduction leads to account choice with no preferences required',

@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/services/local_db_service.dart';
@@ -8,7 +9,6 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../settings/data/profile_repository.dart';
 import 'setup_progress.dart';
-import '../../../../core/widgets/wellness_panel.dart';
 
 /// Offers one daily check-in reminder at a time of day the person picks.
 class ReminderStep extends StatefulWidget {
@@ -21,24 +21,9 @@ class ReminderStep extends StatefulWidget {
 
 class _ReminderStepState extends State<ReminderStep> {
   static const _times = [
-    (
-      label: 'Morning',
-      shown: '8:00 AM',
-      value: '08:00',
-      icon: Icons.wb_sunny_outlined,
-    ),
-    (
-      label: 'Afternoon',
-      shown: '1:00 PM',
-      value: '13:00',
-      icon: Icons.schedule,
-    ),
-    (
-      label: 'Evening',
-      shown: '8:00 PM',
-      value: '20:00',
-      icon: Icons.nightlight_outlined,
-    ),
+    (label: 'Morning', shown: '8:00 AM', value: '08:00', icon: 'morning'),
+    (label: 'Afternoon', shown: '1:00 PM', value: '13:00', icon: 'afternoon'),
+    (label: 'Evening', shown: '8:00 PM', value: '20:00', icon: 'evening'),
   ];
 
   final _owner = LocalDbService().activeUserId;
@@ -112,10 +97,10 @@ class _ReminderStepState extends State<ReminderStep> {
     final colors = theme.colorScheme;
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
-        padding: EdgeInsets.all(w.page),
+        padding: EdgeInsets.symmetric(horizontal: w.page, vertical: w.tight),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: (box.maxHeight - w.page * 2).clamp(0, double.infinity),
+            minHeight: (box.maxHeight - w.tight * 2).clamp(0, double.infinity),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,9 +121,7 @@ class _ReminderStepState extends State<ReminderStep> {
                   const SizedBox(height: 10),
                   Text(
                     'A gentle check-in once a day. You can change this later.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: w.entryBody(context),
                   ),
                   for (final time in _times) ...[
                     const SizedBox(height: 14),
@@ -158,9 +141,9 @@ class _ReminderStepState extends State<ReminderStep> {
                         decoration: BoxDecoration(
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(20),
-                          // Both states keep a 2px edge so nothing shifts.
+
                           border: Border.all(
-                            width: 2,
+                            width: _chosen == time.value ? 2 : 1,
                             color: _chosen == time.value
                                 ? colors.primary
                                 : colors.outlineVariant,
@@ -175,25 +158,35 @@ class _ReminderStepState extends State<ReminderStep> {
                                 color: colors.primary.withValues(alpha: .12),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Icon(
-                                time.icon,
-                                color: wellnessAccentInk(context),
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  'assets/svg/reminder_${time.icon}.svg',
+                                  width: 28,
+                                  height: 28,
+                                  excludeFromSemantics: true,
+                                  colorFilter: ColorFilter.mode(
+                                    w.reminderInk(
+                                      time.icon,
+                                      theme.brightness == Brightness.dark,
+                                    ),
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Text(
                                 time.label,
-                                style: theme.textTheme.titleMedium,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              time.shown,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
+                            Text(time.shown, style: w.entryBody(context)),
                           ],
                         ),
                       ),
@@ -223,10 +216,10 @@ class _ReminderStepState extends State<ReminderStep> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    AppButton(
+                    SetupSkipButton(
                       key: const ValueKey('reminder-skip'),
                       text: 'Not now',
-                      role: AppButtonRole.tertiary,
+
                       onPressed: _busy ? null : _skip,
                     ),
                   ],

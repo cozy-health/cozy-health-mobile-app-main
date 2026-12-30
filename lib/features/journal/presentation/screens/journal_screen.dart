@@ -618,10 +618,8 @@ class _JournalScreenState extends State<JournalScreen>
   }
 
   void _showEntryMenu(JournalEntry entry) {
-    showModalBottomSheet<void>(
+    showWellnessSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
       builder: (context) => _EntryMoreSheet(
         onEdit: () {
           Navigator.pop(context);
@@ -644,10 +642,8 @@ class _JournalScreenState extends State<JournalScreen>
   }
 
   void _showFilterSheet() {
-    showModalBottomSheet<void>(
+    showWellnessSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
       builder: (context) => _FilterSheet(
         selectedTags: _activeTags,
         dateRange: _dateRange,
@@ -1328,10 +1324,8 @@ class _JournalSearchScreenState extends State<JournalSearchScreen> {
   }
 
   void _showFilter() {
-    showModalBottomSheet<void>(
+    showWellnessSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
       builder: (context) => _FilterSheet(
         selectedTags: _tags,
         dateRange: _dateRange,
@@ -1593,10 +1587,8 @@ class JournalEntryDetailScreen extends StatelessWidget {
   }
 
   void _showMenu(BuildContext context) {
-    showModalBottomSheet<void>(
+    showWellnessSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(),
       builder: (sheetContext) => _EntryMoreSheet(
         onEdit: () {
           Navigator.pop(sheetContext);
@@ -1895,23 +1887,24 @@ class _EntryTypePicker extends StatelessWidget {
   Widget build(BuildContext context) => WellnessSheet(
     title: 'Start a journal entry',
     children: [
-      Text(
-        'Choose how you want to capture your thoughts.',
-        style: Theme.of(context).textTheme.bodyLarge,
-      ),
-      SizedBox(height: context.cozyColors.wellness.section),
       WellnessSheetOption(
         label: 'Write freely',
+        icon: Icons.edit_outlined,
+        outlined: false,
         subtitle: 'Start a blank entry and write your thoughts.',
         onPressed: onFree,
       ),
       WellnessSheetOption(
         label: 'Write with a prompt',
+        icon: Icons.lightbulb_outline_rounded,
+        outlined: false,
         subtitle: 'Choose a question to help you get started.',
         onPressed: onGuided,
       ),
       WellnessSheetOption(
         label: 'Record a voice note',
+        icon: Icons.mic_none_rounded,
+        outlined: false,
         subtitle: 'Record your thoughts using your microphone.',
         onPressed: onVoice,
       ),
@@ -2061,85 +2054,44 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget build(BuildContext context) {
     const tags = ['work', 'family', 'sleep', 'mood', 'health', 'self'];
     const ranges = ['Last 7 days', 'Last 30 days', 'All time'];
-    return _BottomSheetFrame(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Filter',
-            style: AppTextStyles.heading2.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Tags',
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: tags.map((tag) {
-              final selected = _tags.contains(tag);
-              return FilterChip(
-                label: Text('#$tag'),
-                selected: selected,
-                onSelected: (_) => setState(
-                  () => selected ? _tags.remove(tag) : _tags.add(tag),
-                ),
-                selectedColor: AppColors.primarySubtle,
-              );
-            }).toList(),
-          ),
-          SizedBox(height: 20),
-          Text(
-            'Date range',
-            style: AppTextStyles.body1.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+    final w = context.cozyColors.wellness;
+    final heading = Theme.of(
+      context,
+    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600);
+    Widget chips(List<Widget> children) => Padding(
+      padding: EdgeInsets.only(top: w.small, bottom: w.gap),
+      child: Wrap(spacing: w.small, runSpacing: w.small, children: children),
+    );
+    return WellnessSheet(
+      title: 'Filter',
+      children: [
+        Text('Date range', style: heading),
+        chips([
           for (final range in ranges)
-            InkWell(
-              onTap: () => setState(() => _dateRange = range),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  children: [
-                    Icon(
-                      _dateRange == range
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: _dateRange == range
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    SizedBox(width: 12),
-                    Text(
-                      range,
-                      style: AppTextStyles.body1.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            ChoiceChip(
+              label: Text(range),
+              selected: _dateRange == range,
+              showCheckmark: false,
+              onSelected: (_) => setState(() => _dateRange = range),
             ),
-          SizedBox(height: 12),
-          _PrimaryButton(
-            label: 'Apply filters',
-            onPressed: () => widget.onApply(_tags, _dateRange),
-          ),
-          SizedBox(height: 12),
-          _SecondaryButton(label: 'Clear all', onPressed: widget.onClear),
-        ],
-      ),
+        ]),
+        Text('Tags', style: heading),
+        chips([
+          for (final tag in tags)
+            FilterChip(
+              label: Text('#$tag'),
+              selected: _tags.contains(tag),
+              onSelected: (on) =>
+                  setState(() => on ? _tags.add(tag) : _tags.remove(tag)),
+            ),
+        ]),
+        _PrimaryButton(
+          label: 'Apply filters',
+          onPressed: () => widget.onApply(_tags, _dateRange),
+        ),
+        SizedBox(height: w.small),
+        _SecondaryButton(label: 'Clear all', onPressed: widget.onClear),
+      ],
     );
   }
 }
@@ -2158,21 +2110,29 @@ class _EntryMoreSheet extends StatelessWidget {
     children: [
       WellnessSheetOption(
         label: 'Edit entry',
+        icon: Icons.edit_outlined,
+        outlined: false,
         subtitle: 'Change this entry.',
         onPressed: onEdit,
       ),
       WellnessSheetOption(
         label: 'Add a tag',
+        icon: Icons.sell_outlined,
+        outlined: false,
         subtitle: 'Add a label to help find this entry later.',
         onPressed: onAddTag,
       ),
       WellnessSheetOption(
         label: 'Share with provider',
+        icon: Icons.ios_share_rounded,
+        outlined: false,
         subtitle: 'Send a reviewed copy to a provider you choose.',
         onPressed: onShare,
       ),
       WellnessSheetOption(
         label: 'Delete entry',
+        icon: Icons.delete_outline_rounded,
+        outlined: false,
         subtitle: 'Remove this entry from your journal.',
         destructive: true,
         onPressed: onDelete,
@@ -2437,32 +2397,6 @@ class _JournalSubScaffold extends StatelessWidget {
             ),
             Expanded(child: child),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BottomSheetFrame extends StatelessWidget {
-  const _BottomSheetFrame({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-          child: Material(
-            color: Theme.of(context).bottomSheetTheme.backgroundColor,
-            shape: AppSurface.shape(context, BorderRadius.circular(24)),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: EdgeInsets.all(20 + AppSurface.side(context).width),
-              child: child,
-            ),
-          ),
         ),
       ),
     );

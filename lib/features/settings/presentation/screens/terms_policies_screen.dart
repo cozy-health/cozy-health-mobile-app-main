@@ -102,7 +102,7 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
         : 'Effective ${DateFormat('d MMMM yyyy', 'en_US').format(effective)}';
     return Text(
       'Version ${doc['version']} · $status',
-      style: Theme.of(context).textTheme.bodyMedium,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
     );
   }
 
@@ -128,7 +128,14 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
   );
   @override
   Widget build(BuildContext context) => SettingsReferenceScaffold(
-    appBar: AppBar(title: Text(widget.title)),
+    appBar: AppBar(
+      title: Text(
+        widget.title,
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -167,116 +174,154 @@ class _TermsPoliciesScreenState extends State<TermsPoliciesScreen> {
                   'This document is not included in this build. Contact Team@cozyhealth.org for help.',
                 );
               }
-              return FadeIn(
-                child: ListView(
-                  padding: const EdgeInsets.all(pageGutter),
-                  children: _documentId == null
-                      ? [
-                          const Text(
-                            'Read the documents included with this app, even when offline. Each document shows its version and status. Reading a document does not record acceptance.',
-                          ),
-                          const SizedBox(height: 24),
-                          for (final doc in docs) ...[
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surface,
-                                border: AppSurface.border(context),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: AppPressable(
-                                key: ValueKey('legal-document-${doc['id']}'),
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => TermsPoliciesScreen(
-                                      title: doc['title'] as String,
-                                      documentId: doc['id'] as String,
-                                      loadDocuments: widget.loadDocuments,
-                                      openLink: widget.openLink,
-                                    ),
+              final pinned =
+                  _documentId != null &&
+                  MediaQuery.sizeOf(context).height >= 560 &&
+                  MediaQuery.textScalerOf(context).scale(16) < 25;
+              Widget online(Map<String, dynamic> doc) => AppButton(
+                key: ValueKey('legal-${doc['id']}'),
+                text: 'Read current document online',
+                onPressed: () => _open(doc['route'] as String?),
+              );
+              final content = ListView(
+                padding: const EdgeInsets.all(pageGutter),
+                children: _documentId == null
+                    ? [
+                        const Text(
+                          'Read the documents included with this app, even when offline. Each document shows its version and status. Reading a document does not record acceptance.',
+                        ),
+                        const SizedBox(height: 24),
+                        for (final doc in docs) ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              border: AppSurface.border(context),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: AppPressable(
+                              key: ValueKey('legal-document-${doc['id']}'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => TermsPoliciesScreen(
+                                    title: doc['title'] as String,
+                                    documentId: doc['id'] as String,
+                                    loadDocuments: widget.loadDocuments,
+                                    openLink: widget.openLink,
                                   ),
                                 ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.description_outlined,
-                                        color: wellnessAccentInk(context),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.description_outlined,
+                                      color: wellnessAccentInk(context),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            doc['title'] as String,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          _status(doc),
+                                        ],
                                       ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              doc['title'] as String,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.titleMedium,
-                                            ),
-                                            const SizedBox(height: 8),
-                                            _status(doc),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      const Icon(Icons.chevron_right),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Icon(Icons.chevron_right),
+                                  ],
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        AppButton(
+                          key: const ValueKey('legal-licenses'),
+                          text: 'Open source licenses',
+                          isOutlined: true,
+                          onPressed: _licenses,
+                        ),
+                      ]
+                    : [
+                        for (final doc in docs) ...[
+                          _status(doc),
+                          const SizedBox(height: 12),
+                          Text(
+                            doc['title'] as String,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: 16),
+                          for (final section in doc['sections'] as List) ...[
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                section['heading'] as String,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                            for (final paragraph
+                                in section['paragraphs'] as List)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: SelectableText(
+                                  paragraph as String,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 15,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                        height: 1.5,
+                                      ),
+                                ),
+                              ),
+                            const SizedBox(height: 16),
                           ],
+                          if (doc['updated'] is String)
+                            Text('Document updated: ${doc['updated']}'),
                           AppButton(
                             key: const ValueKey('legal-licenses'),
                             text: 'Open source licenses',
-                            isOutlined: true,
+                            role: AppButtonRole.tertiary,
                             onPressed: _licenses,
                           ),
-                        ]
-                      : [
-                          for (final doc in docs) ...[
-                            Text(
-                              doc['title'] as String,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            _status(doc),
-                            if (doc['updated'] is String)
-                              Text('Document updated: ${doc['updated']}'),
-                            const SizedBox(height: 24),
-                            for (final section in doc['sections'] as List) ...[
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  section['heading'] as String,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                              ),
-                              for (final paragraph
-                                  in section['paragraphs'] as List)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  child: SelectableText(paragraph as String),
-                                ),
-                              const SizedBox(height: 16),
-                            ],
-                            const SizedBox(height: 12),
-                            AppButton(
-                              key: ValueKey('legal-${doc['id']}'),
-                              text: 'Read current document online',
-                              isOutlined: true,
-                              onPressed: () => _open(doc['route'] as String?),
-                            ),
-                          ],
+                          const SizedBox(height: 12),
+                          if (!pinned) online(doc),
                         ],
-                ),
+                      ],
+              );
+              return FadeIn(
+                child: pinned
+                    ? Column(
+                        children: [
+                          Expanded(child: content),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              pageGutter,
+                              8,
+                              pageGutter,
+                              12,
+                            ),
+                            child: online(docs.first),
+                          ),
+                        ],
+                      )
+                    : content,
               );
             },
           ),

@@ -38,7 +38,8 @@ void main() {
             ),
           ),
         );
-        expect(find.text('Moderate · 3 out of 5'), findsOneWidget);
+        expect(find.text('Moderate'), findsOneWidget);
+        expect(find.text('3 out of 5'), findsOneWidget);
         final preview = find.byKey(const ValueKey('intensity-mood-scale'));
         final initialScale = tester.widget<AnimatedScale>(preview).scale;
         expect(
@@ -57,7 +58,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(value, level);
           expect(
-            find.text('${labels[level - 1]} · $level out of 5'),
+            find.text('$level out of 5'),
             findsOneWidget,
           );
           expect(

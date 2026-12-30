@@ -68,7 +68,7 @@ void main() {
           find.byType(EditableText).first,
           'audit@example.test',
         );
-        final send = find.text('Send Code');
+        final send = find.text('Send code');
         expect(send, findsOneWidget);
         await tester.ensureVisible(send);
         await tester.tap(send);
@@ -94,7 +94,7 @@ void main() {
           expect(find.text("Let's try that again."), findsNothing);
           final attempts = transport.paths.length;
           transport.status = 200;
-          await tester.tap(find.text('Send Code'));
+          await tester.tap(find.text('Send code'));
           await tester.pumpAndSettle();
           expect(transport.paths.length, attempts + 1);
         }

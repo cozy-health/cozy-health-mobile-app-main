@@ -15,7 +15,12 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const _barGap = 14.0;
+  static const _barHeight = 4.0;
+
   final _pages = PageController();
+  // How far the current page is scrolled, so the bar stays with its content.
+  final _scrolled = ValueNotifier<double>(0);
   int _page = 0;
   bool _saving = false;
   bool _continueFailed = false;
@@ -23,6 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _scrolled.dispose();
     super.dispose();
   }
 
@@ -62,14 +68,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final w = context.cozyColors.wellness;
     final page = OnboardingData.pages[index];
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: w.page),
+      padding: EdgeInsets.symmetric(horizontal: w.introInset),
       child: Column(
         children: [
           SizedBox(
             height: artHeight,
-            child: Center(
+            child: Align(
+              alignment: const Alignment(0, .3),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
+                constraints: BoxConstraints(
+                  maxWidth: w.introArt(theme.brightness == Brightness.dark),
+                ),
                 child: Image.asset(
                   page.asset,
                   width: double.infinity,
@@ -80,34 +89,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          Semantics(
-            label: 'Page ${index + 1} of ${OnboardingData.pages.length}',
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < OnboardingData.pages.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  Flexible(
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 78),
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: i == index
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.primary.withValues(
-                                alpha: theme.brightness == Brightness.dark
-                                    ? .4
-                                    : .2,
-                              ),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          // Room for the page bar, which is drawn once above the pages.
+          const SizedBox(height: _barGap + _barHeight),
           const SizedBox(height: 36),
           Text(
             page.title,
@@ -115,6 +98,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: theme.textTheme.titleLarge?.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+              height: 1.25,
+              color: w.primaryText(context),
             ),
           ),
           const SizedBox(height: 12),
@@ -123,10 +109,76 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Text(
               page.description,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 16,
+                letterSpacing: 0,
+                height: 1.5,
+                color: w.primaryText(context),
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// One bar for all pages. The filled part follows the finger.
+  Widget _pageBar() {
+    final theme = Theme.of(context);
+    final w = context.cozyColors.wellness;
+    final count = OnboardingData.pages.length;
+    final filled = theme.colorScheme.primary;
+    final track = filled.withValues(
+      alpha: theme.brightness == Brightness.dark ? .4 : .2,
+    );
+    BoxDecoration pill(Color color) => BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(_barHeight / 2),
+    );
+    return Semantics(
+      label: 'Page ${_page + 1} of $count',
+      child: LayoutBuilder(
+        builder: (context, space) {
+          final segment = ((space.maxWidth - w.introGap * (count - 1)) / count)
+              .clamp(0.0, w.introSegment);
+          return Center(
+            child: SizedBox(
+              width: segment * count + w.introGap * (count - 1),
+              height: _barHeight,
+              child: AnimatedBuilder(
+                animation: _pages,
+                builder: (context, _) {
+                  final position =
+                      _pages.hasClients && _pages.position.hasContentDimensions
+                      ? _pages.page ?? _page.toDouble()
+                      : _page.toDouble();
+                  return Stack(
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        Positioned(
+                          left: i * (segment + w.introGap),
+                          width: segment,
+                          height: _barHeight,
+                          child: DecoratedBox(decoration: pill(track)),
+                        ),
+                      Positioned(
+                        left:
+                            position.clamp(0.0, count - 1.0) *
+                            (segment + w.introGap),
+                        width: segment,
+                        height: _barHeight,
+                        child: DecoratedBox(
+                          key: const ValueKey('intro-page-bar'),
+                          decoration: pill(filled),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -149,19 +201,53 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (context, space) => PageView.builder(
-                      controller: _pages,
-                      itemCount: OnboardingData.pages.length,
-                      onPageChanged: (page) => setState(() => _page = page),
-                      itemBuilder: (context, index) => _slide(
-                        index,
-                        (space.maxHeight * .66).clamp(80.0, 420.0),
-                      ),
-                    ),
+                    builder: (context, space) {
+                      final artHeight = (space.maxHeight * .68).clamp(
+                        80.0,
+                        452.0,
+                      );
+                      return Stack(
+                        children: [
+                          NotificationListener<ScrollNotification>(
+                            onNotification: (note) {
+                              if (note.metrics.axis == Axis.vertical) {
+                                _scrolled.value = note.metrics.pixels;
+                              }
+                              return false;
+                            },
+                            child: PageView.builder(
+                              controller: _pages,
+                              itemCount: OnboardingData.pages.length,
+                              onPageChanged: (page) {
+                                _scrolled.value = 0;
+                                setState(() => _page = page);
+                              },
+                              itemBuilder: (context, index) =>
+                                  _slide(index, artHeight),
+                            ),
+                          ),
+                          ValueListenableBuilder<double>(
+                            valueListenable: _scrolled,
+                            builder: (context, scrolled, child) => Positioned(
+                              top: artHeight + _barGap - scrolled,
+                              left: w.introInset,
+                              right: w.introInset,
+                              child: child!,
+                            ),
+                            child: IgnorePointer(child: _pageBar()),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(w.page, w.small, w.page, w.gap),
+                  padding: EdgeInsets.fromLTRB(
+                    w.introInset,
+                    w.small,
+                    w.introInset,
+                    w.tight,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -51,6 +51,7 @@ class _DirectMessagesScreenState extends State<DirectMessagesScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(),
       builder: (context) => Container(
         decoration: BoxDecoration(

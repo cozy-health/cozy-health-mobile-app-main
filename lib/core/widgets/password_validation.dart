@@ -31,7 +31,7 @@ class PasswordValidation extends StatelessWidget {
       children: [
         for (final (text, met) in _rules(password)) ...[
           _buildValidationItem(context, text, met),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
         ],
       ],
     );
@@ -58,11 +58,14 @@ class PasswordValidation extends StatelessWidget {
                 ? Icon(Icons.check, size: 12, color: scheme.onPrimary)
                 : null,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
               style: AppTextStyles.body2.copyWith(
+                fontSize: 13,
+                letterSpacing: 0,
+                height: 1.38,
                 color: isValid ? scheme.onSurface : scheme.onSurfaceVariant,
               ),
             ),

@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../../../../core/widgets/motion_widgets.dart';
+import '../widgets/auth_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
@@ -64,56 +64,8 @@ class _CongratulationsScreenState extends State<CongratulationsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PopIn(
-                      child: SizedBox(
-                        width: 160,
-                        height: 130,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              bottom: 0,
-                              child: Container(
-                                width: 108,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: .1,
-                                  ),
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.elliptical(54, 7),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            for (final (x, y, size) in const [
-                              (8.0, 20.0, 10.0),
-                              (132.0, 4.0, 14.0),
-                              (144.0, 80.0, 8.0),
-                            ])
-                              Positioned(
-                                left: x,
-                                top: y,
-                                child: CircleAvatar(
-                                  radius: size / 2,
-                                  backgroundColor: theme.colorScheme.primary
-                                      .withValues(alpha: .25),
-                                ),
-                              ),
-                            CircleAvatar(
-                              radius: 48,
-                              backgroundColor: theme.colorScheme.primary,
-                              child: Icon(
-                                Icons.check_rounded,
-                                size: 52,
-                                color: theme.colorScheme.onPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: w.section),
+                    const AuthSuccessMark(),
+                    SizedBox(height: w.chipRadius),
                     Text(
                       'Your account is ready',
                       textAlign: TextAlign.center,

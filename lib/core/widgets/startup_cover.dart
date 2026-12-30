@@ -130,7 +130,10 @@ class _StartupCoverState extends State<StartupCover>
             ).animate(CurvedAnimation(parent: _exit, curve: w.exitCurve)),
             child: ColoredBox(
               key: const ValueKey('startup-cover'),
-              color: Theme.of(context).scaffoldBackgroundColor,
+              color: w.canvas(
+                Theme.of(context).brightness,
+                MediaQuery.highContrastOf(context),
+              ),
               child: SafeArea(
                 child: Center(
                   child: SingleChildScrollView(

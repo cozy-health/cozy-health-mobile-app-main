@@ -26,7 +26,6 @@ import 'package:cozy_health/core/services/local_db_service.dart';
 import 'package:cozy_health/core/storage/encrypted_hive.dart';
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/core/theme/app_colors.dart';
-import 'package:cozy_health/core/theme/glass_tokens.dart';
 import 'package:cozy_health/core/widgets/app_pressable.dart';
 import 'package:cozy_health/features/content/presentation/widgets/recommended_article_grid.dart';
 import 'package:cozy_health/core/widgets/mood_category_grid.dart';
@@ -657,7 +656,7 @@ void main() {
   }
 
   testWidgets(
-    'Flutter glass clears each tab and keeps the Provider composer steady',
+    'The floating tab bar clears each tab and keeps the Provider composer steady',
     (tester) async {
       final settings = await LocalDbService().settingsBox();
       await tester.runAsync(() async {
@@ -685,36 +684,28 @@ void main() {
       );
 
       final navigation = find.byType(CustomBottomNavigationBar);
-      final glassBar = find.byKey(const ValueKey('cozy-glass-navigation'));
+      final barItem = find.descendant(
+        of: navigation,
+        matching: find.text('Home'),
+      );
       final input = find.byKey(const ValueKey('provider-message-input'));
-      final lens = find.byKey(const ValueKey('cozy-glass-selection-lens'));
-      expect(glassBar, findsOneWidget);
-      final fade = find.byKey(const ValueKey('flutter-glass-bottom-fade'));
-      expect(tester.widget<IgnorePointer>(fade).ignoring, isTrue);
-      final fadeBox = tester.widget<DecoratedBox>(
-        find.descendant(of: fade, matching: find.byType(DecoratedBox)),
-      );
-      final gradient =
-          (fadeBox.decoration as BoxDecoration).gradient! as LinearGradient;
+      final lens = find.byKey(const ValueKey('tab-highlight'));
+      expect(barItem, findsOneWidget);
       expect(
-        gradient.colors.first.a,
-        closeTo(GlassTokens().bottomFadeStartAlpha, .001),
+        tester.widget<AnimatedPositionedDirectional>(lens).duration,
+        Duration.zero,
       );
-      expect(gradient.colors.last.a, 1);
-      expect(tester.getSize(fade).height, GlassTokens().margins.bottom + 24);
-      expect(
-        find.descendant(of: navigation, matching: find.byType(BackdropFilter)),
-        findsOneWidget,
-      );
-      expect(
-        tester.getSize(navigation).height,
-        GlassTokens().height + GlassTokens().margins.vertical + 24,
-      );
-      expect(tester.widget<AnimatedContainer>(lens).duration, Duration.zero);
       final initialLensStart = tester.getRect(lens).left;
       final nav = tester.widget<CustomBottomNavigationBar>(navigation);
       expect(
-        tester.widget<AppPressable>(find.byKey(nav.providerTourKey!)).label,
+        tester
+            .widget<AppPressable>(
+              find.descendant(
+                of: find.byKey(nav.providerTourKey!),
+                matching: find.byType(AppPressable),
+              ),
+            )
+            .label,
         'Provider',
       );
 
@@ -747,17 +738,21 @@ void main() {
       ];
       final barRect = tester.getRect(navigation);
 
+      var inChat = false;
       Future<void> setKeyboardInset(double inset) async {
         tester.view.viewInsets = FakeViewPadding(bottom: inset);
         tester.view.padding = FakeViewPadding(
           bottom: inset < 24 ? 24 - inset : 0,
         );
         await tester.pumpAndSettle();
-        expect(tester.getRect(navigation), barRect, reason: 'inset $inset');
-        expect(
-          glassBar.hitTestable(),
-          inset == 0 ? findsOneWidget : findsNothing,
-        );
+        // The floating bar leaves the screen while the keyboard is up, and
+        // returns to the same place.
+        if (inset == 0 && !inChat) {
+          expect(tester.getRect(navigation), barRect);
+          expect(barItem.hitTestable(), findsOneWidget);
+        } else if (inset > 0) {
+          expect(barItem.hitTestable(), findsNothing, reason: 'inset $inset');
+        }
         expect(tester.takeException(), isNull, reason: 'inset $inset');
       }
 
@@ -812,12 +807,12 @@ void main() {
       await checkTabKeyboardGeometry('Activity');
 
       await select('Provider');
+      inChat = true;
       final send = find.byKey(const ValueKey('provider-send'));
       final closedComposerBottom = tester.getBottomLeft(send).dy;
-      expect(
-        closedComposerBottom,
-        lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
-      );
+      // An open chat has no tab bar; Send stays on screen.
+      expect(navigation, findsNothing);
+      expect(closedComposerBottom, lessThanOrEqualTo(780));
       await tester.enterText(input, 'A draft to keep');
       var previousBottom = closedComposerBottom;
       final openingPositions = <double>[closedComposerBottom];
@@ -852,16 +847,18 @@ void main() {
         previousBottom = currentBottom;
       }
       final restoredComposerBottom = tester.getBottomLeft(send).dy;
-      expect(
-        restoredComposerBottom,
-        lessThanOrEqualTo(tester.getTopLeft(navigation).dy),
-      );
+      // An open chat has no tab bar; Send stays on screen.
+      expect(navigation, findsNothing);
+      expect(restoredComposerBottom, lessThanOrEqualTo(780));
       expect(restoredComposerBottom, closeTo(closedComposerBottom, 0.01));
       debugPrint(
         'Provider Send bottom for insets [0, ${openingInsets.join(', ')}]: '
         '$openingPositions; restored: $restoredComposerBottom',
       );
 
+      await tester.tap(find.byType(BackButton));
+      inChat = false;
+      await tester.pumpAndSettle();
       await select('Community');
       await checkEnd(
         find.text(

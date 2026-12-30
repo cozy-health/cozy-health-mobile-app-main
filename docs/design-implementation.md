@@ -1,5 +1,19 @@
 # CozyHealth design implementation audit
 
+## Phase 3 · first open, accounts, legal review and tour
+
+**[Certain]** Stopped before Phase 4. Branch `fix/ui-ux-full-redesign` remains at `1f88fac1235bb122142e08160421d52bb8175dd4` with unstaged local work. Kept authentication, validation rules, API calls, emergency routing, the breathing “Worse” response and both proposed paywalls unchanged. No real account creation or email delivery.
+
+**[Certain]** The [Android gallery](../build/design-check/phase3-revised/index.html) pairs 102 real app captures with 59 design boards in [96 comparisons](../build/design-check/phase3-revised/pairs/). I inspected the captures in both themes and recorded the differences below. This evidence is local and ignored. The phone was Android 15 at 390 × 844 logical pixels. The five tour steps also ran at 360 × 640 and 430 × 932. The first spotlight on the shortest phone shows the top of the two-column check-in so both card actions remain visible. The tour keeps the Phase 2 floating tab bar, crisis heart and icon-only Actions. Android insets, system bars, typography, wrapping, focus state and animation timing account for small visual differences. The board rows remain marked differs.
+
+**[Certain]** The visual pass changed Android launch artwork and its dark disc, onboarding and welcome artwork sizing, form spacing and feedback, code fields, password indicators, reminder and success art, preference checks, legal navigation and tour layout. Onboarding tracks page drag and skips animated page changes under Reduce Motion. These screens use the app’s Outfit theme. The keyboard captures show the editable fields and scrolled actions for account creation, login, email code and reset. Long forms require scrolling. The remaining screens have no editable fields.
+
+**[Certain]** A temporary local entry point launched the real app and supplied sample data and local responses for protected, error and recovery states. The preferences example selects Stress and School. The Home tour uses a guest who skipped preferences. A temporary reminder start flag was removed before the regular build. Some cold emulator launches showed the saved-information recovery screen. I used a fresh sample session on the dedicated emulator, restored its prior synthetic files, installed the regular development build and shut the emulator down. No changes to startup guards. Live authentication, delivery, notification permission, consent submission and billing were not exercised.
+
+**[Certain]** [Regular development Android debug build](../build/design-check/rregular.log) passed. [119 focused Flutter tests](../build/design-check/rsingle.log) passed before the last visual adjustments. [Final analysis](../build/design-check/ranalyze.log) reported no issues and [all 74 affected tests](../build/design-check/rfinaltests.log) passed on rerun. Tests used `INTERNAL_TEST_BUILD=true`. No iOS build, profile frame measurement, iPad simulator, physical iPhone, iPad or Android phone acceptance. The full size matrix was not run on each screen.
+
+**[Certain]** Graphify reported 566 files and fingerprint `f698a864f5f2` fresh before and after this pass. Its configured mobile index covers the sibling checkout. A graph refresh for this worktree remains unavailable. I checked the actual sources, routes, form controls, legal flow and tour targets directly. Under the app-only edit rule this audit is the handoff. Await owner direction.
+
 ## Phase 2 · five tabs and revised notices
 
 **[Certain]** Local, uncommitted work on fix/ui-ux-full-redesign, starting from clean 6556097ae8b59335814694cc325902ea64483aa5. The Phase 1 notes below describe the previous baseline. The emergency number, post-breathing Worse response and both proposed paywalls retain existing behavior. No API, authentication, persistence, release or configuration changes. Stop here pending owner go for Phase 3.
@@ -115,51 +129,51 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
 | Motion plan: checks and confirmations (light) · `MotionChecks.dc.html` | [motion_widgets.dart](../lib/core/widgets/motion_widgets.dart) | differs | Phase 1 sets shared press to 0.97 for 100 ms. Success playback and reduced motion need runtime review. |
-| 0. Phone launch screens: iPhone and Android · `LaunchIos.dc.html` | [iOS](../ios/Runner/Base.lproj/LaunchScreen.storyboard) / [Android](../android/app/src/main/res/drawable/launch_background.xml) | differs | Native launch artwork must be checked before Flutter draws StartupCover. Browser text cannot verify system rendering. |
-| 1. Splash · `OnSplash.dc.html` | [startup_icon.dart](../lib/core/widgets/startup_icon.dart) | differs | Compare startup art with the native cover. Launch minimum is 1400 ms and exit is 280 ms in WellnessTokens. |
-| 2. Intro 1 · `Intro1.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 3. Intro 2 · `Intro2.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 4. Intro 3 · `Intro3.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 5. Welcome · `OnWelcome.dc.html` | [welcome_screen.dart](../lib/features/auth/presentation/screens/welcome_screen.dart) | differs | Source includes “Cozy Health”. No exact Dart literal for “By continuing, you agree to our Terms and Privacy Policy”. Check composed or data-driven text. |
+| 0. Phone launch screens: iPhone and Android · `LaunchIos.dc.html` | [iOS](../ios/Runner/Base.lproj/LaunchScreen.storyboard) / [Android](../android/app/src/main/res/drawable/launch_background.xml) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Launch). The Android system supplies its own bars and launch timing. Only the Android half of this board was run. |
+| 1. Splash · `OnSplash.dc.html` | [startup_icon.dart](../lib/core/widgets/startup_icon.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnSplash). Android safe areas and the timing of the animated dots differ. The light capture includes the Flutter debug ribbon. |
+| 2. Intro 1 · `Intro1.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Intro1). The illustration and title share a responsive slot. The portrait proportions, marker position and safe-area padding shift slightly. |
+| 3. Intro 2 · `Intro2.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Intro2). Artwork and copy match. The gap above the marker and the body line breaks depend on the font and viewport. |
+| 4. Intro 3 · `Intro3.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Intro3). The illustration, marker and privacy copy use the shared slide layout. The bottom action sits above the Android gesture area. |
+| 5. Welcome · `OnWelcome.dc.html` | [welcome_screen.dart](../lib/features/auth/presentation/screens/welcome_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnWelcome). The illustration fills the available space above the actions. Android insets shorten the gap above the art. Separate legal tap targets may wrap at narrow widths. |
 
 ### 2. New account → preferences → ready → reminder → plan → Home
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Create account · `OnCreate.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
-| 2. Preferences · `OnPersonal.dc.html` | [personalization_screen.dart](../lib/features/personalization/presentation/screens/personalization_screen.dart) | differs | Source includes “Make Cozy yours”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| 3. Account ready · `OnReady.dc.html` | [congratulations_screen.dart](../lib/features/auth/presentation/screens/congratulations_screen.dart) | differs | Source includes “Your account is ready”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| 4. Daily reminder · `OnRemind.dc.html` | [reminder_step.dart](../lib/features/personalization/presentation/widgets/reminder_step.dart) | differs | Source includes “When should we remind you?”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
+| 1. Create account · `OnCreate.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnCreate). The form scrolls on an 844px screen. The 1180px reference fits more of it. Rule and consent text wrap differently. Google only on this Android build. |
+| 2. Preferences · `OnPersonal.dc.html` | [personalization_screen.dart](../lib/features/personalization/presentation/screens/personalization_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnPersonal). With Stress and School selected, the app uses Skip without saving. The board says Skip preferences. Android insets affect the progress bar and bottom actions. |
+| 3. Account ready · `OnReady.dc.html` | [congratulations_screen.dart](../lib/features/auth/presentation/screens/congratulations_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnReady). Board check illustration with the existing single-play entrance. Capture timing, vertical center and heading weight differ slightly. |
+| 4. Daily reminder · `OnRemind.dc.html` | [reminder_step.dart](../lib/features/personalization/presentation/widgets/reminder_step.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnRemind). Uses the board’s sunrise, sun and moon artwork with the app’s interactive selection states. Android safe areas change the top and bottom margins. |
 | 5. Choose a plan · `OnPlans.dc.html` | [plan_chooser.dart](../lib/features/settings/presentation/widgets/plan_chooser.dart) | differs | Source includes “Choose your plan”. No exact Dart literal for “{{ Premium }}”. Check composed or data-driven text. |
 | 6. If they skip: no plan · `PayStart.dc.html` | [plan_chooser.dart](../lib/features/settings/presentation/widgets/plan_chooser.dart) | differs | The shared chooser exists. The skip-plan headline “Keep your check-ins and journal going” is absent from Dart literals. |
-| Password rules: part met, all met · `CreateRules.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
+| Password rules: part met, all met · `CreateRules.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#CreateRules). The local sample uses a different name, address and password length. The board shows two long forms side by side. The app captures have separate viewports. |
 | Motion plan: the rest of the app (light) · `MotionMore.dc.html` | [motion_widgets.dart](../lib/core/widgets/motion_widgets.dart) | differs | Phase 1 sets 220 ms tab selection and an 8 px arrival with 40 ms steps for up to six items. Profile timing remains open. |
 
 ### 3. Log in
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Log in · `OnLogin.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| 2. If asked: email code · `OnCode.dc.html` | [signin_protection_screen.dart](../lib/features/auth/presentation/screens/signin_protection_screen.dart) | differs | Source includes “Check your email”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
+| 1. Log in · `OnLogin.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnLogin). Google is the available third-party action in this build. The Apple row is absent. No biometric enrollment. Field offsets reflect Android insets. |
+| 2. If asked: email code · `OnCode.dc.html` | [signin_protection_screen.dart](../lib/features/auth/presentation/screens/signin_protection_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnCode). Queued sample challenge. The countdown is live. Expiry and delivery wrap on separate lines. Focus appears after tapping the code field. |
 
 ### 4. Forgot password
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Email · `OnReset1.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Board “Remembered it? Log in” versus nearby source wording “Remembered it?”. Verify the active branch. |
-| 2. Code · `OnReset2.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Check your email”. No exact Dart literal for “Wrong email? Change it”. Check composed or data-driven text. |
-| 3. New password · `OnReset3.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Choose a new password”. No exact Dart literal for “Need a different code? Change code”. Check composed or data-driven text. |
-| 4. Done, back to log in · `OnResetDone.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Password updated”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
+| 1. Email · `OnReset1.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnReset1). The descriptor and footer have different line spacing. Android touch targets add space around the login link. |
+| 2. Code · `OnReset2.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnReset2). Three sample digits. The fourth cell shows the accent when focused. The keyboard-dismissed capture has no cursor. |
+| 3. New password · `OnReset3.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnReset3). Disabled fill and helper spacing differ. The eye control is a Material icon. The last controls can scroll into view above the keyboard. |
+| 4. Done, back to log in · `OnResetDone.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#OnResetDone). The board check artwork plays once. Caption wrapping and bottom button clearance differ. |
 
 ### 5. Sign-in and sign-up errors
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Wrong password · `LoginErr.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| Too many attempts · `LoginWait.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| No connection · `LoginNet.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| Create account errors · `CreateErr.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
-| Reset code error · `ResetErr.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Check your email”. No exact Dart literal for “Wrong email? Change it”. Check composed or data-driven text. |
+| Wrong password · `LoginErr.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#LoginErr). Synthetic credentials. The existing wrong-password feedback appears below the field. The Android build lacks the Apple row. |
+| Too many attempts · `LoginWait.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#LoginWait). The rate-limit response uses a tinted panel. Android has Google only, with different safe-area and row spacing. |
+| No connection · `LoginNet.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#LoginNet). The existing error mapping says Couldn’t log in. Try again. The reference says Couldn’t connect. Try again. The tinted panel is shared with rate limiting. |
+| Create account errors · `CreateErr.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#CreateErr). Synthetic duplicate email feedback. Submission requires matching passwords and consent, so the simultaneous board errors cannot occur through this form. |
+| Reset code error · `ResetErr.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#ResetErr). Incomplete sample code. The error appears below the neutral boxes. Focus and the cursor depend on whether the keyboard is open. |
 
 ### 6. Home and the main tabs
 
@@ -177,11 +191,11 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Tour 1 · `Tour1.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Log how you’re feeling”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| Tour 2 · `Tour2.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Keep a private journal”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| Tour 3 (if a provider tab exists) · `Tour3.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Talk to your provider”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| Tour 4 · `Tour4.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Get help when you need it”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
-| Tour 5 · `Tour5.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “You’re all set”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
+| Tour 1 · `Tour1.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Tour1). The pointer tracks the live check-in. Guest details, safe areas and floating controls differ. Small Home has a two-column mood grid, so the first spotlight shows the top of the panel. |
+| Tour 2 · `Tour2.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Tour2). The pointer sits directly above Journal. The card is nearer the tab than the board’s centered card. Guest Home and the current floating tab bar remain visible. |
+| Tour 3 (if a provider tab exists) · `Tour3.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Tour3). The pointer aligns with the Provider tab. Copy wrapping, vertical placement and the guest Home background differ. |
+| Tour 4 · `Tour4.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Tour4). A circular spotlight tracks the 48dp crisis heart. The retained icon-only Actions and live tab bar differ from the older Home background. |
+| Tour 5 · `Tour5.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#Tour5). The final step is centered without a pointer. Android text metrics, guest Home and the floating controls differ. |
 
 ### 8. Home → mood check-in → saved
 
@@ -506,8 +520,8 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Privacy Policy document · `LgDoc.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | Source includes “Privacy Policy”. No exact Dart literal for “This policy explains what Cozy Health collects, why we collect it and the choices you have.”. Check composed or data-driven text. |
-| Documents could not be loaded · `LgDocErr.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | Source includes “Terms”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
+| Privacy Policy document · `LgDoc.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#LgDoc). The actual Privacy Policy and Terms retain the bundled dates, versions, headings and full text. The online action stays visible on roomy screens. The terms body uses the same reference layout. |
+| Documents could not be loaded · `LgDocErr.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#LgDocErr). Sample document failure. Circular art and vertical spacing differ. The back control preserves its Android touch area. |
 
 ### 36. Screens that can block the app
 
@@ -515,7 +529,7 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 |---|---|---|---|
 | App lock · `GtLock.dc.html` | [security_gate.dart](../lib/core/security_gate.dart) | differs | Source includes “Confirm your identity”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
 | Journal PIN · `GtPin.dc.html` | [security_gate.dart](../lib/core/security_gate.dart) | differs | The PIN dialog lives in the security gate. Check its locked journal backdrop and keyboard clearance. |
-| Updated terms · `GtTerms.dc.html` | [consent_gate.dart](../lib/core/widgets/consent_gate.dart) | differs | Source includes “Log out”. No exact Dart literal for “Our terms have changed”. Check composed or data-driven text. |
+| Updated terms · `GtTerms.dc.html` | [consent_gate.dart](../lib/core/widgets/consent_gate.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#GtTerms). Sample health-data review. The live flow presents one required document at a time with inline text. Accept remains disabled until explicit consent. The board presents two document links. |
 | Update needed · `GtUpdate.dc.html` | [app_availability_gate.dart](../lib/core/widgets/app_availability_gate.dart) | differs | Source includes “Please update to continue”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
 | Maintenance · `GtMaint.dc.html` | [app_availability_gate.dart](../lib/core/widgets/app_availability_gate.dart) | differs | Source includes “Back in a moment”. Phase 1 sets the standard canvas to board cream #F9F8F3. Local surface overrides remain to check. |
 
@@ -642,51 +656,51 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 |---|---|---|---|
 | Motion plan: checks and confirmations (dark) · `DkMotionChecks.dc.html` | [motion_widgets.dart](../lib/core/widgets/motion_widgets.dart) | differs | Phase 1 sets shared press to 0.97 for 100 ms. Success playback and reduced motion need runtime review. |
 | 0. Phone launch screen: iPhone · `DkLaunchIos.dc.html` | [iOS](../ios/Runner/Base.lproj/LaunchScreen.storyboard) / [Android](../android/app/src/main/res/drawable/launch_background.xml) | differs | Native launch artwork must be checked before Flutter draws StartupCover. Browser text cannot verify system rendering. |
-| 0. Phone launch screen: Android · `DkLaunchAndroid.dc.html` | [iOS](../ios/Runner/Base.lproj/LaunchScreen.storyboard) / [Android](../android/app/src/main/res/drawable/launch_background.xml) | differs | Native launch artwork must be checked before Flutter draws StartupCover. Browser text cannot verify system rendering. |
-| 1. Splash · `DkOnSplash.dc.html` | [startup_icon.dart](../lib/core/widgets/startup_icon.dart) | differs | Compare startup art with the native cover. Launch minimum is 1400 ms and exit is 280 ms in WellnessTokens. |
-| 2. Intro 1 · `DkIntro1.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 3. Intro 2 · `DkIntro2.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 4. Intro 3 · `DkIntro3.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | PageView updates the page index on page change. Verify dot interpolation during the drag and artwork at 200% text. |
-| 5. Welcome · `DkOnWelcome.dc.html` | [welcome_screen.dart](../lib/features/auth/presentation/screens/welcome_screen.dart) | differs | Source includes “Cozy Health”. No exact Dart literal for “By continuing, you agree to our Terms and Privacy Policy”. Check composed or data-driven text. |
+| 0. Phone launch screen: Android · `DkLaunchAndroid.dc.html` | [iOS](../ios/Runner/Base.lproj/LaunchScreen.storyboard) / [Android](../android/app/src/main/res/drawable/launch_background.xml) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkLaunch). The dark launch resource uses the board’s dark disc and the app’s four-colour mark. Android adds system bars. |
+| 1. Splash · `DkOnSplash.dc.html` | [startup_icon.dart](../lib/core/widgets/startup_icon.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnSplash). Android safe areas and the timing of the animated dots differ. The light capture includes the Flutter debug ribbon. |
+| 2. Intro 1 · `DkIntro1.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkIntro1). The illustration and title share a responsive slot. The portrait proportions, marker position and safe-area padding shift slightly. |
+| 3. Intro 2 · `DkIntro2.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkIntro2). Artwork and copy match. The gap above the marker and the body line breaks depend on the font and viewport. |
+| 4. Intro 3 · `DkIntro3.dc.html` | [onboarding_screen.dart](../lib/features/onboarding/presentation/screens/onboarding_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkIntro3). The illustration, marker and privacy copy use the shared slide layout. The bottom action sits above the Android gesture area. |
+| 5. Welcome · `DkOnWelcome.dc.html` | [welcome_screen.dart](../lib/features/auth/presentation/screens/welcome_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnWelcome). The illustration fills the available space above the actions. Android insets shorten the gap above the art. Separate legal tap targets may wrap at narrow widths. |
 
 ### 2. New account → preferences → ready → reminder → plan → Home
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Create account · `DkOnCreate.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
-| 2. Preferences · `DkOnPersonal.dc.html` | [personalization_screen.dart](../lib/features/personalization/presentation/screens/personalization_screen.dart) | differs | Source includes “Make Cozy yours”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| 3. Account ready · `DkOnReady.dc.html` | [congratulations_screen.dart](../lib/features/auth/presentation/screens/congratulations_screen.dart) | differs | Source includes “Your account is ready”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| 4. Daily reminder · `DkOnRemind.dc.html` | [reminder_step.dart](../lib/features/personalization/presentation/widgets/reminder_step.dart) | differs | Source includes “When should we remind you?”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
+| 1. Create account · `DkOnCreate.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnCreate). The form scrolls on an 844px screen. The 1180px reference fits more of it. Rule and consent text wrap differently. Google only on this Android build. |
+| 2. Preferences · `DkOnPersonal.dc.html` | [personalization_screen.dart](../lib/features/personalization/presentation/screens/personalization_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnPersonal). With Stress and School selected, the app uses Skip without saving. The board says Skip preferences. Android insets affect the progress bar and bottom actions. |
+| 3. Account ready · `DkOnReady.dc.html` | [congratulations_screen.dart](../lib/features/auth/presentation/screens/congratulations_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnReady). Board check illustration with the existing single-play entrance. Capture timing, vertical center and heading weight differ slightly. |
+| 4. Daily reminder · `DkOnRemind.dc.html` | [reminder_step.dart](../lib/features/personalization/presentation/widgets/reminder_step.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnRemind). Uses the board’s sunrise, sun and moon artwork with the app’s interactive selection states. Android safe areas change the top and bottom margins. |
 | 5. Choose a plan · `DkOnPlans.dc.html` | [plan_chooser.dart](../lib/features/settings/presentation/widgets/plan_chooser.dart) | differs | Source includes “Choose your plan”. No exact Dart literal for “{{ Premium }}”. Check composed or data-driven text. |
 | 6. If they skip: no plan · `DkPayStart.dc.html` | [plan_chooser.dart](../lib/features/settings/presentation/widgets/plan_chooser.dart) | differs | The shared chooser exists. The skip-plan headline “Keep your check-ins and journal going” is absent from Dart literals. |
-| Password rules: part met, all met · `DkCreateRules.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
+| Password rules: part met, all met · `DkCreateRules.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkCreateRules). The local sample uses a different name, address and password length. The board shows two long forms side by side. The app captures have separate viewports. |
 | Motion plan: the rest of the app (dark) · `DkMotionMore.dc.html` | [motion_widgets.dart](../lib/core/widgets/motion_widgets.dart) | differs | Phase 1 sets 220 ms tab selection and an 8 px arrival with 40 ms steps for up to six items. Profile timing remains open. |
 
 ### 3. Log in
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Log in · `DkOnLogin.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| 2. If asked: email code · `DkOnCode.dc.html` | [signin_protection_screen.dart](../lib/features/auth/presentation/screens/signin_protection_screen.dart) | differs | Source includes “Check your email”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
+| 1. Log in · `DkOnLogin.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnLogin). Google is the available third-party action in this build. The Apple row is absent. No biometric enrollment. Field offsets reflect Android insets. |
+| 2. If asked: email code · `DkOnCode.dc.html` | [signin_protection_screen.dart](../lib/features/auth/presentation/screens/signin_protection_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnCode). Queued sample challenge. The countdown is live. Expiry and delivery wrap on separate lines. Focus appears after tapping the code field. |
 
 ### 4. Forgot password
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| 1. Email · `DkOnReset1.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Board “Remembered it? Log in” versus nearby source wording “Remembered it?”. Verify the active branch. |
-| 2. Code · `DkOnReset2.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Check your email”. No exact Dart literal for “Wrong email? Change it”. Check composed or data-driven text. |
-| 3. New password · `DkOnReset3.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Choose a new password”. No exact Dart literal for “Need a different code? Change code”. Check composed or data-driven text. |
-| 4. Done, back to log in · `DkOnResetDone.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Password updated”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
+| 1. Email · `DkOnReset1.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnReset1). The descriptor and footer have different line spacing. Android touch targets add space around the login link. |
+| 2. Code · `DkOnReset2.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnReset2). Three sample digits. The fourth cell shows the accent when focused. The keyboard-dismissed capture has no cursor. |
+| 3. New password · `DkOnReset3.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnReset3). Disabled fill and helper spacing differ. The eye control is a Material icon. The last controls can scroll into view above the keyboard. |
+| 4. Done, back to log in · `DkOnResetDone.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkOnResetDone). The board check artwork plays once. Caption wrapping and bottom button clearance differ. |
 
 ### 5. Sign-in and sign-up errors
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Wrong password · `DkLoginErr.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| Too many attempts · `DkLoginWait.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| No connection · `DkLoginNet.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | Source includes “Welcome back”. No exact Dart literal for “New here? Create an account”. Check composed or data-driven text. |
-| Create account errors · `DkCreateErr.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | Board “Already have an account? Log in” versus nearby source wording “Already have an account?”. Verify the active branch. |
-| Reset code error · `DkResetErr.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | Source includes “Check your email”. No exact Dart literal for “Wrong email? Change it”. Check composed or data-driven text. |
+| Wrong password · `DkLoginErr.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkLoginErr). Synthetic credentials. The existing wrong-password feedback appears below the field. The Android build lacks the Apple row. |
+| Too many attempts · `DkLoginWait.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkLoginWait). The rate-limit response uses a tinted panel. Android has Google only, with different safe-area and row spacing. |
+| No connection · `DkLoginNet.dc.html` | [login_screen.dart](../lib/features/auth/presentation/screens/login_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkLoginNet). The existing error mapping says Couldn’t log in. Try again. The reference says Couldn’t connect. Try again. The tinted panel is shared with rate limiting. |
+| Create account errors · `DkCreateErr.dc.html` | [create_account_screen.dart](../lib/features/auth/presentation/screens/create_account_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkCreateErr). Synthetic duplicate email feedback. Submission requires matching passwords and consent, so the simultaneous board errors cannot occur through this form. |
+| Reset code error · `DkResetErr.dc.html` | [forgot_password_screen.dart](../lib/features/auth/presentation/screens/forgot_password_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkResetErr). Incomplete sample code. The error appears below the neutral boxes. Focus and the cursor depend on whether the keyboard is open. |
 
 ### 6. Home and the main tabs
 
@@ -704,11 +718,11 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Tour 1 · `DkTour1.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Log how you’re feeling”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| Tour 2 · `DkTour2.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Keep a private journal”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| Tour 3 (if a provider tab exists) · `DkTour3.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Talk to your provider”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| Tour 4 · `DkTour4.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “Get help when you need it”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
-| Tour 5 · `DkTour5.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | Source includes “You’re all set”. Board #6FA8FF has no literal in core theme. Verify local fills and compositing. |
+| Tour 1 · `DkTour1.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkTour1). The pointer tracks the live check-in. Guest details, safe areas and floating controls differ. Small Home has a two-column mood grid, so the first spotlight shows the top of the panel. |
+| Tour 2 · `DkTour2.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkTour2). The pointer sits directly above Journal. The card is nearer the tab than the board’s centered card. Guest Home and the current floating tab bar remain visible. |
+| Tour 3 (if a provider tab exists) · `DkTour3.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkTour3). The pointer aligns with the Provider tab. Copy wrapping, vertical placement and the guest Home background differ. |
+| Tour 4 · `DkTour4.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkTour4). A circular spotlight tracks the 48dp crisis heart. The retained icon-only Actions and live tab bar differ from the older Home background. |
+| Tour 5 · `DkTour5.dc.html` | [feature_tour.dart](../lib/features/home/presentation/widgets/feature_tour.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkTour5). The final step is centered without a pointer. Android text metrics, guest Home and the floating controls differ. |
 
 ### 8. Home → mood check-in → saved
 
@@ -1013,13 +1027,13 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Dark: section 35 · `DkRow35.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | Composite. Compare with light section 35. Check independent overlays and dark surfaces in the corresponding light rows. |
+| Dark: section 35 · `DkRow35.dc.html` | [terms_policies_screen.dart](../lib/features/settings/presentation/screens/terms_policies_screen.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkLgDoc). Dark composite. Bundled Privacy and Terms use the same real document layout. Different text, dates and footers. Also see the Terms load failure. |
 
 ### 36. Screens that can block the app
 
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
-| Dark: section 36 · `DkRow36.dc.html` | [security_gate.dart](../lib/core/security_gate.dart) | differs | Composite. Compare with light section 36. Check independent overlays and dark surfaces in the corresponding light rows. |
+| Dark: section 36 · `DkRow36.dc.html` | [security_gate.dart](../lib/core/security_gate.dart) | differs | [Android comparison](../build/design-check/phase3-revised/index.html#DkGtTerms). Dark composite. Only the terms gate is in scope. A single inline consent document and disabled Accept preserve current rules. |
 
 ### 37. Restore, streak, offline and photo
 
@@ -1091,3 +1105,6 @@ Design 1798453631-e774 · fix/ui-ux-full-redesign · c980ce2e4eee9e59dda9ebacfa9
 | Screen and board | App file | Status | Difference or evidence gap |
 |---|---|---|---|
 | App flow chart: every flow · `AppFlow.dc.html` | [app_router.dart](../lib/core/routing/app_router.dart) | differs | The diagram groups states as destinations. The router redirects assistant to Provider and uses JournalScreen for both journal routes. Check in-page transitions separately. |
+
+## Phase 4 (2026-12-30)
+Checked with `test/previews/phase4.dart`. Remaining: Insights first screen differs from InMood; voice, share and delete screens not compared; journal keeps its extra filter button, prompt categories and Edit action.

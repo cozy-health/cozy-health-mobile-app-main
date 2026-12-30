@@ -172,16 +172,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Widget build(BuildContext context) {
     final wellness = context.cozyColors.wellness;
     return AuthScaffold(
-      title: 'Create your account.',
+      title: 'Create your account',
       subtitle: "Let's start with the basics.",
       footer: AuthFooterLink(
         text: 'Already have an account?',
-        action: 'Log In',
+        action: 'Log in',
         onTap: () => context.go(AppRouter.login),
       ),
       children: [
         AuthTextField(
-          label: 'Full Name',
+          label: 'Full name',
           hint: 'Your full name',
           autofillHints: const [AutofillHints.name],
           error: _nameError,
@@ -213,7 +213,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         PasswordValidation(password: _passwordController.text),
         const SizedBox(height: 16),
         AuthTextField(
-          label: 'Confirm Password',
+          label: 'Confirm password',
           hint: 'Re-enter your password',
           textInputAction: TextInputAction.done,
           onSubmitted: (_) {
@@ -269,7 +269,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ],
         const SizedBox(height: 16),
         AuthPrimaryButton(
-          text: 'Create Account',
+          text: 'Create account',
           loadingText: 'Creating account…',
           onPressed: _busy || !_isFormValid ? null : _submit,
           isLoading: _isLoading,

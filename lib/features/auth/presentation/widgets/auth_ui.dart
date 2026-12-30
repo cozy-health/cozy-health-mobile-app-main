@@ -37,7 +37,7 @@ class AuthScaffold extends StatelessWidget {
     this.pinFooter = false,
   });
 
-  /// Keeps the footer at the bottom of the screen while the keyboard is down.
+  /// Pins only when there is room. Otherwise the footer scrolls with the fields.
   final bool pinFooter;
 
   @override
@@ -50,6 +50,11 @@ class AuthScaffold extends StatelessWidget {
       MediaQuery.highContrastOf(context),
     );
     final ink = wellnessAccentInk(context, background: canvas);
+    final pin =
+        pinFooter &&
+        MediaQuery.viewInsetsOf(context).bottom == 0 &&
+        MediaQuery.textScalerOf(context).scale(16) < 24 &&
+        MediaQuery.sizeOf(context).height >= 620;
     return Scaffold(
       backgroundColor: canvas,
       body: SafeArea(
@@ -64,10 +69,10 @@ class AuthScaffold extends StatelessWidget {
                   ),
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
+                        ScrollViewKeyboardDismissBehavior.manual,
                     padding: EdgeInsets.fromLTRB(
                       w.page,
-                      w.gap,
+                      w.tight,
                       w.page,
                       w.section,
                     ),
@@ -99,7 +104,7 @@ class AuthScaffold extends StatelessWidget {
                           else
                             SizedBox(height: w.touch),
                           SizedBox(
-                            height: eyebrow != null ? w.small : w.section,
+                            height: eyebrow != null ? w.small : w.contentGap,
                           ),
                           if (eyebrow != null) ...[
                             Text(
@@ -112,26 +117,15 @@ class AuthScaffold extends StatelessWidget {
                             ),
                             SizedBox(height: w.small),
                           ],
-                          Text(
-                            title,
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontSize: 26,
-                              height: 1.25,
-                            ),
-                          ),
+                          Text(title, style: w.entryHeading(context)),
                           if (subtitle.isNotEmpty) ...[
-                            SizedBox(height: w.tight),
-                            Text(
-                              subtitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
+                            SizedBox(height: w.contentGap),
+                            Text(subtitle, style: w.entryBody(context)),
                           ],
                           SizedBox(height: w.contentGap),
                           ...children,
-                          if (footer != null && !pinFooter) ...[
-                            SizedBox(height: w.section),
+                          if (footer != null && !pin) ...[
+                            SizedBox(height: w.tight),
                             Center(child: footer!),
                           ],
                         ],
@@ -141,9 +135,7 @@ class AuthScaffold extends StatelessWidget {
                 ),
               ),
             ),
-            if (pinFooter &&
-                footer != null &&
-                MediaQuery.viewInsetsOf(context).bottom == 0)
+            if (pin && footer != null)
               Padding(
                 padding: EdgeInsets.only(bottom: w.contentGap),
                 child: footer,
@@ -239,6 +231,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
                 : context.cozyColors.wellness.transition,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
               fontSize: 13,
+              height: 1.25,
+              letterSpacing: 0,
               color: colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
@@ -263,11 +257,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
                         _focusNode.hasFocus ||
                         MediaQuery.highContrastOf(context)
                     ? borderColor
-                    : context.cozyColors.recording.controlColor(
-                        colorScheme.outlineVariant,
-                        fieldFill,
-                        colorScheme.onSurfaceVariant,
-                        minimumContrast: 3,
+                    : context.cozyColors.wellness.fieldEdge(
+                        Theme.of(context).brightness == Brightness.dark,
                       ),
                 width: 1,
               ),
@@ -300,11 +291,15 @@ class _AuthTextFieldState extends State<AuthTextField> {
               obscureText: widget.obscure && _obscure,
               onChanged: widget.onChanged,
               style: AppTextStyles.body1.copyWith(
+                fontSize: 15,
+                letterSpacing: 0,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               decoration: InputDecoration(
                 hintText: widget.hint,
                 hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  fontSize: 15,
+                  letterSpacing: 0,
                   color: context.cozyColors.recording.controlColor(
                     colorScheme.onSurfaceVariant,
                     fieldFill,
@@ -346,12 +341,6 @@ class _AuthTextFieldState extends State<AuthTextField> {
                         color: AppColors.success,
                         size: 18,
                       )
-                    : hasError
-                    ? Icon(
-                        Icons.error,
-                        color: Theme.of(context).colorScheme.error,
-                        size: 18,
-                      )
                     : null,
               ),
             ),
@@ -381,11 +370,43 @@ class InlineMessage extends StatelessWidget {
   final AuthMessageType type;
   final String text;
 
-  const InlineMessage({super.key, required this.type, required this.text});
+  final bool panel;
+  const InlineMessage({
+    super.key,
+    required this.type,
+    required this.text,
+    this.panel = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (panel) {
+      final w = context.cozyColors.wellness;
+      final dark = theme.brightness == Brightness.dark;
+      final contrast = MediaQuery.highContrastOf(context);
+      return Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: w.chipRadius,
+          vertical: w.contentGap,
+        ),
+        decoration: BoxDecoration(
+          color: w.formWarning(dark),
+          border: Border.all(color: w.warningEdge(dark)),
+          borderRadius: BorderRadius.circular(w.chipRadius),
+        ),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            height: 1.45,
+            color: contrast
+                ? Theme.of(context).colorScheme.onSurface
+                : w.warningInk(dark),
+          ),
+        ),
+      );
+    }
     final preferredColor = switch (type) {
       AuthMessageType.error => Theme.of(context).colorScheme.error,
       AuthMessageType.success => AppColors.success,
@@ -397,20 +418,25 @@ class InlineMessage extends StatelessWidget {
       theme.scaffoldBackgroundColor,
       theme.colorScheme.onSurface,
     );
-    final icon = switch (type) {
-      AuthMessageType.error => Icons.close,
-      AuthMessageType.success => Icons.check,
-      AuthMessageType.warning => Icons.warning_amber_rounded,
-      AuthMessageType.hint => Icons.info_outline,
-    };
-
+    if (type == AuthMessageType.error || type == AuthMessageType.hint) {
+      return Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 13,
+          color: color,
+          height: 1.4,
+          letterSpacing: 0,
+        ),
+      );
+    }
+    final icon = type == AuthMessageType.success
+        ? Icons.check
+        : Icons.warning_amber_rounded;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (type != AuthMessageType.hint) ...[
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 8),
-        ],
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
@@ -571,7 +597,9 @@ class AuthPrimaryButton extends StatelessWidget {
         isLoading: isLoading,
         isOutlined: isOutlined,
         loadingText: loadingText,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        labelStyle: Theme.of(
+          context,
+        ).textTheme.labelLarge?.copyWith(letterSpacing: 0),
       ),
     );
   }
@@ -595,9 +623,10 @@ class AuthOtpInput extends StatelessWidget {
     PinTheme theme(Color color, double width) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       return PinTheme(
-        width: 48,
+        width: 52,
         height: 56,
         textStyle: AppTextStyles.heading2.copyWith(
+          fontSize: 22,
           color: hasError
               ? Theme.of(context).colorScheme.error
               : Theme.of(context).colorScheme.onSurface,
@@ -605,7 +634,7 @@ class AuthOtpInput extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: isDark
-              ? AppColors.surfaceElevatedDark
+              ? Theme.of(context).colorScheme.surface
               : AppColors.surfaceLight,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: color, width: width),
@@ -615,7 +644,7 @@ class AuthOtpInput extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cellWidth = ((constraints.maxWidth - 40) / 6).clamp(24.0, 48.0);
+        final cellWidth = ((constraints.maxWidth - 40) / 6).clamp(24.0, 52.0);
         return Pinput(
           controller: controller,
           length: 6,
@@ -626,11 +655,10 @@ class AuthOtpInput extends StatelessWidget {
           defaultPinTheme: theme(
             hasError
                 ? Theme.of(context).colorScheme.error
-                : context.cozyColors.recording.controlColor(
-                    Theme.of(context).colorScheme.outline,
-                    Theme.of(context).colorScheme.surface,
-                    Theme.of(context).colorScheme.onSurfaceVariant,
-                    minimumContrast: 3,
+                : MediaQuery.highContrastOf(context)
+                ? Theme.of(context).colorScheme.outline
+                : context.cozyColors.wellness.fieldEdge(
+                    Theme.of(context).brightness == Brightness.dark,
                   ),
             1,
           ).copyWith(width: cellWidth),
@@ -733,7 +761,13 @@ class AuthSelectionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(label, style: Theme.of(context).textTheme.bodyMedium),
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: w.primaryText(context),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     if (subtitle case final detail?)
                       Text(
                         detail,
@@ -806,7 +840,28 @@ class _LinkedLabelState extends State<_LinkedLabel> {
     );
     return Text.rich(
       TextSpan(children: spans),
-      style: theme.textTheme.bodyMedium,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurface,
+        letterSpacing: 0,
+      ),
+    );
+  }
+}
+
+class AuthSuccessMark extends StatelessWidget {
+  const AuthSuccessMark({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final mode = Theme.of(context).brightness == Brightness.dark
+        ? 'dark'
+        : 'light';
+    return PopIn(
+      child: SvgPicture.asset(
+        'assets/svg/account_ready_$mode.svg',
+        width: 200,
+        height: 190,
+        excludeFromSemantics: true,
+      ),
     );
   }
 }

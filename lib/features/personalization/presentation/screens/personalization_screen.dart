@@ -153,7 +153,7 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
             liveRegion: true,
             child: Text(
               "We couldn't save your choices. Please try again.",
-              style: theme.textTheme.bodyMedium,
+              style: w.entryBody(context),
               textAlign: TextAlign.center,
             ),
           ),
@@ -167,12 +167,12 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
           onPressed: _saving ? null : () => _finish(skip: false),
         ),
         SizedBox(height: w.tight),
-        AppButton(
+        SetupSkipButton(
           key: const ValueKey('preferences-skip'),
           text: _focus.isEmpty && _challenges.isEmpty
               ? 'Skip preferences'
               : 'Skip without saving',
-          role: AppButtonRole.tertiary,
+
           onPressed: _saving ? null : () => _finish(skip: true),
         ),
       ],
@@ -190,14 +190,14 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
       SizedBox(height: w.small),
       Text(
         'Pick focus areas and current challenges to guide your Home suggestions. Both are optional.',
-        style: theme.textTheme.bodyMedium,
+        style: w.entryBody(context),
       ),
-      SizedBox(height: w.section),
+      SizedBox(height: w.gap),
       FocusAreasStep(
         selected: _focus,
         onToggle: (value) => _toggle(_focus, value),
       ),
-      SizedBox(height: w.section),
+      SizedBox(height: w.gap),
       ChallengesStep(
         selected: _challenges,
         onToggle: (value) => _toggle(_challenges, value),
@@ -240,7 +240,12 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
                           MediaQuery.textScalerOf(context).scale(w.label) >
                               w.label + w.small;
                       final list = SingleChildScrollView(
-                        padding: EdgeInsets.all(w.page),
+                        padding: EdgeInsets.fromLTRB(
+                          w.page,
+                          w.tight,
+                          w.page,
+                          w.small,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [...content, if (scrollActions) actions],

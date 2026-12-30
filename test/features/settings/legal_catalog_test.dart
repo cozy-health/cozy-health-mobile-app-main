@@ -123,6 +123,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(attempts, 2);
     expect(find.text('Terms of Use'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Document updated:'),
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Document updated:'), findsOneWidget);
     expect(find.byKey(const ValueKey('legal-retry')), findsNothing);
   });

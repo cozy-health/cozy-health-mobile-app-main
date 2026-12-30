@@ -107,7 +107,9 @@ class RecordingSummary extends StatelessWidget {
     required this.feeling,
     this.intensity,
     this.large = false,
+    this.showGroup = false,
   });
+  final bool showGroup;
   final String mood, feeling;
   final int? intensity;
   final bool large;
@@ -116,7 +118,6 @@ class RecordingSummary extends StatelessWidget {
     final t = context.cozyColors.recording;
     final value = intensity;
     return RecordingPanel(
-      tinted: true,
       child: Row(
         children: [
           if (MoodArtwork.assetFor(mood) != null) ...[
@@ -133,11 +134,11 @@ class RecordingSummary extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (large && mood.isNotEmpty)
+                if ((large || showGroup) && mood.isNotEmpty)
                   Text('${mood[0].toUpperCase()}${mood.substring(1)}'),
                 if (value != null)
                   Text(
-                    '${MoodIntensityLabels.values[moodIntensityToDisplay(value) - 1]} · ${moodIntensityToDisplay(value)} out of 5',
+                    '${MoodIntensityLabels.values[moodIntensityToDisplay(value) - 1]}, ${moodIntensityToDisplay(value)} of 5',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
               ],

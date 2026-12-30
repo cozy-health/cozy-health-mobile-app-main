@@ -462,6 +462,7 @@ class _AssistantScreenState extends State<_AssistantContent>
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(),
       builder: (context) => MenuSheet(
         children: [
@@ -511,6 +512,7 @@ class _AssistantScreenState extends State<_AssistantContent>
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(),
       builder: (context) => MenuSheet(
         children: [

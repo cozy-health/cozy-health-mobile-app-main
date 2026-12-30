@@ -224,6 +224,7 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
                             size: const Size(double.infinity, double.infinity),
                             painter: _MonthlyAreaChartPainter(
                               _month,
+                              Theme.of(context).colorScheme.surface,
                               Theme.of(context).colorScheme.outlineVariant,
                             ),
                           ),
@@ -382,9 +383,9 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
 }
 
 class _MonthlyAreaChartPainter extends CustomPainter {
-  _MonthlyAreaChartPainter(this._month, this._grid);
+  _MonthlyAreaChartPainter(this._month, this._surface, this._grid);
   final DateTime _month;
-  final Color _grid;
+  final Color _surface, _grid;
   @override
   void paint(Canvas canvas, Size size) {
     final data = LocalInsights.daily(
@@ -419,6 +420,14 @@ class _MonthlyAreaChartPainter extends CustomPainter {
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round,
+    );
+    paintChartDots(
+      canvas,
+      size,
+      data,
+      maxData,
+      line: AppColors.primary,
+      fill: _surface,
     );
   }
 

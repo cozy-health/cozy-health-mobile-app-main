@@ -48,11 +48,19 @@ class MoodCategoryGrid extends StatelessWidget {
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
-        final minimumWidth = label.width + t.small * 2;
+        // Home can use tighter side insets while preserving the label and border.
+        const borderWidth = 2.0;
+        final horizontal = compact ? t.small / 2 : t.tight / 2;
+        final minimumWidth =
+            label.width +
+            (compact ? t.small * 2 : 2 * (horizontal + borderWidth));
         label.dispose();
+        // At large text sizes, let Home labels wrap instead of dropping to
+        // one column while two tiles still have room for the artwork.
+        final canPair = !compact && (box.maxWidth - t.small) / 2 >= t.face * 2;
         final columns = ((box.maxWidth + t.small) / (minimumWidth + t.small))
             .floor()
-            .clamp(1, 3);
+            .clamp(canPair ? 2 : 1, 3);
         final width = (box.maxWidth - t.small * (columns - 1)) / columns;
         return Wrap(
           spacing: t.small,
@@ -72,7 +80,7 @@ class MoodCategoryGrid extends StatelessWidget {
                       minHeight: compact ? t.compactTileHeight : t.tileHeight,
                     ),
                     padding: EdgeInsets.symmetric(
-                      horizontal: t.small / 2,
+                      horizontal: horizontal,
                       vertical: t.small,
                     ),
                     decoration: BoxDecoration(
@@ -89,7 +97,7 @@ class MoodCategoryGrid extends StatelessWidget {
                             : contrast
                             ? scheme.onSurface
                             : scheme.outline,
-                        width: 2,
+                        width: borderWidth,
                       ),
                     ),
                     child: Column(

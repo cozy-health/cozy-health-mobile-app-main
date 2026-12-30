@@ -126,6 +126,7 @@ class _ActivityMoodScreenState extends State<ActivityMoodScreen>
             child: CustomPaint(
               size: const Size(double.infinity, double.infinity),
               painter: _DualLineChartPainter(
+                surface: Theme.of(context).colorScheme.surface,
                 moodData: _daily
                     .map((row) => (row['avg_intensity'] as num).toDouble())
                     .toList(),
@@ -154,8 +155,10 @@ class _DualLineChartPainter extends CustomPainter {
   final List<double> moodData;
   final List<double> activityData;
   final double animationValue;
+  final Color surface;
 
   _DualLineChartPainter({
+    required this.surface,
     required this.moodData,
     required this.activityData,
     required this.animationValue,
@@ -277,6 +280,15 @@ class _DualLineChartPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     canvas.drawPath(path, moodPaint);
+    paintChartDots(
+      canvas,
+      size,
+      moodData,
+      maxData,
+      line: AppColors.primary,
+      fill: surface,
+      progress: animationValue,
+    );
   }
 
   @override

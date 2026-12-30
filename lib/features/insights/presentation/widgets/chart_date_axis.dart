@@ -83,3 +83,31 @@ class ChartScale extends StatelessWidget {
     );
   }
 }
+
+/// A dot on each logged value, on the same scale as the line. Long ranges skip
+/// them, where they would run together.
+void paintChartDots(
+  Canvas canvas,
+  Size size,
+  List<double> data,
+  double maxData, {
+  required Color line,
+  required Color fill,
+  double progress = 1,
+}) {
+  if (data.length > 31) return;
+  final step = size.width / (data.length > 1 ? data.length - 1 : 1);
+  for (var i = 0; i < data.length; i++) {
+    if (data.length > 1 && i / (data.length - 1) > progress) break;
+    final point = Offset(i * step, size.height * (1 - data[i] / maxData));
+    canvas.drawCircle(point, 3.5, Paint()..color = fill);
+    canvas.drawCircle(
+      point,
+      3.5,
+      Paint()
+        ..color = line
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke,
+    );
+  }
+}

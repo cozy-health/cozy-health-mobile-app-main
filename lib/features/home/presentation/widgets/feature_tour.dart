@@ -1,3 +1,5 @@
+import '../../../../core/theme/cozy_colors.dart';
+import '../../../../core/utils/motion.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -57,7 +59,13 @@ class _FeatureTourState extends State<FeatureTour> {
       if (!mounted || owner != local.activeUserId) return;
       final hero = widget.targets!.hero.currentContext;
       if (!mounted || hero == null || !hero.mounted) return;
-      await Scrollable.ensureVisible(hero, alignment: .05);
+      await Scrollable.ensureVisible(
+        hero,
+        alignmentPolicy:
+            (hero.size?.height ?? 0) > MediaQuery.sizeOf(hero).height * .6
+            ? ScrollPositionAlignmentPolicy.explicit
+            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
       if (!mounted || !hero.mounted) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         // Never cover another tab, dialog or pushed page.
@@ -178,24 +186,37 @@ class _TourOverlayState extends State<_TourOverlay> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final reduce = media.disableAnimations || media.accessibleNavigation;
-    final duration = reduce ? Duration.zero : const Duration(milliseconds: 380);
+    final reduce = shouldReduceMotion(context);
+    final w = context.cozyColors.wellness;
+    final duration = reduce ? Duration.zero : w.transition;
     final screen = media.size;
     final theme = Theme.of(context);
     final step = widget.steps[_index];
     final last = _index == widget.steps.length - 1;
-    final rect = _targetRect(screen);
-    final pointed = rect.width > 0 && step.target != null;
-
-    // The card sits beside what it describes: under it, or over it.
-    const gap = 14.0, side = 16.0;
-    final top = media.padding.top + 12;
-    final bottom = screen.height - media.padding.bottom - 12;
-    final roomBelow = bottom - rect.bottom - gap;
-    final roomAbove = rect.top - gap - top;
-    final below = pointed && roomBelow >= roomAbove;
-    final fits = pointed && math.max(roomBelow, roomAbove) >= 250;
-    final cardWidth = math.min(screen.width - side * 2, 400.0);
+    final target = _targetRect(screen);
+    // SafeArea and the floating bar settle after a resize or the Home transition.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _targetRect(screen) != target) setState(() {});
+    });
+    final pointed = !target.isEmpty && step.target != null;
+    final side = w.tourInset;
+    final gap = w.small;
+    final top = media.padding.top + gap;
+    final bottom = screen.height - media.padding.bottom - gap;
+    final below = pointed && bottom - target.bottom >= target.top - top;
+    // A large-text check-in can be taller than the viewport. Leave an
+    // accessible scrollable card and point into the visible part of the hero.
+    final reserve = target.height > screen.height * .6
+        ? math.min(328.0, (bottom - top) * .56)
+        : math.min(180.0, (bottom - top) * .42);
+    final rect = !pointed
+        ? target
+        : below
+        ? target.intersect(Rect.fromLTRB(0, 0, screen.width, bottom - reserve))
+        : target.intersect(
+            Rect.fromLTRB(0, top + reserve, screen.width, screen.height),
+          );
+    final cardWidth = math.min(screen.width - side * 2, w.tourWidth);
     final double left = pointed
         ? (rect.center.dx - cardWidth / 2).clamp(
             side,
@@ -204,56 +225,72 @@ class _TourOverlayState extends State<_TourOverlay> {
         : (screen.width - cardWidth) / 2;
     final arrowX = (rect.center.dx - left - 9).clamp(20.0, cardWidth - 38);
 
+    final available = below ? bottom - rect.bottom : rect.top - top;
+    final compact = pointed && available < 296;
     final card = Material(
-      color: theme.colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(22),
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(w.moodRadius),
       elevation: 8,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: w.tourInset,
+          vertical: compact ? w.small : w.tourInset,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                for (var i = 0; i < widget.steps.length; i++)
-                  AnimatedContainer(
-                    duration: duration,
-                    width: i == _index ? 18 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.only(right: 5),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(
-                        alpha: i == _index ? 1 : .3,
-                      ),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                const Spacer(),
-                Text(
-                  'Tour ${_index + 1} of ${widget.steps.length}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+            Text(
+              'Tour ${_index + 1} of ${widget.steps.length}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: w.tabCaption,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 12),
             Semantics(
               liveRegion: true,
               header: true,
-              child: Text(step.title, style: theme.textTheme.titleLarge),
+              child: Text(
+                step.title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 21,
+                  height: 1.25,
+                  letterSpacing: 0,
+                  fontWeight: FontWeight.w600,
+                  color: w.primaryText(context),
+                ),
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(step.message, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 18),
+            SizedBox(height: compact ? 6 : 12),
+            Text(
+              step.message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: w.tabBody,
+                letterSpacing: 0,
+                height: 1.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            SizedBox(height: compact ? 12 : 22),
             AppButton(
               text: last ? 'Done' : 'Next',
               onPressed: last ? widget.onDone : () => setState(() => _index++),
             ),
             if (!last)
-              AppButton(
-                text: 'Skip tour',
-                role: AppButtonRole.tertiary,
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: Size.fromHeight(w.touch),
+                  foregroundColor: theme.brightness == Brightness.dark
+                      ? w.tabInk(true)
+                      : w.actionBlue,
+                  textStyle: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: w.tabBody,
+                    letterSpacing: 0,
+                  ),
+                ),
                 onPressed: widget.onDone,
+                child: const Text('Skip tour'),
               ),
           ],
         ),
@@ -263,8 +300,14 @@ class _TourOverlayState extends State<_TourOverlay> {
     Widget arrow(bool up) => Padding(
       padding: EdgeInsets.only(left: arrowX),
       child: CustomPaint(
+        key: const ValueKey("tour-pointer"),
         size: const Size(18, 9),
-        painter: _Arrow(theme.colorScheme.surfaceContainerHigh, up: up),
+        painter: _Arrow(
+          theme.brightness == Brightness.dark
+              ? theme.colorScheme.onSurfaceVariant
+              : theme.colorScheme.surface,
+          up: up,
+        ),
       ),
     );
 
@@ -276,9 +319,9 @@ class _TourOverlayState extends State<_TourOverlay> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (fits && below) arrow(true),
+            if (pointed && below) arrow(true),
             Flexible(child: card),
-            if (fits && !below) arrow(false),
+            if (pointed && !below) arrow(false),
           ],
         ),
       ),
@@ -303,14 +346,14 @@ class _TourOverlayState extends State<_TourOverlay> {
                   builder: (context, value, _) => CustomPaint(
                     painter: _Spotlight(
                       value ?? rect,
-                      scrim: theme.colorScheme.scrim.withValues(alpha: .72),
-                      ring: theme.colorScheme.primary,
+                      scrim: w.tourShade(theme.brightness == Brightness.dark),
+                      ring: theme.colorScheme.surface,
                     ),
                   ),
                 ),
               ),
             ),
-            if (fits)
+            if (pointed)
               Positioned(
                 left: left,
                 width: cardWidth,
@@ -331,12 +374,7 @@ class _TourOverlayState extends State<_TourOverlay> {
                 width: cardWidth,
                 top: top,
                 bottom: screen.height - bottom,
-                child: Align(
-                  alignment: pointed
-                      ? Alignment.bottomCenter
-                      : Alignment.center,
-                  child: body,
-                ),
+                child: Align(alignment: Alignment.center, child: body),
               ),
           ],
         ),
@@ -352,7 +390,11 @@ class _Spotlight extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(hole, const Radius.circular(18));
+    final round = (hole.width - hole.height).abs() < 2 && hole.width < 70;
+    final rrect = RRect.fromRectAndRadius(
+      hole,
+      Radius.circular(round ? hole.width / 2 : 18),
+    );
     final shade = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size);
@@ -363,7 +405,7 @@ class _Spotlight extends CustomPainter {
         rrect,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
+          ..strokeWidth = round ? 4 : 2
           ..color = ring,
       );
     }

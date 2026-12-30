@@ -5,6 +5,38 @@ import 'package:flutter/material.dart';
 class WellnessTokens {
   const WellnessTokens();
   double get page => 20;
+  double get introInset => 24;
+  double introArt(bool dark) => dark ? 270 : 340;
+  double welcomeArt(bool dark) => dark ? 262 : 370;
+  Color fieldEdge(bool dark) => Color(dark ? 0xFF5A5A5A : 0xFFB9B8B1);
+  Color formWarning(bool dark) => Color(dark ? 0xFF3A1512 : 0xFFFDF3F1);
+  Color warningEdge(bool dark) => Color(dark ? 0xFF6B2A25 : 0xFFE4B9B3);
+  Color warningInk(bool dark) => Color(dark ? 0xFFF2A19B : 0xFFB3261E);
+  Color reminderInk(String time, bool dark) => switch (time) {
+    'morning' => Color(dark ? 0xFFFF9F45 : 0xFFE8710A),
+    'afternoon' => Color(dark ? 0xFFFFC940 : 0xFFE09600),
+    _ => Color(dark ? 0xFFA5A0FF : 0xFF4F46C8),
+  };
+  TextStyle entryBody(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium!.copyWith(
+        fontSize: tabBody,
+        height: 1.4,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        letterSpacing: 0,
+      );
+  double get introSegment => 78;
+  double get introGap => 6;
+  double get tourWidth => 342;
+  double get tourInset => 24;
+  Color tourShade(bool dark) => Color(dark ? 0xBF000000 : 0xB80A101E);
+  TextStyle entryHeading(BuildContext context) =>
+      Theme.of(context).textTheme.headlineMedium!.copyWith(
+        fontSize: headerSize,
+        letterSpacing: 0,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+        color: primaryText(context),
+      );
   Color primaryText(BuildContext context) {
     final theme = Theme.of(context);
     return MediaQuery.highContrastOf(context)

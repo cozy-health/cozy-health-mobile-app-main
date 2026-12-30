@@ -244,13 +244,13 @@ void main() {
         expect(find.byKey(ValueKey('recording-edit-$section')), findsOneWidget);
       }
       await next(tester);
-      expect(find.text('Entry saved.'), findsOneWidget);
+      expect(find.text('Entry saved'), findsOneWidget);
       expect(find.text('Deadlines'), findsOneWidget);
       expect(find.text('Deep breathing'), findsOneWidget);
       expect(repository.entries.values.single.intensity, 10);
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
-      expect(find.text('Entry saved.'), findsOneWidget);
+      expect(find.text('Entry saved'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -473,7 +473,7 @@ void main() {
     expect(repository.entries, isEmpty);
     repository.fail = false;
     await next(tester);
-    expect(find.text('Entry saved.'), findsOneWidget);
+    expect(find.text('Entry saved'), findsOneWidget);
     expect(repository.entries, hasLength(1));
   });
 

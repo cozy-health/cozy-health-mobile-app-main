@@ -63,11 +63,11 @@ void main() {
           await tester.pump();
         }
 
-        await enter('Full Name', 'Test Person');
+        await enter('Full name', 'Test Person');
         await enter('Email', 'signup@example.test');
         // Everything else is valid, but the password has no capital letter.
         await enter('Password', 'synthetic-pass123');
-        await enter('Confirm Password', 'synthetic-pass123');
+        await enter('Confirm password', 'synthetic-pass123');
         final terms = find.byKey(const ValueKey('auth-terms-consent'));
         await tester.ensureVisible(terms);
         await tester.tap(
@@ -76,7 +76,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNull);
         await enter('Password', 'Synthetic-pass123');
-        await enter('Confirm Password', 'Synthetic-pass123');
+        await enter('Confirm password', 'Synthetic-pass123');
         await tester.pumpAndSettle();
         expect(tester.widget<AuthPrimaryButton>(button).onPressed, isNotNull);
         expect(find.text('Email available'), findsNothing);

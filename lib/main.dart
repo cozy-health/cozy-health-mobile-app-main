@@ -62,14 +62,27 @@ Future<void> _prepareApp() async {
 }
 
 class _AppBootstrap extends StatefulWidget {
-  const _AppBootstrap();
+  const _AppBootstrap({
+    this.prepare = _prepareApp,
+    this.child = const CozyHealthApp(),
+  });
+
+  final Future<void> Function() prepare;
+  final Widget child;
+
   @override
   State<_AppBootstrap> createState() => _AppBootstrapState();
 }
 
+@visibleForTesting
+Widget bootstrapForTesting(Future<void> Function() prepare, Widget child) =>
+    _AppBootstrap(prepare: prepare, child: child);
+
+enum _StartupState { opening, slow, failed, ready }
+
 class _AppBootstrapState extends State<_AppBootstrap> {
-  bool _ready = false, _working = false, _failed = false;
-  Timer? _timeout;
+  var _state = _StartupState.opening;
+  Timer? _slowTimer;
 
   @override
   void initState() {
@@ -77,39 +90,35 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     _start();
   }
 
-  void _start() {
-    _timeout?.cancel();
-    _timeout = Timer(const Duration(seconds: 8), () {
-      if (mounted && !_ready) setState(() => _failed = true);
-    });
-    if (_working) {
-      setState(() => _failed = false);
-      return;
+  Future<void> _start() async {
+    if (_slowTimer != null) return;
+    if (_state == _StartupState.failed) {
+      setState(() => _state = _StartupState.opening);
     }
-    _working = true;
-    if (_failed) setState(() => _failed = false);
-    _prepareApp()
-        .then((_) {
-          if (mounted) setState(() => _ready = true);
-        })
-        .catchError((Object _) {
-          if (mounted) setState(() => _failed = true);
-        })
-        .whenComplete(() {
-          _working = false;
-          _timeout?.cancel();
-        });
+    _slowTimer = Timer(const Duration(seconds: 8), () {
+      if (mounted) setState(() => _state = _StartupState.slow);
+    });
+    try {
+      await widget.prepare();
+    } catch (_) {
+      if (mounted) setState(() => _state = _StartupState.failed);
+      return;
+    } finally {
+      _slowTimer?.cancel();
+      _slowTimer = null;
+    }
+    if (mounted) setState(() => _state = _StartupState.ready);
   }
 
   @override
   void dispose() {
-    _timeout?.cancel();
+    _slowTimer?.cancel();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _ready
-      ? const CozyHealthApp()
+  Widget build(BuildContext context) => _state == _StartupState.ready
+      ? widget.child
       : MaterialApp(
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
@@ -122,7 +131,16 @@ class _AppBootstrapState extends State<_AppBootstrap> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const StartupIcon(),
-                      if (_failed) ...[
+                      if (_state == _StartupState.slow) ...[
+                        const SizedBox(height: 24),
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text(
+                            'Still opening…',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ] else if (_state == _StartupState.failed) ...[
                         const SizedBox(height: 24),
                         const Text(
                           'We couldn’t open your saved information securely. '

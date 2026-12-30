@@ -68,11 +68,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             child: LayoutBuilder(
               builder: (context, space) {
                 // The art takes whatever the words and buttons leave free.
-                final artHeight = (space.maxHeight - 540).clamp(0.0, 340.0);
+                final artHeight = (space.maxHeight - 454).clamp(0.0, 348.0);
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: w.page,
-                    vertical: w.gap,
+                    horizontal: w.introInset,
+                    vertical: w.tight,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -82,15 +82,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         children: [
                           SvgPicture.asset(
                             Assets.svg.logo,
-                            width: w.streakIcon,
-                            height: w.streakIcon,
+                            width: 30,
+                            height: 28,
                             excludeFromSemantics: true,
                           ),
                           SizedBox(width: w.small),
                           Flexible(
                             child: Text(
                               'Cozy Health',
-                              style: theme.textTheme.titleMedium,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 17,
+                                letterSpacing: 0,
+                              ),
                             ),
                           ),
                         ],
@@ -98,19 +102,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       if (!compact && artHeight > 80)
                         SizedBox(
                           height: artHeight,
-                          child: Image.asset(
-                            'assets/png/intro_emotions_clear.png',
-                            fit: BoxFit.contain,
+                          child: OverflowBox(
                             alignment: Alignment.bottomCenter,
-                            excludeFromSemantics: true,
+                            minWidth: 0,
+                            maxWidth: (space.maxWidth - 20).clamp(
+                              0.0,
+                              w.welcomeArt(theme.brightness == Brightness.dark),
+                            ),
+                            child: Image.asset(
+                              'assets/png/intro_emotions_clear.png',
+                              width: double.infinity,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                              excludeFromSemantics: true,
+                            ),
                           ),
                         ),
-                      SizedBox(height: w.gap),
+                      const SizedBox(height: 22),
                       Text(
-                        'A quiet space\nto be yourself.',
+                        'A quiet space\nto be yourself',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontSize: 30,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0,
                           height: 1.2,
                         ),
                       ),
@@ -120,9 +135,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ? 'Check in, journal, or find support.'
                             : 'Check in with your feelings, reflect with guided journaling, and find people who understand.',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: w.entryBody(context).copyWith(height: 1.45),
                       ),
                       SizedBox(height: w.section),
                       tall(
@@ -142,16 +155,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             foregroundColor: wellnessAccentInk(context),
                             side: BorderSide(
                               color: theme.colorScheme.primary,
-                              width: 1.5,
+                              width: 2,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                           ),
                           onPressed: _enteringGuest
                               ? null
                               : () => context.push(AppRouter.login),
-                          child: const Text('Log In'),
+                          child: const Text('Log in'),
                         ),
                       ),
                       SizedBox(height: w.small),
@@ -169,7 +182,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Continue as Guest'),
+                            : const Text('Continue as guest'),
                       ),
                       if (_guestEntryFailed)
                         Semantics(

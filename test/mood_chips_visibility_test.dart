@@ -1,5 +1,6 @@
 import 'package:cozy_health/core/theme/app_theme.dart';
 import 'package:cozy_health/features/home/presentation/widgets/mood_chips_row.dart';
+import 'package:cozy_health/features/home/presentation/widgets/home_design_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,46 @@ void main() {
     ),
   );
   tearDown(resetLocalTestFonts);
+
+  for (final (scale, columns) in [(1.0, 3), (1.5, 2), (2.0, 2)]) {
+    testWidgets('360px Home uses $columns mood columns at $scale text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(360, 640),
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: const Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: HomeDesignCard(child: MoodChipsRow()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tiles = find.byType(AppPressable);
+      expect(tiles, findsNWidgets(6));
+      final first = tester.getTopLeft(tiles.first).dy;
+      expect(tester.getTopLeft(tiles.at(columns - 1)).dy, first);
+      expect(tester.getTopLeft(tiles.at(columns)).dy, greaterThan(first));
+      final label = tester.getSize(find.text('Spectacular'));
+      if (scale < 2) {
+        expect(label.height, tester.getSize(find.text('Happy')).height);
+      }
+      expect(label.width, lessThanOrEqualTo(tester.getSize(tiles.at(4)).width));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final brightness in Brightness.values) {
     testWidgets('Home moods are readable and navigate in $brightness', (

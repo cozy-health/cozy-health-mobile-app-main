@@ -130,14 +130,14 @@ void main() {
         }
 
         if (action == 'registration') {
-          await enter('Full Name', 'Synthetic Test');
+          await enter('Full name', 'Synthetic Test');
         }
         await enter('Email', 'submission@example.test');
         if (action == 'registration' || action == 'login') {
           await enter('Password', 'Synthetic-pass123');
         }
         if (action == 'registration') {
-          await enter('Confirm Password', 'Synthetic-pass123');
+          await enter('Confirm password', 'Synthetic-pass123');
           final terms = find.byKey(const ValueKey('auth-terms-consent'));
           await tester.ensureVisible(terms);
           await tester.pumpAndSettle();
@@ -147,20 +147,20 @@ void main() {
           await tester.pump();
         }
         if (action == 'reset confirmation') {
-          await tester.ensureVisible(find.text('Send Code'));
-          await tester.tap(find.text('Send Code'));
+          await tester.ensureVisible(find.text('Send code'));
+          await tester.tap(find.text('Send code'));
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(EditableText).first, '123456');
           await tester.tap(find.text('Continue'));
           await tester.pumpAndSettle();
-          await enter('New Password', 'Synthetic-pass123');
-          await enter('Confirm New Password', 'Synthetic-pass123');
+          await enter('New password', 'Synthetic-pass123');
+          await enter('Confirm new password', 'Synthetic-pass123');
         }
         final label = switch (action) {
-          'registration' => 'Create Account',
-          'login' => 'Log In',
-          'reset request' => 'Send Code',
-          _ => 'Reset Password',
+          'registration' => 'Create account',
+          'login' => 'Log in',
+          'reset request' => 'Send code',
+          _ => 'Reset password',
         };
         final button = find.byWidgetPredicate(
           (widget) => widget is AuthPrimaryButton && widget.text == label,

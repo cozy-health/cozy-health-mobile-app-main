@@ -531,6 +531,7 @@ void showCrisisCallSheet(
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(),
     builder: (context) {
       return Container(
@@ -613,6 +614,7 @@ void showLaunchFailureSheet(
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(),
     builder: (sheetContext) {
       return Container(
@@ -2063,6 +2065,7 @@ void showQuickCalmSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    showDragHandle: false,
     shape: const RoundedRectangleBorder(),
     builder: (context) {
       return Container(

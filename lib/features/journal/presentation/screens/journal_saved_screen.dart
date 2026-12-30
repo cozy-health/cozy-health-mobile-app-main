@@ -32,7 +32,7 @@ class JournalSavedScreen extends StatelessWidget {
     );
     return Scaffold(
       body: BlockingLayout(
-        art: const StateArt(icon: Icons.article_outlined),
+        art: const StateArt.asset('assets/svg/journaling.svg'),
         title: 'Journal saved',
         message: 'Your words are kept for you.',
         actions: [

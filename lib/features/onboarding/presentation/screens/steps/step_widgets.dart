@@ -52,11 +52,22 @@ class MultiSelectCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context), w = context.cozyColors.wellness;
     final ink = wellnessAccentInk(context);
-    final labelStyle = t.textTheme.labelLarge;
+    final labelStyle = t.textTheme.labelLarge?.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0,
+      color: w.primaryText(context),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: t.textTheme.titleMedium),
+        Text(
+          title,
+          style: t.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+          ),
+        ),
         SizedBox(height: w.contentGap),
         LayoutBuilder(
           builder: (context, box) {
@@ -72,7 +83,8 @@ class MultiSelectCards extends StatelessWidget {
                   return width;
                 })
                 .reduce((a, b) => a > b ? a : b);
-            final required = widest + w.preferenceIcon + w.small * 2 + w.tight;
+            final required =
+                widest + w.preferenceIcon + w.contentGap * 2 + w.small + 4;
             final columnWidth = (box.maxWidth - w.small) / 2;
             final width = columnWidth >= required ? columnWidth : box.maxWidth;
             return Wrap(
@@ -93,12 +105,16 @@ class MultiSelectCards extends StatelessWidget {
                           const Duration(milliseconds: 200),
                         ),
                         constraints: const BoxConstraints(minHeight: 60),
-                        padding: EdgeInsets.all(w.small),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: w.contentGap,
+                          vertical: w.small,
+                        ),
                         decoration: BoxDecoration(
                           color: selected.contains(option.key)
                               ? w.accentPanel(t.colorScheme)
                               : t.colorScheme.surface,
                           border: Border.all(
+                            width: selected.contains(option.key) ? 2 : 1,
                             color: selected.contains(option.key)
                                 ? ink
                                 : t.colorScheme.outlineVariant,
@@ -111,14 +127,8 @@ class MultiSelectCards extends StatelessWidget {
                               child: Text(option.key, style: labelStyle),
                             ),
                             SizedBox(width: w.tight),
-                            Icon(
-                              selected.contains(option.key)
-                                  ? Icons.check_box_rounded
-                                  : Icons.check_box_outline_blank_rounded,
-                              size: w.preferenceIcon,
-                              color: selected.contains(option.key)
-                                  ? ink
-                                  : t.colorScheme.onSurfaceVariant,
+                            _PreferenceCheck(
+                              selected: selected.contains(option.key),
                             ),
                           ],
                         ),
@@ -182,4 +192,30 @@ class SingleSelectCards extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _PreferenceCheck extends StatelessWidget {
+  const _PreferenceCheck({required this.selected});
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final size = context.cozyColors.wellness.preferenceIcon;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: selected ? colors.primary : null,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: selected ? colors.primary : colors.outline,
+          width: 1.5,
+        ),
+      ),
+      child: selected
+          ? Icon(Icons.check_rounded, size: 14, color: colors.onPrimary)
+          : null,
+    );
+  }
 }

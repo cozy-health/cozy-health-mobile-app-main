@@ -74,6 +74,7 @@ void main() {
     WidgetTester tester, {
     bool reduceMotion = true,
     double textScale = 1,
+    double heroHeight = 150,
   }) async {
     final targets = FeatureTourTargets();
     await tester.pumpWidget(
@@ -96,7 +97,7 @@ void main() {
                           SizedBox(
                             key: targets.hero,
                             width: 300,
-                            height: 150,
+                            height: heroHeight,
                             child: const Center(child: Text('Mood hero')),
                           ),
                         ],
@@ -169,6 +170,75 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  for (final size in const [
+    Size(360, 640),
+    Size(390, 844),
+    Size(430, 932),
+    Size(768, 1024),
+    Size(1024, 768),
+  ]) {
+    testWidgets('Tour pointers track all four targets at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await mount(tester, textScale: 2);
+      final targets = tester
+          .widget<FeatureTour>(find.byType(FeatureTour))
+          .targets!;
+      for (final key in [
+        targets.hero,
+        targets.journal,
+        targets.provider,
+        targets.crisis,
+      ]) {
+        final rect = tester.getRect(find.byKey(key));
+        final pointer = tester.getRect(
+          find.byKey(const ValueKey('tour-pointer')),
+        );
+        expect(pointer.center.dx, closeTo(rect.center.dx, 1));
+        final gap = key == targets.hero
+            ? pointer.top - rect.bottom
+            : rect.top - pointer.bottom;
+        expect(gap, inInclusiveRange(0, 25));
+        await tap(tester, 'Next');
+        expect(tester.takeException(), isNull);
+      }
+      expect(find.byKey(const ValueKey('tour-pointer')), findsNothing);
+    });
+  }
+
+  testWidgets(
+    'A tall check-in leaves both first-step buttons visible on compact phones',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await mount(tester, heroHeight: 520);
+      expect(find.text('Next').hitTestable(), findsOneWidget);
+      expect(find.text('Skip tour').hitTestable(), findsOneWidget);
+      final pointer = tester.getCenter(
+        find.byKey(const ValueKey('tour-pointer')),
+      );
+      expect(
+        tester
+            .getRect(
+              find.byKey(
+                tester
+                    .widget<FeatureTour>(find.byType(FeatureTour))
+                    .targets!
+                    .hero,
+              ),
+            )
+            .contains(pointer),
+        isTrue,
+      );
+    },
+  );
 
   testWidgets('Tour starts by itself on first Home', (tester) async {
     await mount(tester);

@@ -1,3 +1,5 @@
+import 'package:cozy_health/core/widgets/mood_artwork.dart';
+import 'package:cozy_health/core/widgets/state_art.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/motion_widgets.dart';
@@ -280,7 +282,18 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                           AppPressable(
                             label: 'Back',
                             onPressed: _flow.saving ? null : _back,
-                            child: const Icon(Icons.arrow_back),
+                            child: Container(
+                              width: t.touch,
+                              height: t.touch,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: theme.colorScheme.surface,
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant,
+                                ),
+                              ),
+                              child: const Icon(Icons.arrow_back),
+                            ),
                           ),
                           SizedBox(width: t.small),
                           Expanded(
@@ -424,7 +437,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                                               MoodRecordingStep.coping) ...[
                                         SizedBox(height: t.small),
                                         Text(
-                                          'Optional · Choose any that apply.',
+                                          'Optional. Choose any that apply.',
                                           style: theme.textTheme.bodyMedium
                                               ?.copyWith(
                                                 color: theme
@@ -468,86 +481,79 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                                       ],
                                       if (stage ==
                                           MoodRecordingStep.causes) ...[
-                                        _summary(),
-                                        SizedBox(height: t.large),
                                         ..._causes(),
                                       ],
                                       if (stage ==
                                           MoodRecordingStep.coping) ...[
                                         _summary(),
                                         SizedBox(height: t.large),
-                                        RecordingPanel(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      'Coping mechanisms',
-                                                      style: theme
-                                                          .textTheme
-                                                          .titleMedium
-                                                          ?.copyWith(
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                          ),
-                                                    ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    'Coping mechanisms',
+                                                    style: theme
+                                                        .textTheme
+                                                        .titleMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
                                                   ),
-                                                  SizedBox(width: t.small),
-                                                  Flexible(
-                                                    child: AppPressable(
-                                                      key: const ValueKey(
-                                                        'coping-see-all',
-                                                      ),
-                                                      label:
-                                                          'See all responses (${_allResponses().length})',
-                                                      onPressed: _showResponses,
-                                                      child: Padding(
-                                                        padding:
-                                                            EdgeInsets.symmetric(
-                                                              horizontal:
-                                                                  t.small,
-                                                            ),
-                                                        child: Text(
-                                                          'See all (${_allResponses().length})',
-                                                          style: TextStyle(
-                                                            color: t.controlColor(
-                                                              theme
-                                                                  .colorScheme
-                                                                  .primary,
-                                                              theme
-                                                                  .colorScheme
-                                                                  .surface,
-                                                              theme
-                                                                  .colorScheme
-                                                                  .onSurface,
-                                                            ),
-                                                          ),
+                                                ),
+                                                SizedBox(width: t.small),
+                                                AppPressable(
+                                                  key: const ValueKey(
+                                                    'coping-see-all',
+                                                  ),
+                                                  label:
+                                                      'See all responses (${_allResponses().length})',
+                                                  onPressed: _showResponses,
+                                                  child: Padding(
+                                                    padding:
+                                                        EdgeInsets.symmetric(
+                                                          horizontal: t.small,
+                                                        ),
+                                                    child: Text(
+                                                      'See all (${_allResponses().length})',
+                                                      style: TextStyle(
+                                                        color: t.controlColor(
+                                                          theme
+                                                              .colorScheme
+                                                              .primary,
+                                                          theme
+                                                              .colorScheme
+                                                              .surface,
+                                                          theme
+                                                              .colorScheme
+                                                              .onSurface,
                                                         ),
                                                       ),
                                                     ),
                                                   ),
-                                                ],
-                                              ),
-                                              SizedBox(height: t.medium),
-                                              RecordingChoices(
-                                                options: _previewResponses(),
-                                                selected: _flow.state.coping,
-                                                collection: 'coping',
-                                                onToggle: (name) {
-                                                  final values = Set.of(
-                                                    _flow.state.coping,
-                                                  );
-                                                  if (!values.add(name)) {
-                                                    values.remove(name);
-                                                  }
-                                                  _flow.setCoping(values);
-                                                },
-                                              ),
-                                            ],
-                                          ),
+                                                ),
+                                              ],
+                                            ),
+                                            SizedBox(height: t.medium),
+                                            RecordingChoices(
+                                              options: _previewResponses(),
+                                              selected: _flow.state.coping,
+                                              collection: 'coping',
+                                              onToggle: (name) {
+                                                final values = Set.of(
+                                                  _flow.state.coping,
+                                                );
+                                                if (!values.add(name)) {
+                                                  values.remove(name);
+                                                }
+                                                _flow.setCoping(values);
+                                              },
+                                            ),
+                                          ],
                                         ),
                                       ],
                                       if (stage == MoodRecordingStep.review)
@@ -572,10 +578,14 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
     );
   }
 
+  // The strength step names the feeling's group, not the value being chosen.
   Widget _summary() => RecordingSummary(
     mood: _flow.state.mood ?? 'good',
     feeling: _flow.feeling,
-    intensity: _flow.state.intensity,
+    intensity: _flow.state.step == MoodRecordingStep.intensity
+        ? null
+        : _flow.state.intensity,
+    showGroup: _flow.state.step == MoodRecordingStep.intensity,
   );
   Widget _footer() {
     final t = context.cozyColors.recording;
@@ -600,11 +610,16 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
           if (stage == MoodRecordingStep.feeling) ...[
             Text(
               _flow.canContinue
-                  ? 'Selected: ${_flow.feeling} · $moodLabel'
+                  ? 'Selected: ${_flow.feeling}'
                   : 'Choose a feeling to continue.',
               key: const ValueKey('feeling-selection-summary'),
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            if (_flow.canContinue && moodLabel.isNotEmpty)
+              Text(moodLabel, style: Theme.of(context).textTheme.bodySmall),
             SizedBox(height: t.small),
           ],
           if (optional && values.isNotEmpty) ...[
@@ -613,7 +628,7 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             Text(
-              values.join(' · '),
+              values.join(', '),
               style: Theme.of(context).textTheme.bodyMedium,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -681,8 +696,6 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
         Padding(
           padding: EdgeInsets.only(bottom: t.small),
           child: RecordingPanel(
-            tinted: _expanded.contains(group),
-            category: index % 6,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -694,12 +707,21 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
                   }),
                   child: Row(
                     children: [
-                      Icon(
-                        _icons[index % 6],
-                        color: context
-                            .cozyColors
-                            .recording
-                            .categoryInks[index % 6],
+                      Container(
+                        padding: EdgeInsets.all(t.small),
+                        decoration: BoxDecoration(
+                          color: context
+                              .cozyColors
+                              .recordingCategoryFills[index % 6],
+                          borderRadius: BorderRadius.circular(t.controlRadius),
+                        ),
+                        child: Icon(
+                          _icons[index % 6],
+                          color: context
+                              .cozyColors
+                              .recording
+                              .categoryInks[index % 6],
+                        ),
                       ),
                       SizedBox(width: t.small),
                       Expanded(
@@ -796,74 +818,81 @@ class _MoodFeelingScreenState extends State<MoodFeelingScreen> {
         large: true,
       ),
       SizedBox(height: t.large),
-      _reviewRow(
-        'Feeling',
-        '${_flow.feeling} · ${_flow.state.mood ?? ''}',
-        MoodRecordingStep.feeling,
-      ),
-      _reviewRow(
-        'Intensity',
-        '${_flow.intensityLabel} · ${moodIntensityToDisplay(_flow.state.intensity)} out of 5',
-        MoodRecordingStep.intensity,
-      ),
-      _reviewRow(
-        'Causes',
-        _flow.state.causes.isEmpty
-            ? 'None selected'
-            : _flow.state.causes.join(' · '),
-        MoodRecordingStep.causes,
-      ),
-      _reviewRow(
-        'Coping mechanisms',
-        _flow.state.coping.isEmpty
-            ? 'None selected'
-            : _flow.state.coping.join(' · '),
-        MoodRecordingStep.coping,
+      RecordingPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _reviewRow('Feeling', _flow.feeling, MoodRecordingStep.feeling),
+            const Divider(),
+            _reviewRow(
+              'Intensity',
+              '${_flow.intensityLabel}, ${moodIntensityToDisplay(_flow.state.intensity)} of 5',
+              MoodRecordingStep.intensity,
+            ),
+            const Divider(),
+            _reviewRow(
+              'Causes',
+              _flow.state.causes.isEmpty
+                  ? 'None selected'
+                  : _flow.state.causes.join(', '),
+              MoodRecordingStep.causes,
+            ),
+            const Divider(),
+            _reviewRow(
+              'Coping mechanisms',
+              _flow.state.coping.isEmpty
+                  ? 'None selected'
+                  : _flow.state.coping.join(', '),
+              MoodRecordingStep.coping,
+            ),
+          ],
+        ),
       ),
     ];
   }
 
   Widget _reviewRow(String title, String value, MoodRecordingStep section) {
     final t = context.cozyColors.recording;
-    return Padding(
-      padding: EdgeInsets.only(bottom: t.small),
-      child: RecordingPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                AppPressable(
-                  key: ValueKey('recording-edit-${section.name}'),
-                  label: 'Edit $title',
-                  onPressed: () => _flow.edit(section),
-                  child: Center(
-                    child: Text(
-                      'Edit',
-                      style: TextStyle(
-                        color: t.controlColor(
-                          Theme.of(context).colorScheme.primary,
-                          Theme.of(context).colorScheme.surface,
-                          Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
+              ),
+              Text(
+                value,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
-            ),
-            Text(value, style: Theme.of(context).textTheme.bodyMedium),
-          ],
+              ),
+            ],
+          ),
         ),
-      ),
+        AppPressable(
+          key: ValueKey('recording-edit-${section.name}'),
+          label: 'Edit $title',
+          onPressed: () => _flow.edit(section),
+          child: Center(
+            child: Text(
+              'Edit',
+              style: TextStyle(
+                color: t.controlColor(
+                  theme.colorScheme.primary,
+                  theme.colorScheme.surface,
+                  theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1038,21 +1067,14 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(t.section),
-                        decoration: BoxDecoration(
-                          color: context.cozyColors.recordingCategoryFills[0],
-                          borderRadius: BorderRadius.circular(t.panelRadius),
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: t.touch,
-                          color: wellnessAccentInk(context),
-                        ),
-                      ),
+                      if (saved != null &&
+                          MoodArtwork.assetFor(saved.mood) != null)
+                        MoodArtwork(mood: saved.mood, size: t.touch * 1.75)
+                      else
+                        const StateArt.done(),
                       SizedBox(height: t.section),
                       Text(
-                        'Entry saved.',
+                        'Entry saved',
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
@@ -1065,26 +1087,15 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
                       SizedBox(height: t.section),
                       if (saved != null) ...[
                         RecordingPanel(
-                          tinted: true,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              RecordingSummary(
-                                mood: saved.mood,
-                                feeling: saved.displayFeeling,
-                                intensity: saved.intensity,
-                              ),
-                              SizedBox(height: t.medium),
-                              Text(
-                                (saved.triggers ?? []).isEmpty
-                                    ? 'No causes selected'
-                                    : saved.triggers!.join(' · '),
-                              ),
-                              SizedBox(height: t.medium),
-                              Text(
-                                (saved.copingStrategies ?? []).isEmpty
-                                    ? 'No responses selected'
-                                    : saved.copingStrategies!.join(' · '),
+                              _savedMood(context, saved),
+                              _savedRow(context, 'Causes', saved.triggers),
+                              _savedRow(
+                                context,
+                                'Responses',
+                                saved.copingStrategies,
                               ),
                             ],
                           ),
@@ -1137,6 +1148,62 @@ class MoodCheckInSuccessScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _savedMood(BuildContext context, MoodEntry saved) {
+    final t = context.cozyColors.recording;
+    final text = Theme.of(context).textTheme;
+    final group = saved.mood.isEmpty
+        ? ''
+        : '${saved.mood[0].toUpperCase()}${saved.mood.substring(1)}';
+    final level = moodIntensityToDisplay(saved.intensity);
+    return Row(
+      children: [
+        if (MoodArtwork.assetFor(saved.mood) != null) ...[
+          MoodArtwork(mood: saved.mood, size: t.faceSize),
+          SizedBox(width: t.medium),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                saved.displayFeeling,
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                [
+                  if (group != saved.displayFeeling) group,
+                  '${MoodIntensityLabels.values[level - 1]}, $level of 5',
+                ].join(', '),
+                style: text.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _savedRow(BuildContext context, String title, List<String>? values) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: EdgeInsets.only(top: context.cozyColors.recording.medium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: text.bodyMedium),
+          SizedBox(width: context.cozyColors.recording.medium),
+          Expanded(
+            child: Text(
+              (values ?? []).isEmpty ? 'None selected' : values!.join(', '),
+              textAlign: TextAlign.end,
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

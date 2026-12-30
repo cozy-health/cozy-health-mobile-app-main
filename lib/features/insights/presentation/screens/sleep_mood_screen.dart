@@ -141,6 +141,7 @@ class _SleepMoodScreenState extends State<SleepMoodScreen>
             child: CustomPaint(
               size: const Size(double.infinity, double.infinity),
               painter: _DualLineChartPainter(
+                surface: Theme.of(context).colorScheme.surface,
                 moodData: _points
                     .map((row) => (row['avg_intensity'] as num).toDouble())
                     .toList(),
@@ -181,8 +182,10 @@ class _DualLineChartPainter extends CustomPainter {
   final List<double> moodData;
   final List<double> sleepData;
   final double animationValue;
+  final Color surface;
 
   _DualLineChartPainter({
+    required this.surface,
     required this.moodData,
     required this.sleepData,
     required this.animationValue,
@@ -315,6 +318,15 @@ class _DualLineChartPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     canvas.drawPath(path, moodPaint);
+    paintChartDots(
+      canvas,
+      size,
+      moodData,
+      maxData,
+      line: AppColors.primary,
+      fill: surface,
+      progress: animationValue,
+    );
   }
 
   @override
