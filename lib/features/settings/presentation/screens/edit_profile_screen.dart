@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../data/profile_repository.dart';
@@ -285,13 +284,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: emailController,
                 helperText: 'Contact support to change.',
                 enabled: false,
-              ),
-              SizedBox(height: 48),
-
-              AppButton(
-                text: 'Save Changes',
-                isLoading: _saving,
-                onPressed: _hasChanges && !_saving ? _saveChanges : null,
               ),
               SizedBox(height: 48),
             ],

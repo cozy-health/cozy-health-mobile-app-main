@@ -977,7 +977,8 @@ void main() {
               final navigation = tester.getRect(
                 find.byType(CustomBottomNavigationBar),
               );
-              expect(page.bottom, closeTo(navigation.top, 0.01));
+              // The page runs on behind the floating bar.
+              expect(page.bottom, greaterThan(navigation.top));
               expect(tester.takeException(), isNull, reason: 'Provider tab');
               continue;
             }
@@ -1014,7 +1015,8 @@ void main() {
               find.byKey(const ValueKey('main-tab-viewport')),
             );
             expect(viewport, page);
-            expect(viewport.bottom, closeTo(navigation.top, .01));
+            // The page runs on behind the floating bar.
+            expect(viewport.bottom, greaterThan(navigation.top));
             expect(viewport.contains(crisis.center), isTrue);
             expect(viewport.contains(quick.center), isTrue);
             if (index == 0) {

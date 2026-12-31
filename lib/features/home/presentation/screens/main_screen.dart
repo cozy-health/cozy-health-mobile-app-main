@@ -127,6 +127,8 @@ class _MainScreenState extends State<MainScreen> {
             },
             child: Scaffold(
               backgroundColor: canvas,
+              // The page runs on behind the bar, so the bar reads as floating.
+              extendBody: true,
               body: Row(
                 textDirection: TextDirection.ltr,
                 children: [
@@ -162,7 +164,7 @@ class _MainScreenState extends State<MainScreen> {
                               SizedBox.expand(
                                 key: const ValueKey('main-tab-viewport'),
                                 child: WellnessFloatingNavigation(
-                                  enabled: false,
+                                  enabled: !side && !inChat,
                                   child: CozySideRail(
                                     shown: side,
                                     child: IndexedStack(
@@ -185,31 +187,36 @@ class _MainScreenState extends State<MainScreen> {
                                 ),
                               ),
                               if (showShortcuts)
-                                Positioned(
-                                  right: w.floatingInset,
-                                  bottom: w.floatingInset,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SizedBox.square(
-                                        dimension: w.floatingSize,
-                                        child: CrisisFab(
-                                          key: _tourTargets.crisis,
+                                Builder(
+                                  builder: (context) => Positioned(
+                                    right: w.floatingInset,
+                                    // The bar floats over the page, so stay above it.
+                                    bottom:
+                                        w.floatingInset +
+                                        MediaQuery.paddingOf(context).bottom,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox.square(
+                                          dimension: w.floatingSize,
+                                          child: CrisisFab(
+                                            key: _tourTargets.crisis,
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(height: w.floatingGap),
-                                      SizedBox.square(
-                                        dimension: w.floatingSize,
-                                        child: ValueListenableBuilder<bool>(
-                                          valueListenable: _actionsHidden,
-                                          builder: (context, hidden, child) =>
-                                              hidden
-                                              ? const SizedBox.shrink()
-                                              : child!,
-                                          child: _actionsButton(context),
+                                        SizedBox(height: w.floatingGap),
+                                        SizedBox.square(
+                                          dimension: w.floatingSize,
+                                          child: ValueListenableBuilder<bool>(
+                                            valueListenable: _actionsHidden,
+                                            builder: (context, hidden, child) =>
+                                                hidden
+                                                ? const SizedBox.shrink()
+                                                : child!,
+                                            child: _actionsButton(context),
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                             ],
