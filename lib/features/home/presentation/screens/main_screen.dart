@@ -283,13 +283,9 @@ class _MainScreenState extends State<MainScreen> {
     showQuickActionsSheet(
       context,
       onMood: () => context.push(AppRouter.moodFeeling),
-      onJournal: () => context.push(AppRouter.journal),
-      onProvider: () => _selectTab(2),
+      onWrite: () => context.push(AppRouter.journalCompose),
       onBreathe: () => context.push(AppRouter.breathing),
-      onGround: MediaQuery.sizeOf(context).width >= 720
-          ? () => context.push(AppRouter.grounding)
-          : null,
-      onContact: () => context.push(AppRouter.crisisContact),
+      onGround: () => context.push(AppRouter.grounding),
     );
   }
 }

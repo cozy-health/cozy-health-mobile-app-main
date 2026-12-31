@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/models/streak_progress.dart';
 import '../../../../core/theme/cozy_colors.dart';
-import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/streak_fire.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../settings/data/wellness_progress.dart';
@@ -402,10 +401,7 @@ Future<void> _celebrate(
             style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => close(onPrimary),
-            child: Text(primary),
-          ),
+          FilledButton(onPressed: () => close(onPrimary), child: Text(primary)),
           TextButton(
             onPressed: () => close(onSecondary),
             child: Text(secondary),
@@ -424,39 +420,9 @@ Future<void> showRestDayEarned(
   context,
   art: const FrozenFire(size: 132),
   title: 'You earned a rest day',
-  message:
-      '7 days of checking in did it. It will cover one day you miss.',
+  message: '7 days of checking in did it. It will cover one day you miss.',
   primary: 'Continue',
   onPrimary: () {},
   secondary: 'See your streak',
   onSecondary: onSeeStreak,
-);
-
-Future<void> showNewTrophy(
-  BuildContext context, {
-  required WellnessMilestone trophy,
-  required VoidCallback onSeeTrophies,
-}) => _celebrate(
-  context,
-  art: TrophyRise(
-    child: Container(
-      width: 104,
-      height: 104,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0x1FE3A008),
-        border: Border.all(color: const Color(0xFFE3A008), width: 2),
-      ),
-      child: const Icon(
-        Icons.emoji_events_outlined,
-        size: 58,
-        color: Color(0xFFE3A008),
-      ),
-    ),
-  ),
-  title: trophy.title,
-  message: 'New trophy. ${trophy.description}',
-  primary: 'See my trophies',
-  onPrimary: onSeeTrophies,
-  secondary: 'Continue',
 );

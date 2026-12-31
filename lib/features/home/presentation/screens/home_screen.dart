@@ -15,6 +15,7 @@ import '../../../../core/data/demo_mode.dart';
 import '../widgets/mood_chips_row.dart';
 import '../widgets/home_design_widgets.dart';
 import '../widgets/streak_screen_widgets.dart';
+import '../widgets/trophy_celebration.dart';
 import '../../../../core/widgets/streak_fire.dart';
 import '../../../../core/widgets/app_pressable.dart';
 import '../../../../core/theme/cozy_colors.dart';
@@ -155,6 +156,9 @@ class _HomeScreenState extends State<HomeScreen>
       await showNewTrophy(
         context,
         trophy: trophy,
+        earned: WellnessMilestone.catalog
+            .where((m) => wellness.derivedAwards[m.id] != null)
+            .length,
         onSeeTrophies: () => _openPage(const AchievementsScreen()),
       );
     } catch (error) {

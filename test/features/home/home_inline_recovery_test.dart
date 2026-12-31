@@ -280,19 +280,19 @@ void main() {
 
           await tester.tap(actions);
           await tester.pumpAndSettle();
-          expect(find.text('What would you like to do?'), findsOneWidget);
+          expect(find.byKey(const ValueKey('quick-mood')), findsOneWidget);
           final breathing = find.byKey(const ValueKey('quick-breathing'));
           await tester.ensureVisible(breathing);
           await tester.pumpAndSettle();
           expect(breathing.hitTestable(), findsOneWidget);
           expect(tester.getRect(breathing).height, greaterThanOrEqualTo(48));
           await capture(tester, boundary, 'quick-actions-$variant');
-          final close = find.text('Cancel');
+          final close = find.byTooltip('Close');
           await tester.ensureVisible(close);
           await tester.pumpAndSettle();
           await tester.tap(close);
           await tester.pumpAndSettle();
-          expect(find.text('What would you like to do?'), findsNothing);
+          expect(find.byKey(const ValueKey('quick-mood')), findsNothing);
           expect(actions.hitTestable(), findsOneWidget);
           await unmount(tester);
         },

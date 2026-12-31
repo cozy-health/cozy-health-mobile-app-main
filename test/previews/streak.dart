@@ -1,6 +1,7 @@
 // Draws the streak screen and the ice breaking. Not part of the test run.
 //   flutter test --no-pub --dart-define=COZY_ENVIRONMENT=development test/previews/streak.dart
 // Output: build/mood-selection-review/st-*.png
+import 'package:cozy_health/features/home/presentation/widgets/trophy_celebration.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';

@@ -21,7 +21,10 @@ import '../../data/community_repository.dart';
 import '../../data/community_moderation_state.dart';
 
 class CreatePostScreen extends StatefulWidget {
-  const CreatePostScreen({super.key});
+  const CreatePostScreen({super.key, this.draft, this.topic});
+
+  /// A first line and topic chosen from an empty Community screen.
+  final String? draft, topic;
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -69,6 +72,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void initState() {
     super.initState();
+    _textController.text = widget.draft ?? '';
+    _selectedTopic = widget.topic ?? _selectedTopic;
     _textController.addListener(() {
       setState(() {});
     });

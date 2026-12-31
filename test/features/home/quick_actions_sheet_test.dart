@@ -12,7 +12,6 @@ void main() {
     WidgetTester tester, {
     bool dark = false,
     bool narrow = false,
-    bool includeSupport = false,
     ValueChanged<int>? onAction,
   }) async {
     tester.view.physicalSize = narrow
@@ -43,11 +42,9 @@ void main() {
                 onPressed: () => showQuickActionsSheet(
                   context,
                   onMood: () => onAction?.call(0),
-                  onJournal: () => onAction?.call(1),
-                  onProvider: () => onAction?.call(2),
-                  onBreathe: () => onAction?.call(3),
-                  onGround: includeSupport ? () => onAction?.call(4) : null,
-                  onContact: includeSupport ? () => onAction?.call(5) : null,
+                  onWrite: () => onAction?.call(1),
+                  onBreathe: () => onAction?.call(2),
+                  onGround: () => onAction?.call(3),
                 ),
                 child: const Text('Open'),
               ),
@@ -65,41 +62,25 @@ void main() {
       tester,
     ) async {
       await open(tester, dark: dark);
-      expect(find.text('What would you like to do?'), findsOneWidget);
+      // Journal, Provider and next of kin already have their own buttons.
+      expect(find.textContaining('provider'), findsNothing);
+      expect(find.textContaining('next of kin'), findsNothing);
       for (final title in [
-        'Check in with your mood',
-        'Open your journal',
-        'Your provider',
-        'Start breathing',
+        'Check in',
+        'Write an entry',
+        'Breathe',
+        'Ground yourself',
       ]) {
         expect(find.text(title).hitTestable(), findsOneWidget);
       }
-      expect(find.text('Cancel').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await captureSurface(tester, 'quick-actions-${dark ? 'dark' : 'light'}');
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byType(QuickActionsSheet), findsNothing);
     });
   }
-
-  testWidgets('expanded actions open the existing support destinations', (
-    tester,
-  ) async {
-    int? selected;
-    for (final (label, destination) in [
-      ('Try grounding', 4),
-      ('Contact next of kin', 5),
-    ]) {
-      await open(tester, includeSupport: true, onAction: (i) => selected = i);
-      final action = find.text(label);
-      await tester.ensureVisible(action);
-      await tester.tap(action);
-      await tester.pumpAndSettle();
-      expect(selected, destination);
-      expect(find.byType(QuickActionsSheet), findsNothing);
-    }
-  });
 
   testWidgets('large text on a narrow phone scrolls to the last action', (
     tester,
@@ -109,11 +90,11 @@ void main() {
     expect(tester.takeException(), isNull);
     await captureSurface(tester, 'quick-actions-large-text');
     await tester.scrollUntilVisible(
-      find.text('Start breathing'),
+      find.text('Ground yourself'),
       150,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Start breathing'));
+    await tester.tap(find.text('Ground yourself'));
     await tester.pumpAndSettle();
     expect(selected, 3);
     expect(find.byType(QuickActionsSheet), findsNothing);
@@ -121,10 +102,10 @@ void main() {
   });
 
   for (final entry in [
-    'Check in with your mood',
-    'Open your journal',
-    'Your provider',
-    'Start breathing',
+    'Check in',
+    'Write an entry',
+    'Breathe',
+    'Ground yourself',
   ].asMap().entries) {
     testWidgets('${entry.value} dismisses before invoking its destination', (
       tester,
@@ -152,14 +133,14 @@ void main() {
       await open(tester, onAction: (value) => selected = value);
       switch (method) {
         case 'cancel':
-          await tester.tap(find.text('Cancel'));
+          await tester.tap(find.byTooltip('Close'));
         case 'outside':
           await tester.tapAt(const Offset(10, 40));
         case 'back':
           await tester.binding.handlePopRoute();
         case 'swipe':
           await tester.fling(
-            find.text('What would you like to do?'),
+            find.text('Breathe'),
             const Offset(0, 600),
             1600,
           );
@@ -177,12 +158,12 @@ void main() {
     await open(tester);
     expect(
       find.bySemanticsLabel(
-        'Check in with your mood. Record how you feel right now',
+        'Check in. Record how you feel right now',
       ),
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel('Your provider. Messages and sharing'),
+      find.bySemanticsLabel('Write an entry. Open a blank journal entry'),
       findsOneWidget,
     );
     semantics.dispose();

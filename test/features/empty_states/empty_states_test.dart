@@ -494,26 +494,18 @@ void main() {
     await tester.ensureVisible(sleepFilter);
     await tester.tap(sleepFilter);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.text('No posts here yet. Share something when you’re ready.'),
-    );
-    expect(
-      find.text('No posts here yet. Share something when you’re ready.'),
-      findsOneWidget,
-    );
-    await tapCta(tester, 'Create a post', AppRouter.createPost);
+    await tester.ensureVisible(find.text('Start the Sleep conversation'));
+    expect(find.text('Start the Sleep conversation'), findsOneWidget);
+    await tapCta(tester, 'Write my own', AppRouter.createPost);
   });
 
   testWidgets('Community empty feed invites sharing', (tester) async {
     await mount(tester, const CommunityHubScreen(posts: []));
-    await tester.ensureVisible(
-      find.text('No posts here yet. Share something when you’re ready.'),
-    );
-    expect(
-      find.text('No posts here yet. Share something when you’re ready.'),
-      findsOneWidget,
-    );
-    await tapCta(tester, 'Create a post', AppRouter.createPost);
+    await tester.ensureVisible(find.text('Start the conversation'));
+    expect(find.text('Start the conversation'), findsOneWidget);
+    await tester.ensureVisible(find.text('Write my own'));
+    await tester.pumpAndSettle();
+    await tapCta(tester, 'Write my own', AppRouter.createPost);
   });
 
   testWidgets('Notifications invitation disappears when notification arrives', (

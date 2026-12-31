@@ -9,6 +9,7 @@ import '../../../../core/widgets/wellness_panel.dart';
 import '../../data/community_repository.dart';
 import '../../data/community_moderation_state.dart';
 import '../community_local_state.dart';
+import '../widgets/community_prompts.dart';
 import '../widgets/community_groups.dart';
 import '../widgets/post_actions.dart';
 import '../widgets/post_card.dart';
@@ -60,6 +61,11 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
     super.dispose();
   }
 
+  void _write(String draft) => context.push(
+    AppRouter.createPost,
+    extra: {'draft': draft, 'topic': _filter == 'All' ? null : _filter},
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context),
@@ -79,6 +85,11 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
         ? 3
         : 1;
     final rows = (posts.length / columns).ceil();
+    // With nothing to read, the space invites a first post instead.
+    final nothingYet =
+        posts.isEmpty &&
+        !(_repository.loading && widget.posts == null) &&
+        !(_repository.error != null && widget.posts == null);
     return Scaffold(
       backgroundColor: w.canvas(
         t.brightness,
@@ -176,72 +187,83 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                     ),
                     SizedBox(height: w.gap),
                     if (_groups)
-                      const CommunityGroups()
+                      CommunityGroups(
+                        onBrowseTopic: (topic) => setState(() {
+                          _groups = false;
+                          _filter = topic;
+                        }),
+                      )
                     else ...[
-                      WellnessPanel(
-                        child: LayoutBuilder(
-                          builder: (context, box) {
-                            final prompt = Row(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor: w.accentPanel(t.colorScheme),
-                                  child: Icon(
-                                    Icons.edit_outlined,
-                                    size: 20,
-                                    color: wellnessAccentInk(context),
-                                  ),
-                                ),
-                                SizedBox(width: w.contentGap),
-                                Expanded(
-                                  child: Text(
-                                    'Share something…',
-                                    style: w.bodyStyle.copyWith(
-                                      color: c.onSurfaceVariant,
+                      if (!nothingYet) ...[
+                        WellnessPanel(
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final prompt = Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: w.accentPanel(
+                                      t.colorScheme,
+                                    ),
+                                    child: Icon(
+                                      Icons.edit_outlined,
+                                      size: 20,
+                                      color: wellnessAccentInk(context),
                                     ),
                                   ),
+                                  SizedBox(width: w.contentGap),
+                                  Expanded(
+                                    child: Text(
+                                      'Share something…',
+                                      style: w.bodyStyle.copyWith(
+                                        color: c.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                              final create = AppButton(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: w.gap,
+                                  vertical: w.small,
                                 ),
-                              ],
-                            );
-                            final create = AppButton(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: w.gap,
-                                vertical: w.small,
-                              ),
-                              labelStyle: w.subtitleStyle.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                              width:
-                                  MediaQuery.textScalerOf(context).scale(14) >
+                                labelStyle: w.subtitleStyle.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                width:
+                                    MediaQuery.textScalerOf(context).scale(14) >
+                                        18
+                                    ? double.infinity
+                                    : 124,
+                                text: 'Create a post',
+                                onPressed:
+                                    CommunityModerationState.instance.restricted
+                                    ? null
+                                    : () => context.push(AppRouter.createPost),
+                              );
+                              return MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(14) >
                                       18
-                                  ? double.infinity
-                                  : 124,
-                              text: 'Create a post',
-                              onPressed:
-                                  CommunityModerationState.instance.restricted
-                                  ? null
-                                  : () => context.push(AppRouter.createPost),
-                            );
-                            return MediaQuery.textScalerOf(context).scale(14) >
-                                    18
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      prompt,
-                                      SizedBox(height: w.contentGap),
-                                      create,
-                                    ],
-                                  )
-                                : Row(
-                                    children: [
-                                      Expanded(child: prompt),
-                                      create,
-                                    ],
-                                  );
-                          },
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        prompt,
+                                        SizedBox(height: w.contentGap),
+                                        create,
+                                      ],
+                                    )
+                                  : Row(
+                                      children: [
+                                        Expanded(child: prompt),
+                                        create,
+                                      ],
+                                    );
+                            },
+                          ),
                         ),
-                      ),
-                      SizedBox(height: w.gap),
+                        SizedBox(height: w.gap),
+                      ],
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -318,14 +340,42 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      if (posts.isEmpty &&
-                          !_repository.loading &&
-                          _repository.error == null)
-                        const WellnessPanel(
-                          child: Text(
-                            'No posts here yet. Share something when you’re ready.',
-                          ),
+                      if (nothingYet) ...[
+                        CommunityPrompts(
+                          title: _filter == 'All'
+                              ? 'Start the conversation'
+                              : 'Start the $_filter conversation',
+                          subtitle: 'Pick a first line, or write your own.',
+                          items: [
+                            for (final (line, hint) in const [
+                              (
+                                'Something that helped me was',
+                                'Share what worked',
+                              ),
+                              (
+                                'Today I am finding it hard to',
+                                'Say where you are',
+                              ),
+                              ('Has anyone else felt', 'Ask the others'),
+                            ])
+                              (
+                                '$line...',
+                                hint,
+                                CommunityModerationState.instance.restricted
+                                    ? null
+                                    : () => _write('$line '),
+                              ),
+                          ],
                         ),
+                        const SizedBox(height: 14),
+                        AppButton(
+                          text: 'Write my own',
+                          onPressed:
+                              CommunityModerationState.instance.restricted
+                              ? null
+                              : () => _write(''),
+                        ),
+                      ],
                     ],
                   ],
                 );
@@ -368,6 +418,7 @@ class _CommunityHubScreenState extends State<CommunityHubScreen> {
                   ],
                 );
               }
+              if (nothingYet) return const SizedBox.shrink();
               return Padding(
                 padding: EdgeInsets.only(top: w.contentGap),
                 child: WellnessPanel(

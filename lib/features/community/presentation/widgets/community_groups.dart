@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/app_dropdown.dart';
 import '../../../../core/widgets/chip.dart' as design;
 import '../community_local_state.dart';
+import 'community_prompts.dart';
 import '../../data/community_repository.dart';
 import '../../data/community_moderation_state.dart';
 import '../../../../core/api/api_client.dart';
@@ -15,7 +16,10 @@ import '../../../../core/data/demo_mode.dart';
 import '../../../../core/services/local_db_service.dart';
 
 class CommunityGroups extends StatefulWidget {
-  const CommunityGroups({super.key});
+  const CommunityGroups({super.key, this.onBrowseTopic});
+
+  /// Opens the posts for a topic while there are no groups to join.
+  final ValueChanged<String>? onBrowseTopic;
   @override
   State<CommunityGroups> createState() => _CommunityGroupsState();
 }
@@ -124,6 +128,25 @@ class _CommunityGroupsState extends State<CommunityGroups> {
           .where((group) => _topic == 'All' || group.topic == _topic)
           .toList();
       final joined = groups.where((group) => group.joined).toList();
+      if (!_loading &&
+          _error == null &&
+          groups.isEmpty &&
+          _topic == 'All' &&
+          widget.onBrowseTopic != null) {
+        return CommunityPrompts(
+          title: 'Groups are not open yet',
+          subtitle: 'Until then, read posts by topic.',
+          items: [
+            for (final (topic, hint) in const [
+              ('Anxiety', 'Posts about worry and panic'),
+              ('Depression', 'Posts about low days'),
+              ('Sleep', 'Posts about rest'),
+              ('Trauma', 'Posts about hard experiences'),
+            ])
+              (topic, hint, () => widget.onBrowseTopic!(topic)),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

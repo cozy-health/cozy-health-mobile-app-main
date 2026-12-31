@@ -216,6 +216,7 @@ class _TopNoticeState extends State<_TopNotice> {
                   shape: widget.snack.shape,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
+                      minHeight: 56,
                       maxHeight: MediaQuery.sizeOf(context).height * .6,
                     ),
                     child: SingleChildScrollView(
@@ -225,15 +226,16 @@ class _TopNoticeState extends State<_TopNotice> {
                           fontWeight: saved ? FontWeight.w600 : null,
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(child: widget.snack.content),
                               if (widget.snack.action case final action?)
                                 TextButton(
                                   style: TextButton.styleFrom(
-                                    foregroundColor: colors.onInverseSurface,
+                                    foregroundColor: saved
+                                        ? Colors.white
+                                        : colors.inversePrimary,
                                   ),
                                   onPressed: () {
                                     widget.onDismiss();

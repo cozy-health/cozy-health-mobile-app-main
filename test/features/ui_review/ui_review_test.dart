@@ -140,6 +140,7 @@ void main() {
           AppRouter.moodDetail,
           AppRouter.quizSelection,
           AppRouter.journal,
+          AppRouter.journalCompose,
           AppRouter.insights,
           AppRouter.createPost,
           AppRouter.notifications,
@@ -1038,16 +1039,16 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('quick-actions-control')));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('What would you like to do?'), findsOneWidget);
-          await tester.ensureVisible(find.text('Open your journal'));
+          expect(find.byKey(const ValueKey('quick-mood')), findsOneWidget);
+          await tester.ensureVisible(find.text('Write an entry'));
           await tester.pump(const Duration(milliseconds: 500));
-          await tester.tap(find.text('Open your journal'));
+          await tester.tap(find.text('Write an entry'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('destination:${AppRouter.journal}'), findsOneWidget);
+          expect(find.text('destination:${AppRouter.journalCompose}'), findsOneWidget);
           expect(tester.takeException(), isNull);
           GoRouter.of(
-            tester.element(find.text('destination:${AppRouter.journal}')),
+            tester.element(find.text('destination:${AppRouter.journalCompose}')),
           ).pop();
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));

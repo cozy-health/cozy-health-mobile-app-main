@@ -577,9 +577,12 @@ class AppRouter {
       GoRoute(
         path: createPost,
         name: 'createPost',
-        builder: (_, __) => const PlanFeatureGate(
+        builder: (_, state) => PlanFeatureGate(
           feature: 'community_participate',
-          child: CreatePostScreen(),
+          child: CreatePostScreen(
+            draft: _extraMap(state)['draft'] as String?,
+            topic: _extraMap(state)['topic'] as String?,
+          ),
         ),
       ),
       GoRoute(
