@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/config/subscription_config.dart';
 import '../../../../core/widgets/safety_help_action.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/wellness_sheet.dart';
@@ -2066,13 +2067,14 @@ class ProfessionalHelpScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        Center(
-          child: Text(
-            'Connecting a provider is part of Premium.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
+        if (SubscriptionConfig.enabled)
+          Center(
+            child: Text(
+              'Connecting a provider is part of Premium.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
           ),
-        ),
         const SizedBox(height: 10),
         AppButton(
           text: 'Open Provider',

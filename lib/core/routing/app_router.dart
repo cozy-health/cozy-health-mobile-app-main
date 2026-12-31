@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/config/subscription_config.dart';
 import '../services/personalization_service.dart';
 import '../../features/crisis/data/next_of_kin_repository.dart';
 import '../../features/crisis/presentation/widgets/next_of_kin_panel.dart';
@@ -124,6 +125,11 @@ class AppRouter {
   static const String provider = '/settings/provider';
   static const String providerAccessLog =
       '/settings/privacy/provider-access-log';
+
+  /// Plan screens are unreachable while the app is free.
+  static String? _plansOff(BuildContext context, GoRouterState state) =>
+      SubscriptionConfig.enabled ? null : settings;
+
   static const String subscription = '/subscription';
   static const String profileView = '/profile-view';
   static const String notificationPreferences = '/notification-preferences';
@@ -569,6 +575,7 @@ class AppRouter {
       ),
       GoRoute(
         path: wellnessPackages,
+        redirect: _plansOff,
         builder: (_, __) => const SubscriptionScreen(
           title: 'Cozy Packages',
           deferBilling: true,
@@ -747,6 +754,7 @@ class AppRouter {
       ),
       GoRoute(
         path: subscription,
+        redirect: _plansOff,
         name: 'subscription',
         builder: (_, __) => const SubscriptionScreen(),
       ),
@@ -820,11 +828,13 @@ class AppRouter {
       ),
       GoRoute(
         path: billingHistory,
+        redirect: _plansOff,
         name: 'billingHistory',
         builder: (_, __) => const BillingHistoryScreen(),
       ),
       GoRoute(
         path: cancelSubscription,
+        redirect: _plansOff,
         name: 'cancelSubscription',
         builder: (_, __) => const CancelSubscriptionScreen(),
       ),

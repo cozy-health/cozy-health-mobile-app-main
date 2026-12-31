@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/config/subscription_config.dart';
 import 'package:cozy_health/core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/motion_widgets.dart';
 
@@ -104,25 +105,27 @@ class _AccountDeletionScreenState extends State<AccountDeletionScreen> {
                           'Your account, profile, check-ins and journal entries will be deleted straight away. Records we must keep by law are explained in the Privacy Policy.',
                         ),
                         SizedBox(height: w.gap),
-                        WellnessPanel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'A store subscription is billed by Apple or Google and keeps running until you cancel it there.',
-                              ),
-                              TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => context.push(
-                                        AppRouter.cancelSubscription,
-                                      ),
-                                child: const Text('Manage subscription'),
-                              ),
-                            ],
+                        if (SubscriptionConfig.enabled) ...[
+                          WellnessPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'A store subscription is billed by Apple or Google and keeps running until you cancel it there.',
+                                ),
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => context.push(
+                                          AppRouter.cancelSubscription,
+                                        ),
+                                  child: const Text('Manage subscription'),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        SizedBox(height: w.gap),
+                          SizedBox(height: w.gap),
+                        ],
                         TextField(
                           key: const ValueKey('delete-password'),
                           controller: _password,

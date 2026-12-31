@@ -1,3 +1,4 @@
+import 'package:cozy_health/core/config/subscription_config.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../widgets/settings_profile_card.dart';
 import 'about_screen.dart' show InstalledBuildLabel;
@@ -136,11 +137,12 @@ class SettingsScreen extends StatelessWidget {
                       label: 'Cozy Challenges',
                       onTap: () => context.push(AppRouter.wellnessChallenges),
                     ),
-                    _SettingsRow(
-                      icon: Icons.credit_card,
-                      label: 'Subscription',
-                      onTap: () => context.push(AppRouter.cancelSubscription),
-                    ),
+                    if (SubscriptionConfig.enabled)
+                      _SettingsRow(
+                        icon: Icons.credit_card,
+                        label: 'Subscription',
+                        onTap: () => context.push(AppRouter.cancelSubscription),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 24),
