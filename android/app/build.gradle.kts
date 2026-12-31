@@ -25,7 +25,9 @@ val playDevelopmentBuild = dartDefines["PLAY_DEVELOPMENT_BUILD"] == "true"
 check(!playDevelopmentBuild || (!productionBuild && dartDefines["COZY_ENVIRONMENT"] == "development" && dartDefines["INTERNAL_TEST_BUILD"] == "true")) {
     "Play development builds require the development environment and internal testing."
 }
-val developmentKeystore = if (productionBuild) null else providers.environmentVariable("COZY_ANDROID_DEVELOPMENT_KEYSTORE").orNull
+// Test (debug) builds keep one installable identity on either server. Store
+// releases are signed separately and never use this key.
+val developmentKeystore = providers.environmentVariable("COZY_ANDROID_DEVELOPMENT_KEYSTORE").orNull
     ?.let { path ->
         file(path).also { key ->
             check(File(path).isAbsolute && key.isFile) {
@@ -80,7 +82,7 @@ android {
                 keyPassword = providers.environmentVariable("PLAY_DEVELOPMENT_STORE_PASSWORD").get()
             }
         }
-        if (!productionBuild && developmentKeystore != null) {
+        if (developmentKeystore != null) {
             getByName("debug") {
                 storeFile = developmentKeystore
                 storePassword = "android"
