@@ -328,8 +328,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   Widget _heading(BuildContext context, String text) =>
       Text(text, style: Theme.of(context).textTheme.titleMedium);
 
-  /// Real store prices only. Nothing shows when the store has none.
-  Widget? _studentPrice(BuildContext context) {
+  /// What Student includes. Prices are real store prices; none shows when the
+  /// store has none.
+  Widget _planCard(BuildContext context) {
     final billing = NativeBillingService.instance;
     final prices = {
       for (final option in StorePackageOption.fromProducts(
@@ -340,24 +341,106 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     };
     final month = prices[BillingInterval.monthly];
     final year = prices[BillingInterval.yearly];
-    if (month == null && year == null) return null;
-    return _section(context, [
-      Text(
-        month != null ? '$month a month' : '$year a year',
-        textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.titleLarge?.copyWith(color: wellnessAccentInk(context)),
+    final theme = Theme.of(context);
+    final ink = theme.colorScheme.onPrimary;
+    final body = theme.textTheme.bodyMedium?.copyWith(color: ink);
+    Widget included(String text) => Row(
+      children: [
+        Icon(Icons.check_rounded, size: 16, color: ink),
+        const SizedBox(width: 6),
+        Expanded(child: Text(text, style: body)),
+      ],
+    );
+    Widget pair(String left, String right) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: included(left)),
+          const SizedBox(width: 10),
+          Expanded(child: included(right)),
+        ],
       ),
-      if (month != null && year != null)
-        Text('or $year a year', textAlign: TextAlign.center),
-    ]);
+    );
+    return Container(
+      key: const ValueKey('student-plan-card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Student plan',
+                  style: theme.textTheme.titleMedium?.copyWith(color: ink),
+                ),
+              ),
+              Icon(Icons.school_outlined, color: ink),
+            ],
+          ),
+          if (month != null || year != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              month != null ? '$month a month' : '$year a year',
+              style: theme.textTheme.headlineMedium?.copyWith(color: ink),
+            ),
+            if (month != null && year != null)
+              Text('or $year a year', style: body),
+          ],
+          const SizedBox(height: 12),
+          Divider(height: 1, color: ink.withValues(alpha: .3)),
+          const SizedBox(height: 2),
+          pair('Mood check-ins', 'Journal and voice'),
+          pair('Provider chat', 'Assessments'),
+          pair('Challenges', 'Insights'),
+        ],
+      ),
+    );
   }
+
+  List<Widget> _privacyText() => const [
+    Text(
+      'Eligibility lasts 12 months; renewal opens 30 days before expiry. Your school email is private and never shared with providers.',
+    ),
+    Text(
+      'This checks mailbox ownership, not current enrollment. Staff and alumni with working school mailboxes may qualify. Your school email is retained while eligible and for 90 days afterward; a protected email fingerprint prevents duplicate account claims until account deletion.',
+    ),
+    Text(
+      'Questions or appeals: Team@cozyhealth.org. Student eligibility does not activate a paid plan; a separate store purchase is required.',
+    ),
+  ];
 
   Widget _plansAction() => AppButton(
     key: const ValueKey('student-return-plans'),
     text: 'Continue with Student',
     onPressed: () => context.go('/wellness/packages'),
+  );
+
+  Widget _sendCode({required bool code}) => AppButton(
+    key: const ValueKey('student-email-request'),
+    text: _resendSeconds > 0
+        ? 'Resend in $_resendSeconds seconds'
+        : code
+        ? 'Send a new code'
+        : 'Send code',
+    isLoading: _busy && !code,
+    role: code ? AppButtonRole.tertiary : AppButtonRole.primary,
+    onPressed:
+        _busy || _resendSeconds > 0 || (code && _email.text.trim().isEmpty)
+        ? null
+        : _requestEmail,
+  );
+
+  Widget _privacyToggle(String label) => WellnessAction(
+    key: const ValueKey('student-privacy-details'),
+    label: label,
+    icon: _privacyExpanded ? Icons.expand_less : Icons.expand_more,
+    onPressed: () => setState(() => _privacyExpanded = !_privacyExpanded),
   );
 
   Widget _buildVerification(BuildContext context) {
@@ -368,6 +451,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     final school = form && _requestSchool;
     final code = form && !school && _challengeId != null;
     final unavailable = !_loading && !_loadFailed && !_enabled && !active;
+    final plan =
+        !school && !code && !unavailable && !(active && !_resubmitting);
+    final emailStep = form && !school && !code;
     final title = school
         ? 'Request to add a school'
         : code
@@ -376,7 +462,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
         ? 'You are verified'
         : unavailable
         ? 'Student verification unavailable'
-        : 'Student price';
+        : 'Verify you are a student';
     return SettingsReferenceScaffold(
       appBar: AppBar(
         title: Text(school ? 'Add your school' : 'Student verification'),
@@ -394,259 +480,294 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(
-          controller: _scroll,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.all(w.page),
-          children: [
-            if (!school) ...[
-              const SizedBox(height: 24),
-              Center(
-                child: StateArt(
-                  icon: active && !_resubmitting
-                      ? Icons.check_rounded
-                      : code
-                      ? Icons.mail_outline_rounded
-                      : Icons.school_outlined,
-                ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            controller: _scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.all(w.page),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight > 2 * w.page
+                    ? constraints.maxHeight - 2 * w.page
+                    : 0,
               ),
-              const SizedBox(height: 20),
-            ],
-            Text(
-              title,
-              textAlign: school ? TextAlign.start : TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontSize: 24),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              school
-                  ? 'Adding a school does not verify your mailbox.'
-                  : code
-                  ? 'Enter the six-digit code within 10 minutes.'
-                  : active && !_resubmitting
-                  ? 'Buy the Student plan to turn on your access.'
-                  : 'Premium features for verified students in Nigeria.',
-              textAlign: school ? TextAlign.start : TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            SizedBox(height: w.gap),
-            if (!school && !code && !unavailable)
-              if (_studentPrice(context) case final price?) price,
-            if (_message != null) ...[
-              SizedBox(height: w.contentGap),
-              _section(context, [
-                Semantics(liveRegion: true, child: Text(_message!)),
-              ], tinted: true),
-            ],
-            if (_loading) const Text('Loading your application...'),
-            if (_loadFailed) AppButton(text: 'Try again', onPressed: _load),
-            if (_application != null || active)
-              _section(context, [
-                _heading(
-                  context,
-                  active
-                      ? 'Student eligibility active'
-                      : 'Application: ${_status(_application?['status'])}',
-                ),
-                if (_application != null && active)
-                  Text('Application: ${_status(_application?['status'])}'),
-                if ((_application?['review_note']?.toString().trim() ?? '')
-                    .isNotEmpty)
-                  Text(_application!['review_note'].toString()),
-                if (_application?['eligible_until'] != null)
-                  Text(
-                    'Eligible until: ${_date(_application?['eligible_until'])}',
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (plan) _planCard(context),
+                      if (!school && !plan) ...[
+                        const SizedBox(height: 24),
+                        Center(
+                          child: StateArt(
+                            icon: active && !_resubmitting
+                                ? Icons.check_rounded
+                                : code
+                                ? Icons.mail_outline_rounded
+                                : Icons.school_outlined,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                      if (!plan || form) ...[
+                        if (plan) SizedBox(height: w.gap),
+                        Text(
+                          title,
+                          textAlign: school || plan
+                              ? TextAlign.start
+                              : TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontSize: plan ? 20 : 24),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          school
+                              ? 'Adding a school does not verify your mailbox.'
+                              : code
+                              ? 'Enter the six-digit code within 10 minutes.'
+                              : active && !_resubmitting
+                              ? 'Buy the Student plan to turn on your access.'
+                              : unavailable
+                              ? 'Premium features for verified students in Nigeria.'
+                              : 'Enter your Nigerian school email and we will send a six-digit code.',
+                          textAlign: school || plan
+                              ? TextAlign.start
+                              : TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: w.gap),
+                      if (_message != null) ...[
+                        SizedBox(height: w.contentGap),
+                        _section(context, [
+                          Semantics(liveRegion: true, child: Text(_message!)),
+                        ], tinted: true),
+                      ],
+                      if (_loading) const Text('Loading your application...'),
+                      if (_loadFailed)
+                        AppButton(text: 'Try again', onPressed: _load),
+                      if (_application != null || active)
+                        _section(context, [
+                          _heading(
+                            context,
+                            active
+                                ? 'Student eligibility active'
+                                : 'Application: ${_status(_application?['status'])}',
+                          ),
+                          if (_application != null && active)
+                            Text(
+                              'Application: ${_status(_application?['status'])}',
+                            ),
+                          if ((_application?['review_note']
+                                      ?.toString()
+                                      .trim() ??
+                                  '')
+                              .isNotEmpty)
+                            Text(_application!['review_note'].toString()),
+                          if (_application?['eligible_until'] != null)
+                            Text(
+                              'Eligible until: ${_date(_application?['eligible_until'])}',
+                            ),
+                          if (active)
+                            Text(
+                              'Current eligibility ends: ${_date(_eligibility?['expires_at'])}',
+                            ),
+                          if (_eligibility?['renewal_reminder'] == true)
+                            const Text(
+                              'Renew your Student eligibility now. Your already-paid subscription period is preserved.',
+                            ),
+                          if (_application?['status'] == 'pending') ...[
+                            const Text(
+                              'Your application is awaiting review and cannot be edited.',
+                            ),
+                            const SizedBox(height: 12),
+                            WellnessAction(
+                              label: 'Refresh application status',
+                              onPressed: _busy || _loading ? null : _load,
+                            ),
+                          ],
+                          if (active || approved) ...[
+                            const Text(
+                              'Eligibility does not activate a paid plan. Complete a separate store purchase for paid access.',
+                            ),
+                            _plansAction(),
+                          ],
+                        ]),
+                      if (unavailable)
+                        _section(context, [
+                          const Text(
+                            'You can choose another plan while Student verification is unavailable.',
+                          ),
+                          AppButton(
+                            text: 'Choose another plan',
+                            role: AppButtonRole.secondary,
+                            onPressed: () => context.push('/wellness/packages'),
+                          ),
+                        ]),
+                      // Only for someone who has applied before: a new applicant already
+                      // has the email form below.
+                      if (_enabled &&
+                          _application != null &&
+                          _canReapply &&
+                          !_resubmitting)
+                        _section(context, [
+                          AppButton(
+                            text: approved
+                                ? 'Renew student eligibility'
+                                : 'Verify school email',
+                            role: approved
+                                ? AppButtonRole.secondary
+                                : AppButtonRole.primary,
+                            onPressed: !_enabled || _busy
+                                ? null
+                                : () => setState(() {
+                                    _resubmitting = true;
+                                    _message = null;
+                                  }),
+                          ),
+                          if (_enabled)
+                            AppButton(
+                              text: 'Choose another plan',
+                              role: AppButtonRole.tertiary,
+                              onPressed: () =>
+                                  context.push('/wellness/packages'),
+                            ),
+                        ]),
+                      if (form && !code) ...[
+                        AuthTextField(
+                          key: const ValueKey('student-school-email'),
+                          controller: _email,
+                          enabled: !_busy,
+                          label: 'School email',
+                          labelInside: true,
+                          hint: 'you@school.edu.ng',
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.email],
+                        ),
+                        SizedBox(height: w.contentGap),
+                      ],
+                      if (school) ...[
+                        AuthTextField(
+                          key: const ValueKey('student-school-institution'),
+                          controller: _institution,
+                          enabled: !_busy,
+                          label: 'Institution name',
+                          labelInside: true,
+                          hint: 'Enter the institution name',
+                        ),
+                        SizedBox(height: w.contentGap),
+                        AuthTextField(
+                          key: const ValueKey('student-school-website'),
+                          controller: _website,
+                          enabled: !_busy,
+                          label: 'Official school website',
+                          labelInside: true,
+                          hint: 'https://school.example',
+                          keyboardType: TextInputType.url,
+                        ),
+                        SizedBox(height: w.contentGap),
+                        AppButton(
+                          key: const ValueKey('student-school-request-submit'),
+                          text: 'Submit school request',
+                          onPressed: _busy ? null : _submitSchool,
+                        ),
+                      ] else if (code) ...[
+                        AuthOtpInput(
+                          key: const ValueKey('student-email-code'),
+                          controller: _confirmation,
+                          enabled: !_busy,
+                        ),
+                        SizedBox(height: w.contentGap),
+                        AppButton(
+                          key: const ValueKey('student-email-confirm'),
+                          text: 'Verify',
+                          isLoading: _busy,
+                          onPressed: _busy ? null : _confirmEmail,
+                        ),
+                        SizedBox(height: w.small),
+                        _sendCode(code: true),
+                        SizedBox(height: w.small),
+                        AppButton(
+                          text: 'Change school email',
+                          role: AppButtonRole.tertiary,
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _challengeId = null;
+                                  _message = null;
+                                  _confirmation.clear();
+                                }),
+                        ),
+                      ],
+                      if (_schoolRequests.isNotEmpty)
+                        _section(context, [
+                          _heading(context, 'School requests'),
+                          for (final request in _schoolRequests)
+                            Text(
+                              'School request: ${request['institution']} - ${_status(request['status'])}',
+                            ),
+                        ]),
+                      if (!emailStep) ...[
+                        SizedBox(height: w.gap),
+                        _section(context, [
+                          _heading(context, 'Eligibility and privacy'),
+                          _privacyText().first,
+                          _privacyToggle(
+                            _privacyExpanded
+                                ? 'Hide verification and privacy details'
+                                : 'How verification and privacy work',
+                          ),
+                          if (_privacyExpanded) _privacyText()[1],
+                          _privacyText().last,
+                        ]),
+                      ],
+                    ],
                   ),
-                if (active)
-                  Text(
-                    'Current eligibility ends: ${_date(_eligibility?['expires_at'])}',
-                  ),
-                if (_eligibility?['renewal_reminder'] == true)
-                  const Text(
-                    'Renew your Student eligibility now. Your already-paid subscription period is preserved.',
-                  ),
-                if (_application?['status'] == 'pending') ...[
-                  const Text(
-                    'Your application is awaiting review and cannot be edited.',
-                  ),
-                  const SizedBox(height: 12),
-                  WellnessAction(
-                    label: 'Refresh application status',
-                    onPressed: _busy || _loading ? null : _load,
-                  ),
+                  if (emailStep)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: w.gap),
+                        _sendCode(code: false),
+                        SizedBox(height: w.small),
+                        AppButton(
+                          key: const ValueKey('student-school-request-toggle'),
+                          text: 'My school is not listed',
+                          role: AppButtonRole.tertiary,
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _requestSchool = true;
+                                  _message = null;
+                                }),
+                        ),
+                        Text(
+                          'Your school email stays private.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        _privacyToggle(
+                          _privacyExpanded ? 'Hide details' : 'How it works',
+                        ),
+                        if (_privacyExpanded)
+                          for (final text in _privacyText())
+                            Padding(
+                              padding: EdgeInsets.only(bottom: w.contentGap),
+                              child: text,
+                            ),
+                      ],
+                    ),
                 ],
-                if (active || approved) ...[
-                  const Text(
-                    'Eligibility does not activate a paid plan. Complete a separate store purchase for paid access.',
-                  ),
-                  _plansAction(),
-                ],
-              ]),
-            if (unavailable)
-              _section(context, [
-                const Text(
-                  'You can choose another plan while Student verification is unavailable.',
-                ),
-                AppButton(
-                  text: 'Choose another plan',
-                  role: AppButtonRole.secondary,
-                  onPressed: () => context.push('/wellness/packages'),
-                ),
-              ]),
-            if (_enabled && _canReapply && !_resubmitting)
-              _section(context, [
-                AppButton(
-                  text: approved
-                      ? 'Renew student eligibility'
-                      : 'Verify school email',
-                  role: approved
-                      ? AppButtonRole.secondary
-                      : AppButtonRole.primary,
-                  onPressed: !_enabled || _busy
-                      ? null
-                      : () => setState(() {
-                          _resubmitting = true;
-                          _message = null;
-                        }),
-                ),
-                if (_enabled)
-                  AppButton(
-                    text: 'Choose another plan',
-                    role: AppButtonRole.tertiary,
-                    onPressed: () => context.push('/wellness/packages'),
-                  ),
-              ]),
-            if (form && !code) ...[
-              AuthTextField(
-                key: const ValueKey('student-school-email'),
-                controller: _email,
-                enabled: !_busy,
-                label: 'School email',
-                hint: 'you@school.edu.ng',
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
               ),
-              SizedBox(height: w.contentGap),
-            ],
-            if (school) ...[
-              AuthTextField(
-                key: const ValueKey('student-school-institution'),
-                controller: _institution,
-                enabled: !_busy,
-                label: 'Institution name',
-                labelInside: true,
-                hint: 'Enter the institution name',
-              ),
-              SizedBox(height: w.contentGap),
-              AuthTextField(
-                key: const ValueKey('student-school-website'),
-                controller: _website,
-                enabled: !_busy,
-                label: 'Official school website',
-                labelInside: true,
-                hint: 'https://school.example',
-                keyboardType: TextInputType.url,
-              ),
-              SizedBox(height: w.contentGap),
-              AppButton(
-                key: const ValueKey('student-school-request-submit'),
-                text: 'Submit school request',
-                onPressed: _busy ? null : _submitSchool,
-              ),
-            ] else if (form) ...[
-              if (code) ...[
-                AuthOtpInput(
-                  key: const ValueKey('student-email-code'),
-                  controller: _confirmation,
-                  enabled: !_busy,
-                ),
-                SizedBox(height: w.contentGap),
-                AppButton(
-                  key: const ValueKey('student-email-confirm'),
-                  text: 'Verify',
-                  isLoading: _busy,
-                  onPressed: _busy ? null : _confirmEmail,
-                ),
-                SizedBox(height: w.small),
-              ],
-              AppButton(
-                key: const ValueKey('student-email-request'),
-                text: _resendSeconds > 0
-                    ? 'Resend in $_resendSeconds seconds'
-                    : code
-                    ? 'Send a new code'
-                    : 'Send code',
-                isLoading: _busy && !code,
-                role: code ? AppButtonRole.tertiary : AppButtonRole.primary,
-                onPressed:
-                    _busy ||
-                        _resendSeconds > 0 ||
-                        (code && _email.text.trim().isEmpty)
-                    ? null
-                    : _requestEmail,
-              ),
-              SizedBox(height: w.small),
-              if (code)
-                AppButton(
-                  text: 'Change school email',
-                  role: AppButtonRole.tertiary,
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _challengeId = null;
-                          _message = null;
-                          _confirmation.clear();
-                        }),
-                )
-              else
-                AppButton(
-                  key: const ValueKey('student-school-request-toggle'),
-                  text: 'My school is not listed',
-                  role: AppButtonRole.tertiary,
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _requestSchool = true;
-                          _message = null;
-                        }),
-                ),
-            ],
-            if (_schoolRequests.isNotEmpty)
-              _section(context, [
-                _heading(context, 'School requests'),
-                for (final request in _schoolRequests)
-                  Text(
-                    'School request: ${request['institution']} - ${_status(request['status'])}',
-                  ),
-              ]),
-            SizedBox(height: w.gap),
-            _section(context, [
-              _heading(context, 'Eligibility and privacy'),
-              const Text(
-                'Eligibility lasts 12 months; renewal opens 30 days before expiry. Your school email is private and never shared with providers.',
-              ),
-              WellnessAction(
-                key: const ValueKey('student-privacy-details'),
-                label: _privacyExpanded
-                    ? 'Hide verification and privacy details'
-                    : 'How verification and privacy work',
-                icon: _privacyExpanded ? Icons.expand_less : Icons.expand_more,
-                onPressed: () =>
-                    setState(() => _privacyExpanded = !_privacyExpanded),
-              ),
-              if (_privacyExpanded)
-                const Text(
-                  'This checks mailbox ownership, not current enrollment. Staff and alumni with working school mailboxes may qualify. Your school email is retained while eligible and for 90 days afterward; a protected email fingerprint prevents duplicate account claims until account deletion.',
-                ),
-              const Text(
-                'Questions or appeals: Team@cozyhealth.org. Student eligibility does not activate a paid plan; a separate store purchase is required.',
-              ),
-            ]),
-          ],
+            ),
+          ),
         ),
       ),
     );
