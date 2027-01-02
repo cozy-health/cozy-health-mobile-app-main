@@ -101,6 +101,12 @@ void main() {
     await EncryptedHive.openBox<QuizAttempt>(LocalDbService.quizAttemptBoxName);
     await LocalDbService().settingsBox();
     await LocalDbService().preferencesBox();
+    // The one-off screen guides save themselves as seen. Inside a widget test
+    // that write never finishes and stalls every later one, so mark them here.
+    await (await LocalDbService().settingsBox()).putAll({
+      'guide_journal': true,
+      'guide_provider': true,
+    });
   });
   setUp(() => DemoMode.instance.enabled = true);
   tearDown(() => DemoMode.instance.enabled = false);
@@ -530,8 +536,8 @@ void main() {
             if (surface.key == 'legacy-detail') {
               expect(paths, isEmpty);
               expect(find.text('Calm'), findsOneWidget);
-            } else if (const {'history', 'detail'}.contains(surface.key)) {
-              // The redesign shows moods in words on these screens.
+            } else if (surface.key == 'history') {
+              // History lists moods in words; the check-in view shows the face.
               expect(paths, isEmpty);
             } else {
               expect(artwork, isNotEmpty, reason: surface.key);
@@ -627,7 +633,14 @@ void main() {
       tester,
     ) async {
       final settings = await LocalDbService().settingsBox();
-      await tester.runAsync(() => settings.put('has_seen_tour', true));
+      // The tour and the one-off screen guides would shade the pixel read here.
+      await tester.runAsync(
+        () => settings.putAll({
+          'has_seen_tour': true,
+          'guide_journal': true,
+          'guide_provider': true,
+        }),
+      );
       tester.view.padding = const FakeViewPadding(top: 32);
       tester.view.viewPadding = const FakeViewPadding(top: 32);
       addTearDown(tester.view.resetPadding);
@@ -1047,10 +1060,15 @@ void main() {
           await tester.tap(find.text('Write an entry'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('destination:${AppRouter.journalCompose}'), findsOneWidget);
+          expect(
+            find.text('destination:${AppRouter.journalCompose}'),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
           GoRouter.of(
-            tester.element(find.text('destination:${AppRouter.journalCompose}')),
+            tester.element(
+              find.text('destination:${AppRouter.journalCompose}'),
+            ),
           ).pop();
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));

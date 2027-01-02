@@ -10,6 +10,7 @@ import '../../../crisis/data/next_of_kin_repository.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
 import '../../../../core/models/mood_entry.dart';
@@ -1401,17 +1402,41 @@ class MoodDetailViewScreen extends StatelessWidget {
 
   final MoodEntry? entry;
 
+  static const _tints = {
+    'angry': Color(0xFFFF7A45),
+    'sad': Color(0xFF3FC5D6),
+    'good': Color(0xFFF5C451),
+    'upset': Color(0xFF5B6CFF),
+    'spectacular': Color(0xFFFF6F91),
+    'happy': Color(0xFF8FB4FF),
+  };
+
   @override
-  Widget build(BuildContext context) =>
-      SecurityBlur(child: _buildProtected(context));
+  Widget build(BuildContext context) {
+    final page = SecurityBlur(child: _buildProtected(context));
+    // Beside an upright fold or hinge the check-in stays on the first side.
+    final fold = CozyDuoLayout.separatingFold(context);
+    if (fold == null || fold.width > fold.height) return page;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Padding(
+        padding: EdgeInsets.only(
+          right: MediaQuery.sizeOf(context).width - fold.left,
+        ),
+        child: page,
+      ),
+    );
+  }
 
   Widget _buildProtected(BuildContext context) {
     final moodEntry = entry;
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
@@ -1419,12 +1444,10 @@ class MoodDetailViewScreen extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      moodEntry == null
-                          ? ''
-                          : _formatMoodDate(moodEntry.createdAt),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.headlineMedium?.copyWith(fontSize: 24),
+                      'Your check-in',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 22,
+                      ),
                     ),
                   ),
                   if (moodEntry != null)
@@ -1438,56 +1461,8 @@ class MoodDetailViewScreen extends StatelessWidget {
               const SizedBox(height: 16),
               if (moodEntry == null)
                 const WellnessPanel(child: Text('Mood entry not found.'))
-              else ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: WellnessPanel(
-                    tinted: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          moodEntry.displayFeeling,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        Text(
-                          'Intensity: ${moodIntensityToDisplay(moodEntry.intensity)}/5',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                WellnessPanel(
-                  child: Column(
-                    children: [
-                      for (final (index, row) in _facts(moodEntry).indexed) ...[
-                        if (index > 0) const Divider(height: 1),
-                        _DetailRow(row.$1, row.$2),
-                      ],
-                    ],
-                  ),
-                ),
-                if ((moodEntry.note ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: WellnessPanel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Note',
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(moodEntry.note!),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              else
+                ..._details(context, moodEntry),
             ],
           ),
         ),
@@ -1495,18 +1470,177 @@ class MoodDetailViewScreen extends StatelessWidget {
     );
   }
 
+  List<Widget> _details(BuildContext context, MoodEntry entry) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final category = entry.mood.trim().toLowerCase();
+    final tint = _tints[category] ?? colors.primary;
+    final level = moodIntensityToDisplay(entry.intensity);
+    final categoryName = category.isEmpty
+        ? ''
+        : '${category[0].toUpperCase()}${category.substring(1)}';
+    final facts = _facts(entry);
+    final triggers = [
+      ...?entry.triggers,
+      if ((entry.customTrigger ?? '').isNotEmpty) entry.customTrigger!,
+    ];
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            tint.withValues(alpha: dark ? .16 : .12),
+            colors.surface,
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: tint.withValues(alpha: .35)),
+        ),
+        child: Column(
+          children: [
+            MoodArtwork(mood: entry.mood, size: 104),
+            const SizedBox(height: 8),
+            Text(
+              entry.displayFeeling,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                if (categoryName != entry.displayFeeling) categoryName,
+                _formatMoodDate(entry.createdAt),
+              ].where((part) => part.isNotEmpty).join(' · '),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Intensity', style: theme.textTheme.bodySmall),
+                Text('$level of 5', style: theme.textTheme.labelLarge),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  for (var i = 0; i < 5; i++)
+                    Expanded(
+                      child: Container(
+                        height: 10,
+                        margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
+                        decoration: BoxDecoration(
+                          color: i < level ? tint : colors.outlineVariant,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (triggers.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Tags('What set it off', triggers, tint),
+      ],
+      if ((entry.copingStrategies ?? []).isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Tags('What you tried', entry.copingStrategies!, colors.primary),
+      ],
+      if (facts.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        WellnessPanel(
+          child: Column(
+            children: [
+              for (final (index, row) in facts.indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                _DetailRow(row.$1, row.$2),
+              ],
+            ],
+          ),
+        ),
+      ],
+      if ((entry.note ?? '').isNotEmpty) ...[
+        const SizedBox(height: 12),
+        WellnessPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Note', style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(entry.note!),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 24),
+      WellnessAction(
+        label: 'Breathe for a minute',
+        filled: true,
+        onPressed: () => context.push(AppRouter.breathing),
+      ),
+      const SizedBox(height: 12),
+      WellnessAction(
+        label: 'Write about it',
+        outlined: true,
+        onPressed: () => context.push(AppRouter.journalCompose),
+      ),
+    ];
+  }
+
   List<(String, String)> _facts(MoodEntry entry) => [
-    if ((entry.triggers ?? []).isNotEmpty)
-      ('Triggers', entry.triggers!.join(', ')),
-    if ((entry.customTrigger ?? '').isNotEmpty)
-      ('Other trigger', entry.customTrigger!),
     if ((entry.bodySensations ?? []).isNotEmpty)
       ('Body', entry.bodySensations!.join(', ')),
     if ((entry.sleepQuality ?? 0) > 0) ('Sleep', '${entry.sleepQuality}/5'),
     if ((entry.energyLevel ?? 0) > 0) ('Energy', '${entry.energyLevel}/10'),
-    if ((entry.copingStrategies ?? []).isNotEmpty)
-      ('Coping', entry.copingStrategies!.join(', ')),
   ];
+}
+
+class _Tags extends StatelessWidget {
+  const _Tags(this.title, this.values, this.tint);
+
+  final String title;
+  final List<String> values;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return WellnessPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final value in values)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tint.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: tint.withValues(alpha: .35)),
+                  ),
+                  child: Text(value, style: theme.textTheme.bodyMedium),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 String _formatMoodDate(DateTime date) {

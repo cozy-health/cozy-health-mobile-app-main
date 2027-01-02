@@ -1,3 +1,4 @@
+import '../../../home/presentation/widgets/feature_tour.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/security_gate.dart';
 import '../../../../core/models/journal_entry.dart';
@@ -927,19 +928,41 @@ class _ProviderHubScreenState extends State<ProviderHubScreen>
                         : 'Connect with your provider to send messages and share the records you choose.'),
               ),
               SizedBox(height: w.sectionSpacing),
-              WellnessAction(
-                label: _error != null || linked
-                    ? 'Try again'
-                    : pending
-                    ? 'Review invitation'
-                    : 'Connect provider',
-                filled: true,
-                onPressed: _offline
-                    ? null
-                    : _error != null || linked
-                    ? _refresh
-                    : _manage,
-              ),
+              if (_error == null && !linked && !pending && !_offline)
+                ScreenGuide(
+                  id: 'provider',
+                  title: 'Connect your provider here',
+                  message:
+                      'Your provider gives you a code. Nothing is shared until you choose.',
+                  onShow: _manage,
+                  child: WellnessAction(
+                    label: _error != null || linked
+                        ? 'Try again'
+                        : pending
+                        ? 'Review invitation'
+                        : 'Connect provider',
+                    filled: true,
+                    onPressed: _offline
+                        ? null
+                        : _error != null || linked
+                        ? _refresh
+                        : _manage,
+                  ),
+                )
+              else
+                WellnessAction(
+                  label: _error != null || linked
+                      ? 'Try again'
+                      : pending
+                      ? 'Review invitation'
+                      : 'Connect provider',
+                  filled: true,
+                  onPressed: _offline
+                      ? null
+                      : _error != null || linked
+                      ? _refresh
+                      : _manage,
+                ),
             ],
           ),
         ),

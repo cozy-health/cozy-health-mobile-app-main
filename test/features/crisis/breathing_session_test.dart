@@ -2,6 +2,7 @@ import 'package:cozy_health/core/widgets/cozy_adaptive_layout.dart';
 import 'package:cozy_health/features/crisis/presentation/screens/crisis_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   testWidgets('challenge requires two minutes of active breathing', (
@@ -113,11 +114,40 @@ void main() {
       await tap('Resume');
       now = const Duration(seconds: 140);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('You did it.'), findsOneWidget);
-      await tap('Restart');
+      expect(find.text('Breathing complete'), findsOneWidget);
+      await tap('Breathe again');
       expect(find.text('1:20 remaining'), findsOneWidget);
       expect(find.text('Start'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  for (final answer in ['Better', 'Same']) {
+    testWidgets('$answer ends the session without asking again', (
+      tester,
+    ) async {
+      var now = Duration.zero;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => BreathingExerciseScreen(elapsed: () => now),
+          ),
+          GoRoute(path: '/home', builder: (_, __) => const Text('Home page')),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.ensureVisible(find.text('Start'));
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      now = const Duration(seconds: 80);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+      expect(find.text('Home page'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+  }
 }

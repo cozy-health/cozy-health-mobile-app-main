@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/services/local_db_service.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/cozy_adaptive_layout.dart';
 
 class FeatureTourTargets {
   final hero = GlobalKey();
@@ -161,10 +162,100 @@ class _Step {
   final String title, message;
 }
 
+/// Points at the one thing to do on a screen, the first time it is seen.
+/// It waits until the Home tour is over, so the two never stack.
+class ScreenGuide extends StatefulWidget {
+  const ScreenGuide({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.onShow,
+    required this.child,
+  });
+
+  final String id, title, message;
+
+  /// What "Show me" does: the same as tapping [child].
+  final VoidCallback onShow;
+  final Widget child;
+
+  @override
+  State<ScreenGuide> createState() => _ScreenGuideState();
+}
+
+class _ScreenGuideState extends State<ScreenGuide> {
+  final _target = GlobalKey();
+  OverlayEntry? _entry;
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Hidden tabs are built too; wait until this one is on screen.
+    if (_asked || !TickerMode.valuesOf(context).enabled) return;
+    _asked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShow());
+  }
+
+  Future<void> _maybeShow() async {
+    try {
+      final local = LocalDbService();
+      final owner = local.activeUserId;
+      final settings = await local.settingsBox();
+      final key = 'guide_${widget.id}';
+      if (settings.get('has_seen_tour') != true || settings.get(key) == true) {
+        return;
+      }
+      if (!mounted ||
+          owner != local.activeUserId ||
+          !TickerMode.valuesOf(context).enabled ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        _asked = false;
+        return;
+      }
+      await settings.put(key, true);
+      if (!mounted) return;
+      final entry = OverlayEntry(
+        builder: (_) => _TourOverlay(
+          steps: [_Step(_target, widget.title, widget.message)],
+          onDone: _remove,
+          onShow: () {
+            _remove();
+            widget.onShow();
+          },
+        ),
+      );
+      _entry = entry;
+      Overlay.of(context, rootOverlay: true).insert(entry);
+    } catch (_) {
+      // A hint must never get in the way of the screen.
+    }
+  }
+
+  void _remove() {
+    final entry = _entry;
+    _entry = null;
+    entry?.remove();
+    entry?.dispose();
+  }
+
+  @override
+  void dispose() {
+    _remove();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: _target, child: widget.child);
+}
+
 class _TourOverlay extends StatefulWidget {
-  const _TourOverlay({required this.steps, required this.onDone});
+  const _TourOverlay({required this.steps, required this.onDone, this.onShow});
   final List<_Step> steps;
   final VoidCallback onDone;
+  final VoidCallback? onShow;
 
   @override
   State<_TourOverlay> createState() => _TourOverlayState();
@@ -201,8 +292,23 @@ class _TourOverlayState extends State<_TourOverlay> {
     final pointed = !target.isEmpty && step.target != null;
     final side = w.tourInset;
     final gap = w.small;
-    final top = media.padding.top + gap;
-    final bottom = screen.height - media.padding.bottom - gap;
+    // On a bent or hinged screen the card stays on the target's side.
+    var area = Offset.zero & screen;
+    final fold = CozyDuoLayout.separatingFold(context);
+    if (fold != null) {
+      if (fold.height >= fold.width) {
+        area = target.center.dx < fold.center.dx
+            ? Rect.fromLTRB(0, 0, fold.left, screen.height)
+            : Rect.fromLTRB(fold.right, 0, screen.width, screen.height);
+      } else {
+        area = target.center.dy < fold.center.dy
+            ? Rect.fromLTRB(0, 0, screen.width, fold.top)
+            : Rect.fromLTRB(0, fold.bottom, screen.width, screen.height);
+      }
+    }
+    final top = math.max(media.padding.top, area.top) + gap;
+    final bottom =
+        math.min(screen.height - media.padding.bottom, area.bottom) - gap;
     final below = pointed && bottom - target.bottom >= target.top - top;
     // A large-text check-in can be taller than the viewport. Leave an
     // accessible scrollable card and point into the visible part of the hero.
@@ -216,13 +322,13 @@ class _TourOverlayState extends State<_TourOverlay> {
         : target.intersect(
             Rect.fromLTRB(0, top + reserve, screen.width, screen.height),
           );
-    final cardWidth = math.min(screen.width - side * 2, w.tourWidth);
+    final cardWidth = math.min(area.width - side * 2, w.tourWidth);
     final double left = pointed
         ? (rect.center.dx - cardWidth / 2).clamp(
-            side,
-            math.max(side, screen.width - side - cardWidth),
+            area.left + side,
+            math.max(area.left + side, area.right - side - cardWidth),
           )
-        : (screen.width - cardWidth) / 2;
+        : area.left + (area.width - cardWidth) / 2;
     final arrowX = (rect.center.dx - left - 9).clamp(20.0, cardWidth - 38);
 
     final available = below ? bottom - rect.bottom : rect.top - top;
@@ -230,7 +336,7 @@ class _TourOverlayState extends State<_TourOverlay> {
     final beside =
         pointed &&
         available < 296 &&
-        screen.width - target.right - gap - side >= cardWidth;
+        area.right - target.right - gap - side >= cardWidth;
     final hole = beside ? target : rect;
     final compact = pointed && !beside && available < 296;
     final card = Material(
@@ -247,7 +353,9 @@ class _TourOverlayState extends State<_TourOverlay> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Tour ${_index + 1} of ${widget.steps.length}',
+              widget.onShow != null
+                  ? 'Quick guide'
+                  : 'Tour ${_index + 1} of ${widget.steps.length}',
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: w.tabCaption,
                 color: theme.colorScheme.onSurfaceVariant,
@@ -280,10 +388,16 @@ class _TourOverlayState extends State<_TourOverlay> {
             ),
             SizedBox(height: compact ? 12 : 22),
             AppButton(
-              text: last ? 'Done' : 'Next',
-              onPressed: last ? widget.onDone : () => setState(() => _index++),
+              text: widget.onShow != null
+                  ? 'Show me'
+                  : last
+                  ? 'Done'
+                  : 'Next',
+              onPressed:
+                  widget.onShow ??
+                  (last ? widget.onDone : () => setState(() => _index++)),
             ),
-            if (!last)
+            if (!last || widget.onShow != null)
               TextButton(
                 style: TextButton.styleFrom(
                   minimumSize: Size.fromHeight(w.touch),
@@ -296,7 +410,7 @@ class _TourOverlayState extends State<_TourOverlay> {
                   ),
                 ),
                 onPressed: widget.onDone,
-                child: const Text('Skip tour'),
+                child: Text(widget.onShow != null ? 'Skip' : 'Skip tour'),
               ),
           ],
         ),
@@ -384,7 +498,7 @@ class _TourOverlayState extends State<_TourOverlay> {
               )
             else
               Positioned(
-                left: (screen.width - cardWidth) / 2,
+                left: area.left + (area.width - cardWidth) / 2,
                 width: cardWidth,
                 top: top,
                 bottom: screen.height - bottom,

@@ -933,6 +933,9 @@ class LocalDbService {
       ? _watchScoped(() => pendingItems, () => syncQueueBox.watch())
       : Stream.value([]);
 
+  /// Stops uploading one stuck change. The record itself stays on this phone.
+  Future<void> discardPendingChange(String id) => syncQueueBox.delete(id);
+
   Future<SyncSummary> processSyncQueue({
     bool force = false,
     String trigger = 'saved_change',

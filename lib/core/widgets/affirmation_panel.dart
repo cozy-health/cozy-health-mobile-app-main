@@ -106,6 +106,7 @@ class _AffirmationPanelState extends State<AffirmationPanel>
         ],
       );
     }
+    if (widget.showReflection && !widget.compact) return _page(context, state);
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,58 +170,10 @@ class _AffirmationPanelState extends State<AffirmationPanel>
       borderRadius: BorderRadius.circular(t.radius),
     );
     if (!widget.compact) {
-      final heading = Theme.of(context).textTheme.titleMedium;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: EdgeInsets.all(t.gap),
-            decoration: box,
-            child: content,
-          ),
-          if (widget.showReflection) ...[
-            const SizedBox(height: 24),
-            Text('Let this meet you where you are', style: heading),
-            const SizedBox(height: 12),
-            WellnessPanel(
-              child: Text(
-                state.reflection,
-                style: const TextStyle(height: 1.6),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text('A small way to practice', style: heading),
-            const SizedBox(height: 12),
-            WellnessPanel(
-              child: Column(
-                children: [
-                  for (final (index, step) in const [
-                    'Take one comfortable breath.',
-                    'Read the affirmation slowly and choose a word that feels helpful today.',
-                    'What is one small, kind action you can take for yourself right now? It is okay if that action is simply pausing for a moment.',
-                  ].indexed)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: t.accentPanel(
-                          Theme.of(context).colorScheme,
-                        ),
-                        child: Text(
-                          '${index + 1}',
-                          style: TextStyle(color: wellnessAccentInk(context)),
-                        ),
-                      ),
-                      title: Text(
-                        step,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ],
+      return Container(
+        padding: EdgeInsets.all(t.gap),
+        decoration: box,
+        child: content,
       );
     }
     return AppPressable(
@@ -233,6 +186,95 @@ class _AffirmationPanelState extends State<AffirmationPanel>
         decoration: box,
         child: content,
       ),
+    );
+  }
+
+  Widget _page(BuildContext context, AffirmationState state) {
+    final theme = Theme.of(context);
+    final label = _live ? _controller.label : 'General encouragement';
+    final heading = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '“${state.text}”',
+                  key: const Key('affirmation-body'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: 30,
+                    height: 1.3,
+                  ),
+                ),
+                if (label != 'Your affirmation') ...[
+                  const SizedBox(height: 12),
+                  Text(label, style: theme.textTheme.bodySmall),
+                ],
+                if (state.status == AffirmationStatus.loading) ...[
+                  const SizedBox(height: 8),
+                  const Text('Refreshing affirmation…'),
+                ],
+                if (state.canRetry) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    state.status == AffirmationStatus.empty
+                        ? 'No assigned affirmations are available right now.'
+                        : 'Could not refresh your affirmation.',
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton(
+                    onPressed: () => _controller.refresh(force: true),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        const SizedBox(height: 24),
+        Text('Let this meet you where you are', style: heading),
+        const SizedBox(height: 8),
+        Text(
+          state.reflection,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.55,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('A small way to practice', style: heading),
+        for (final (index, step) in const [
+          'Take one comfortable breath.',
+          'Read the affirmation slowly and choose a word that feels helpful today.',
+          'What is one small, kind action you can take for yourself right now? It is okay if that action is simply pausing for a moment.',
+        ].indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${index + 1}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: wellnessAccentInk(context),
+                    ),
+                  ),
+                ),
+                Expanded(child: Text(step, style: theme.textTheme.bodyMedium)),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

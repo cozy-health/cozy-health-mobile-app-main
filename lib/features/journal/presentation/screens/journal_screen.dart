@@ -1,3 +1,4 @@
+import '../../../home/presentation/widgets/feature_tour.dart';
 import 'journal_saved_screen.dart';
 import '../../../notifications/presentation/widgets/notification_bell.dart';
 import '../../../../core/data/mood_recording_catalog.dart';
@@ -274,9 +275,16 @@ class _JournalScreenState extends State<JournalScreen>
                             .toList(),
                       ),
                     ],
-                    AppButton(
-                      text: '+ New entry',
-                      onPressed: _showEntryTypePicker,
+                    ScreenGuide(
+                      id: 'journal',
+                      title: 'Start an entry here',
+                      message:
+                          'Write or record what is on your mind. Only you can see it.',
+                      onShow: _showEntryTypePicker,
+                      child: AppButton(
+                        text: '+ New entry',
+                        onPressed: _showEntryTypePicker,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Wrap(

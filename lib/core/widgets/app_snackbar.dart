@@ -7,6 +7,7 @@ import '../routing/app_router.dart';
 import '../services/local_db_service.dart';
 import '../utils/motion.dart';
 import '../utils/haptics.dart';
+import 'cozy_adaptive_layout.dart';
 
 enum _NoticeKind { success, error, info, warning }
 
@@ -122,7 +123,6 @@ class AppSnackbar {
         support: failures >= 3 && snack.kind == _NoticeKind.error
             ? () => context.push(AppRouter.helpSupport)
             : null,
-        outline: AppSurface.shape(context, BorderRadius.circular(16)),
       );
     }
     final overlay =
@@ -180,13 +180,17 @@ class _TopNoticeState extends State<_TopNotice> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final reduced = shouldReduceMotion(context);
     final saved = widget.snack is _Notice && (widget.snack as _Notice).saved;
+    // Beside an upright fold or hinge, the notice stays on the first side.
+    final fold = CozyDuoLayout.separatingFold(context);
+    final right = fold == null || fold.width > fold.height
+        ? 16.0
+        : MediaQuery.sizeOf(context).width - fold.left + 16;
     return Positioned(
       top: 0,
       left: 16,
-      right: 16,
+      right: right,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -209,41 +213,42 @@ class _TopNoticeState extends State<_TopNotice> {
                 liveRegion: true,
                 child: Material(
                   key: Key(saved ? 'app-saved-notice' : 'app-top-notice'),
-                  color: saved
-                      ? WellnessTokens.savedSurface
-                      : colors.inverseSurface,
-                  elevation: 4,
-                  shape: widget.snack.shape,
+                  // One slim dark card for every notice, light or dark.
+                  color: _card,
+                  elevation: 8,
+                  shape: AppSurface.shape(context, BorderRadius.circular(20)),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: 56,
                       maxHeight: MediaQuery.sizeOf(context).height * .6,
                     ),
                     child: SingleChildScrollView(
-                      child: DefaultTextStyle(
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: saved ? Colors.white : colors.onInverseSurface,
-                          fontWeight: saved ? FontWeight.w600 : null,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-                          child: Row(
-                            children: [
-                              Expanded(child: widget.snack.content),
-                              if (widget.snack.action case final action?)
-                                TextButton(
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: saved
-                                        ? Colors.white
-                                        : colors.inversePrimary,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: DefaultTextStyle(
+                          style: Theme.of(context).textTheme.bodyMedium!
+                              .copyWith(
+                                color: Colors.white,
+                                fontWeight: saved ? FontWeight.w600 : null,
+                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                            child: Row(
+                              children: [
+                                Expanded(child: widget.snack.content),
+                                if (widget.snack.action case final action?)
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: _link,
+                                    ),
+                                    onPressed: () {
+                                      widget.onDismiss();
+                                      action.onPressed();
+                                    },
+                                    child: Text(action.label),
                                   ),
-                                  onPressed: () {
-                                    widget.onDismiss();
-                                    action.onPressed();
-                                  },
-                                  child: Text(action.label),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -259,6 +264,26 @@ class _TopNoticeState extends State<_TopNotice> {
   }
 }
 
+const _card = Color(0xFF232527);
+const _link = Color(0xFF6FA8FF);
+
+class _NoticeIcon extends StatelessWidget {
+  const _NoticeIcon(this.icon, this.tint);
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+      color: tint.withValues(alpha: .14),
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, color: tint, size: 20),
+  );
+}
+
 class _Notice extends SnackBar {
   _Notice(
     this.message,
@@ -266,14 +291,11 @@ class _Notice extends SnackBar {
     this.saved = false,
     super.action,
     VoidCallback? support,
-    ShapeBorder? outline,
   }) : super(
          duration: const Duration(milliseconds: 3000),
          elevation: 3,
          behavior: SnackBarBehavior.floating,
-         shape:
-             outline ??
-             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
          content: Builder(
            builder: (context) => TweenAnimationBuilder<double>(
              tween: Tween(begin: 0, end: 1),
@@ -286,19 +308,23 @@ class _Notice extends SnackBar {
                  Opacity(opacity: value, child: child),
              child: Row(
                children: [
-                 Icon(
+                 _NoticeIcon(
                    switch (kind) {
                      _NoticeKind.success => Icons.check_rounded,
                      _NoticeKind.error => Icons.error_outline,
                      _NoticeKind.info => Icons.info_outline,
                      _NoticeKind.warning => Icons.warning_amber_rounded,
                    },
-                   color: kind == _NoticeKind.success
-                       ? (message is Text &&
-                                 message.data == AppSnackbar._pendingMessage
-                             ? WellnessTokens.pendingTick
-                             : WellnessTokens.savedTick)
-                       : Theme.of(context).colorScheme.onInverseSurface,
+                   switch (kind) {
+                     _NoticeKind.success =>
+                       message is Text &&
+                               message.data == AppSnackbar._pendingMessage
+                           ? WellnessTokens.pendingTick
+                           : WellnessTokens.savedTick,
+                     _NoticeKind.error => const Color(0xFFFF7B72),
+                     _NoticeKind.warning => const Color(0xFFFFB454),
+                     _NoticeKind.info => _link,
+                   },
                  ),
                  const SizedBox(width: 12),
                  Expanded(
@@ -317,11 +343,7 @@ class _Notice extends SnackBar {
                            onPressed: support,
                            child: Text(
                              'Help & Support',
-                             style: TextStyle(
-                               color: Theme.of(
-                                 context,
-                               ).colorScheme.onInverseSurface,
-                             ),
+                             style: TextStyle(color: _link),
                            ),
                          ),
                      ],

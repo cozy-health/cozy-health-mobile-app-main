@@ -295,8 +295,9 @@ void main() {
       await tester.tap(find.byKey(const Key('home-affirmation-card')));
       await tester.pumpAndSettle();
       expect(find.byType(DailyAffirmationScreen), findsOneWidget);
-      expect(find.text('A gentle affirmation 1.'), findsOneWidget);
+      expect(find.text('“A gentle affirmation 1.”'), findsOneWidget);
       await tester.ensureVisible(find.text('Copy affirmation'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Copy affirmation'));
       await tester.pumpAndSettle();
       expect(copied, 'A gentle affirmation 1.');

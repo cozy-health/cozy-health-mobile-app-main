@@ -8,6 +8,10 @@ import '../../../../core/theme/cozy_colors.dart';
 import '../../../../core/widgets/wellness_panel.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../widgets/next_of_kin_panel.dart';
+import '../widgets/breathing_finished.dart';
+import '../../../../core/data/demo_mode.dart';
+import '../../../../core/services/local_db_service.dart';
+import '../../../../core/services/streak_controller.dart';
 import '../../data/next_of_kin_repository.dart';
 import 'package:cozy_health/core/widgets/app_scroll_body.dart';
 import 'package:cozy_health/core/theme/app_surface.dart';
@@ -1719,6 +1723,29 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
   final _watch = Stopwatch();
   Duration _elapsed = Duration.zero, _lastTick = Duration.zero;
   int _phaseElapsed = 0;
+  StreakController? _streak;
+
+  /// The streak is only read once a session ends, and only for an account.
+  void _loadStreak() {
+    if (_streak != null || widget.twoMinuteChallenge) return;
+    try {
+      final owner = LocalDbService().activeUserId;
+      if (owner == null ||
+          owner.startsWith('guest_') ||
+          DemoMode.instance.enabled) {
+        return;
+      }
+      _streak = StreakController()
+        ..addListener(_changed)
+        ..start();
+    } catch (_) {
+      // No local account yet, so there is no streak to show.
+    }
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   static const _labels = ['Breathe in', 'Hold', 'Breathe out', 'Pause'];
   static const _subtitles = ['through your nose', '', 'through your mouth', ''];
@@ -1764,6 +1791,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
     });
     if (_cycle >= _cycleCount) {
       _timer?.cancel();
+      _loadStreak();
     } else if (_phase != previousPhase) {
       AppHaptics.light();
     }
@@ -1805,6 +1833,8 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
   void dispose() {
     _timer?.cancel();
     _watch.stop();
+    _streak?.removeListener(_changed);
+    _streak?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -1823,65 +1853,31 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
           ],
         );
       }
-      return CrisisShell(
-        title: 'You did it.',
-        subtitle: 'How do you feel?',
-        children: [
-          const Center(
-            child: Icon(
-              Icons.check_circle,
-              color: AppColors.crisisSafe,
-              size: 88,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Row(
-            children: [
-              Expanded(
-                child: WellnessAction(
-                  label: 'Better',
-                  outlined: true,
-                  onPressed: () => context.go(AppRouter.home),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: WellnessAction(
-                  label: 'Same',
-                  outlined: true,
-                  onPressed: () => context.push(AppRouter.crisisFollowUp),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: WellnessAction(
-                  label: 'Worse',
-                  outlined: true,
-                  onPressed: () => context.push(AppRouter.crisisHub),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-          WellnessAction(
-            label: 'Back to Home',
-            onPressed: () => context.go(AppRouter.home),
-          ),
-          WellnessAction(label: 'Restart', onPressed: _restart),
-        ],
+      return BreathingFinished(
+        cycles: _cycleCount,
+        seconds: _totalMilliseconds ~/ 1000,
+        progress: _streak?.progress,
+        onDone: () {
+          _showSupportSnack(context, "Thanks for checking in. We're here.");
+          context.go(AppRouter.home);
+        },
+        onWorse: () => context.push(AppRouter.crisisHub),
+        onClose: () => context.go(AppRouter.home),
+        onAgain: _restart,
+        onCheckIn: () => context.push(AppRouter.moodFeeling),
       );
     }
 
     final progress = _phaseElapsed / (_durations[_phase] * 1000);
     // Short screens (a closed or sideways Duo) still need Start in view.
     final short = MediaQuery.sizeOf(context).height < 720;
-    final gap = short ? 16.0 : 40.0, ring = short ? 160.0 : 200.0;
+    final gap = short ? 16.0 : 40.0, ring = short ? 160.0 : 232.0;
     final scale = MediaQuery.disableAnimationsOf(context)
         ? 1.0
         : switch (_phase) {
-            0 => 1.0 + .35 * progress,
-            1 => 1.35,
-            2 => 1.35 - .35 * progress,
+            0 => 1.0 + .2 * progress,
+            1 => 1.2,
+            2 => 1.2 - .2 * progress,
             _ => 1.0,
           };
     return CrisisShell(
@@ -1889,6 +1885,7 @@ class _BreathingExerciseScreenState extends State<BreathingExerciseScreen>
       duoNavigation: true,
       subtitle: 'Follow the rhythm at your own pace.',
       children: [
+        SizedBox(height: gap / 2),
         Center(
           child: Text(
             '${_secondsLeft ~/ 60}:${(_secondsLeft % 60).toString().padLeft(2, '0')} remaining',
